@@ -623,6 +623,13 @@ function Game({ map }: { map: LoadedMap }) {
           onWork={work}
           onCancelWork={() => setOrderError(game.order({ type: "cancelWork", army: selectedArmy.id }))}
           onStop={() => setOrderError(game.order({ type: "stop", army: selectedArmy.id }))}
+          onSplit={(units) => {
+            // Il gruppo staccato prende il prossimo id della partita: lo si seleziona per dargli subito un ordine.
+            const id = `a${state.nextId}`;
+            const err = game.order({ type: "splitArmy", army: selectedArmy.id, units });
+            setOrderError(err);
+            if (!err) select({ kind: "army", id });
+          }}
           onSelectArmy={(id) => select({ kind: "army", id })}
           onSelectProvince={selectProvinceAndFocus}
           onClose={() => select(null)}
@@ -644,6 +651,12 @@ function Game({ map }: { map: LoadedMap }) {
           }}
           onFly={flyTo}
           onCancelStrike={() => setOrderError(game.order({ type: "cancelStrike", squadron: selectedSquadron.id }))}
+          onSplit={(aircraft) => {
+            const id = `s${state.nextId}`;
+            const err = game.order({ type: "splitSquadron", squadron: selectedSquadron.id, aircraft });
+            setOrderError(err);
+            if (!err) select({ kind: "squadron", id });
+          }}
           onSelectProvince={selectProvinceAndFocus}
           onClose={() => select(null)}
         />
@@ -664,6 +677,12 @@ function Game({ map }: { map: LoadedMap }) {
           }}
           onSail={sailTo}
           onStop={() => setOrderError(game.order({ type: "stopFleet", fleet: selectedFleet.id }))}
+          onSplit={(ships) => {
+            const id = `f${state.nextId}`;
+            const err = game.order({ type: "splitFleet", fleet: selectedFleet.id, ships });
+            setOrderError(err);
+            if (!err) select({ kind: "fleet", id });
+          }}
           onSelectSquadron={(id) => select({ kind: "squadron", id })}
           onSelectProvince={selectProvinceAndFocus}
           onClose={() => select(null)}

@@ -33,6 +33,7 @@ import {
 import type { LoadedMap } from "./map/loadMap.js";
 import { CostList } from "./ui/CostList.js";
 import { formatAmount, formatCountdown, formatDelay } from "./ui/format.js";
+import { SplitForm } from "./ui/SplitForm.js";
 import { groupUnits } from "./ui/units.js";
 
 /** Cosa farà il prossimo tocco sulla mappa. */
@@ -61,6 +62,8 @@ interface ArmyPanelProps {
   onStop(): void;
   onWork(work: WorkType): void;
   onCancelWork(): void;
+  /** Stacca le unità indicate in un'armata nuova. */
+  onSplit(units: string[]): void;
   onSelectArmy(id: string): void;
   onSelectProvince(id: string): void;
   onClose(): void;
@@ -68,7 +71,7 @@ interface ArmyPanelProps {
 }
 
 export function ArmyPanel(props: ArmyPanelProps) {
-  const { map, army, game, now, error, foes, known, mode, delayMinutes, useRail, onMode, onDelay, onUseRail, onStop, onWork, onCancelWork, onSelectArmy, onSelectProvince, onClose, ref } =
+  const { map, army, game, now, error, foes, known, mode, delayMinutes, useRail, onMode, onDelay, onUseRail, onStop, onWork, onCancelWork, onSplit, onSelectArmy, onSelectProvince, onClose, ref } =
     props;
   const nation = map.nations.get(army.owner);
   const mine = army.owner === game.playerNation;
@@ -237,6 +240,11 @@ export function ArmyPanel(props: ArmyPanelProps) {
                   {army.departure && !army.move ? "Annulla partenza" : "Fermati qui"}
                 </button>
               )}
+              <SplitForm
+                items={army.units.map((u) => ({ id: u.id, type: u.type, name: UNIT_TYPES[u.type].name }))}
+                disabledReason={fighting ? "In battaglia non si può dividere l'armata." : army.task ? "L'armata sta lavorando: prima annulla il lavoro." : null}
+                onSplit={onSplit}
+              />
             </div>
 
             <h3>Lavori</h3>

@@ -23,6 +23,7 @@ import {
   seaZoneAt,
   SHIP_TYPE_IDS,
   SHIP_TYPES,
+  fleetInBattle,
   straitAt,
   voyageArrival,
   type Fleet,
@@ -31,6 +32,7 @@ import {
 } from "@waw/shared";
 import type { LoadedMap } from "./map/loadMap.js";
 import { CostList } from "./ui/CostList.js";
+import { SplitForm } from "./ui/SplitForm.js";
 import { ResourceIcon } from "./ui/ResourceIcon.js";
 import { formatAmount, formatCountdown } from "./ui/format.js";
 
@@ -53,6 +55,8 @@ interface FleetPanelProps {
   onMode(mode: FleetMode): void;
   onSail(to: LngLat): void;
   onStop(): void;
+  /** Stacca le navi indicate in una flotta nuova. */
+  onSplit(ships: string[]): void;
   onSelectSquadron(id: string): void;
   onSelectProvince(id: string): void;
   onClose(): void;
@@ -192,7 +196,7 @@ function TransportPanel({ map, fleet, game, now, onSelectProvince, onClose, ref 
   );
 }
 
-function WarFleetPanel({ map, fleet, game, now, error, mode, onMode, onSail, onStop, onSelectSquadron, onSelectProvince, onClose, ref }: FleetPanelProps) {
+function WarFleetPanel({ map, fleet, game, now, error, mode, onMode, onSail, onStop, onSplit, onSelectSquadron, onSelectProvince, onClose, ref }: FleetPanelProps) {
   const nation = map.nations.get(fleet.owner);
   const mine = fleet.owner === game.playerNation;
   const speed = fleetSpeedKmh(fleet);
@@ -285,6 +289,15 @@ function WarFleetPanel({ map, fleet, game, now, error, mode, onMode, onSail, onS
                 Ferma
               </button>
             )}
+          </div>
+        )}
+        {mine && (
+          <div className="action-row">
+            <SplitForm
+              items={fleet.ships.map((s) => ({ id: s.id, type: s.type, name: SHIP_TYPES[s.type].name }))}
+              disabledReason={fleetInBattle(game, fleet, now) ? "In battaglia non si può dividere la flotta." : null}
+              onSplit={onSplit}
+            />
           </div>
         )}
         {mine && mode === "sail" && (

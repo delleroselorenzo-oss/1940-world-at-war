@@ -21,6 +21,7 @@ import {
 } from "@waw/shared";
 import type { LoadedMap } from "./map/loadMap.js";
 import { CostList } from "./ui/CostList.js";
+import { SplitForm } from "./ui/SplitForm.js";
 import { formatAmount, formatCountdown, formatDelay } from "./ui/format.js";
 
 // Pannello della squadriglia: stato (a terra, in rifornimento, in volo), trasferimento a un'altra base, anche una portaerei
@@ -40,6 +41,8 @@ interface SquadronPanelProps {
   onMode(mode: SquadronMode): void;
   onFly(base: string): void;
   onCancelStrike(): void;
+  /** Stacca gli aerei indicati in una squadriglia nuova (solo a terra). */
+  onSplit(aircraft: string[]): void;
   onSelectProvince(id: string): void;
   onClose(): void;
   ref?: Ref<HTMLElement>;
@@ -55,6 +58,7 @@ export function SquadronPanel({
   onMode,
   onFly,
   onCancelStrike,
+  onSplit,
   onSelectProvince,
   onClose,
   ref,
@@ -168,6 +172,15 @@ export function SquadronPanel({
             >
               Attacca
             </button>
+          </div>
+        )}
+        {mine && (
+          <div className="action-row">
+            <SplitForm
+              items={sq.aircraft.map((a) => ({ id: a.id, type: a.type, name: AIRCRAFT_TYPES[a.type].name }))}
+              disabledReason={sq.flight || sq.mission ? "La squadriglia si divide solo a terra, nella sua base." : null}
+              onSplit={onSplit}
+            />
           </div>
         )}
         {mine && mode === "fly" && <p className="targeting">Tocca sulla mappa una delle basi evidenziate, entro il cerchio della portata.</p>}

@@ -44,6 +44,14 @@ export function fleetReachKm(fleet: Fleet): number {
   return Math.max(0, ...fleet.ships.map(reachKm));
 }
 
+/** La flotta è in battaglia al minuto `t`: una flotta di chi è in guerra con lei è a tiro dell'una o dell'altra. */
+export function fleetInBattle(s: GameState, fleet: Fleet, t: number): boolean {
+  const at = fleetPosition(fleet, t);
+  return Object.values(s.fleets).some(
+    (f) => f.id !== fleet.id && atWar(s, f.owner, fleet.owner) && flatKm(fleetPosition(f, t), at) <= Math.max(fleetReachKm(f), fleetReachKm(fleet)),
+  );
+}
+
 function weighted(values: number[]): number {
   let total = 0;
   [...values].sort((a, b) => b - a).forEach((v, i) => (total += v * groupWeight(i)));

@@ -28,11 +28,13 @@ import { canAfford, pay, refund } from "./economy.js";
 import { mapIndex } from "./mapIndex.js";
 import { cancelMarketOrder, marketOrderMissing, placeMarketOrder, roundPrice } from "./market.js";
 import { armyPosition, moverOf, scheduleRoute } from "./movement.js";
-import type { AgreementKind, Army, ArmyId, FleetId, GameState, ProposalKind, SquadronId, WorkType } from "./state.js";
+import type { AgreementKind, Army, ArmyId, Fleet, FleetId, GameState, ProposalKind, Squadron, SquadronId, WorkType } from "./state.js";
 import { importCapacityPerDay } from "./trade.js";
 import { availableWorks } from "./works.js";
 import { marchPlan } from "./amphibious.js";
-import { haltFleet, planVoyage, startVoyage } from "./navy.js";
+import { fleetPosition, haltFleet, planVoyage, startVoyage } from "./navy.js";
+import { fleetInBattle } from "./navalCombat.js";
+import { engagements } from "./combat.js";
 
 // Ordini dei giocatori. Ogni ordine viene validato qui: oggi lo usa il browser,
 // domani il server, che non dovrà mai fidarsi del client.
@@ -56,6 +58,14 @@ export type Order =
   /** Naviga verso un punto di mare (o l'approdo di una provincia: lì la flotta si ormeggia se il porto è amico). */
   | { type: "sail"; fleet: FleetId; target: LngLat }
   | { type: "stopFleet"; fleet: FleetId }
+  /**
+   * Divide un gruppo: le unità indicate (per id) formano un gruppo nuovo nello stesso punto, fermo.
+   * Si può anche in marcia o in navigazione (il resto prosegue, alla velocità delle unità rimaste), non in battaglia.
+   * Le squadriglie si dividono solo a terra.
+   */
+  | { type: "splitArmy"; army: ArmyId; units: string[] }
+  | { type: "splitFleet"; fleet: FleetId; ships: string[] }
+  | { type: "splitSquadron"; squadron: SquadronId; aircraft: string[] }
   | { type: "declareWar"; against: NationId }
   | { type: "work"; army: ArmyId; work: WorkType }
   | { type: "cancelWork"; army: ArmyId }
@@ -106,6 +116,12 @@ export function applyOrder(state: GameState, world: World, nation: NationId, ord
       return sail(state, world.nav, nation, order.fleet, order.target);
     case "stopFleet":
       return stopFleet(state, nation, order.fleet);
+    case "splitArmy":
+      return splitArmy(state, world.nav, nation, order.army, order.units);
+    case "splitFleet":
+      return splitFleet(state, world.nav, nation, order.fleet, order.ships);
+    case "splitSquadron":
+      return splitSquadron(state, nation, order.squadron, order.aircraft);
     case "declareWar":
       return declareWar(state, world.map, nation, order.against);
     case "work":
@@ -173,6 +189,86 @@ function sail(state: GameState, nav: NavData, nation: NationId, id: FleetId, tar
   const fleet = { ...current };
   startVoyage(fleet, voyage);
   return ok({ ...state, fleets: { ...state.fleets, [id]: fleet } });
+}
+
+/** Gli id scelti per il gruppo nuovo, se sono validi: tutti del gruppo, senza doppioni, né nessuno né tutti. */
+function detachment(all: { id: string }[], ids: unknown): Set<string> | string {
+  if (!Array.isArray(ids) || ids.length === 0) return "Scegli almeno un'unità da staccare.";
+  const picked = new Set(ids);
+  if (picked.size !== ids.length || ids.some((id) => !all.some((u) => u.id === id))) return "Unità non valide.";
+  if (picked.size >= all.length) return "Deve restare almeno un'unità nel gruppo di partenza.";
+  return picked;
+}
+
+function splitArmy(state: GameState, nav: NavData, nation: NationId, armyId: ArmyId, ids: string[]): OrderResult {
+  const army = state.armies[armyId];
+  if (!army || army.owner !== nation) return fail("Armata non tua.");
+  if (engagements(state, state.time).has(armyId)) return fail("In battaglia non si può dividere l'armata.");
+  if (army.task) return fail("L'armata sta lavorando: prima annulla il lavoro.");
+  const picked = detachment(army.units, ids);
+  if (typeof picked === "string") return fail(picked);
+
+  // Il gruppo staccato si ferma dove si trova adesso; il resto tiene i suoi ordini.
+  const id = `a${state.nextId}`;
+  const detached: Army = {
+    id,
+    owner: nation,
+    units: army.units.filter((u) => picked.has(u.id)),
+    position: armyPosition(army, state.time),
+    move: null,
+    attacking: false,
+    halted: null,
+    assault: false,
+    useRail: false,
+    departure: null,
+    task: null,
+    settledAt: army.move ? state.time : army.settledAt,
+    seaPlan: null,
+  };
+  const rest: Army = { ...army, units: army.units.filter((u) => !picked.has(u.id)) };
+  const next = { ...state, nextId: state.nextId + 1, armies: { ...state.armies, [armyId]: rest, [id]: detached } };
+  if (!army.move) return ok(next);
+  // In marcia: il resto riparte verso la stessa meta, alla velocità dell'unità più lenta rimasta.
+  const target = army.seaPlan?.target ?? army.move.points[army.move.points.length - 1]!;
+  const replanned = move(next, nav, nation, armyId, target, army.assault, 0, army.useRail);
+  return replanned.ok ? ok({ ...replanned.state, armies: { ...replanned.state.armies, [armyId]: { ...replanned.state.armies[armyId]!, halted: army.halted } } }) : ok(next);
+}
+
+function splitFleet(state: GameState, nav: NavData | undefined, nation: NationId, fleetId: FleetId, ids: string[]): OrderResult {
+  const fleet = state.fleets[fleetId];
+  if (!fleet || fleet.owner !== nation) return fail("Flotta sconosciuta.");
+  if (fleet.transport) return fail("Il trasporto resta intero fino allo sbarco.");
+  if (fleet.convoy) return fail("Il convoglio resta intero fino al porto.");
+  if (fleetInBattle(state, fleet, state.time)) return fail("In battaglia non si può dividere la flotta.");
+  const picked = detachment(fleet.ships, ids);
+  if (typeof picked === "string") return fail(picked);
+
+  const id = `f${state.nextId}`;
+  const detached: Fleet = { id, owner: nation, ships: fleet.ships.filter((s) => picked.has(s.id)), position: fleetPosition(fleet, state.time), voyage: null, port: fleet.voyage ? null : fleet.port };
+  const rest: Fleet = { ...fleet, ships: fleet.ships.filter((s) => !picked.has(s.id)) };
+  if (fleet.voyage && nav) {
+    // In navigazione: il resto riparte verso la stessa meta, alla velocità della nave più lenta rimasta.
+    const target = fleet.voyage.points[fleet.voyage.points.length - 1]!;
+    const here = { ...rest, position: detached.position, voyage: null };
+    const voyage = planVoyage(state, nav, here, target, state.time);
+    if (typeof voyage !== "string") {
+      Object.assign(rest, here);
+      startVoyage(rest, voyage);
+    }
+  }
+  return ok({ ...state, nextId: state.nextId + 1, fleets: { ...state.fleets, [fleetId]: rest, [id]: detached } });
+}
+
+function splitSquadron(state: GameState, nation: NationId, squadronId: SquadronId, ids: string[]): OrderResult {
+  const sq = state.squadrons[squadronId];
+  if (!sq || sq.owner !== nation) return fail("Squadriglia sconosciuta.");
+  if (sq.flight || sq.mission) return fail("La squadriglia si divide solo a terra, nella sua base.");
+  const picked = detachment(sq.aircraft, ids);
+  if (typeof picked === "string") return fail(picked);
+  const id = `s${state.nextId}`;
+  const detached: Squadron = { ...sq, id, aircraft: sq.aircraft.filter((a) => picked.has(a.id)) };
+  const rest: Squadron = { ...sq, aircraft: sq.aircraft.filter((a) => !picked.has(a.id)) };
+  return ok({ ...state, nextId: state.nextId + 1, squadrons: { ...state.squadrons, [squadronId]: rest, [id]: detached } });
 }
 
 function stopFleet(state: GameState, nation: NationId, id: FleetId): OrderResult {

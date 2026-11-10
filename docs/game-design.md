@@ -394,7 +394,8 @@ Esempio: l'armata di una capitale (3 fanterie + 1 artiglieria) che assalta un'ar
 - **Prima si sceglie l'azione, poi si tocca la mappa**: niente ordini dati da un tocco "indovinato". Azioni di mappa: **Muovi** (marcia, al contatto si difende), **Attacca** (marcia in assetto d'assalto verso un punto o verso la posizione attuale di un'armata nemica). Il pulsante vale per un solo ordine; senza azione scelta un tocco seleziona soltanto. Esc annulla l'azione.
 - **Ritarda**: si sceglie prima dell'ordine (da 30 minuti a 24 ore); lo stato mostra il conto alla rovescia e "Annulla partenza".
 - Altre azioni nel pannello: Fermati qui, Ritirati (in combattimento), Lavori del genio (grigi con il motivo se non si possono fare, con barra di avanzamento e "Interrompi" quando sono in corso), opzione "Treno" (resta impostata tra un ordine e l'altro).
-- Da fare: **Dividi**, inseguimento di un'armata in movimento, generali.
+- **Dividi** (fatto il 10/11/2026): per ogni tipo di unità si sceglie quante staccarne; formano un'armata nuova, ferma dove si trova adesso e subito selezionata. Si può anche in marcia: il resto prosegue verso la stessa meta, alla velocità dell'unità più lenta rimasta (staccare l'artiglieria fa andare più veloce la fanteria). Non in battaglia né durante un lavoro. Lo stesso per le flotte (anche in navigazione; non trasporti e convogli) e per le squadriglie (solo a terra nella base). Le parti si riuniscono solo arrivando dove l'altra è ferma.
+- Da fare: inseguimento di un'armata in movimento, generali.
 - Spostarsi su un'armata propria (o fermarsi vicino) la **unisce** di default. Il comando passa al militare con **grado ed esperienza** maggiori, salvo scelta diversa del giocatore.
 - Aeronautica e marina avranno pannelli analoghi.
 

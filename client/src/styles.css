@@ -2162,3 +2162,38 @@ p.effect {
   color: var(--muted);
   font-size: 12.5px;
 }
+
+/* "Dividi": quante unità di ogni tipo staccare. */
+.split-form {
+  flex-basis: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line, rgb(0 0 0 / 0.12));
+  border-radius: 8px;
+}
+
+.split-rows {
+  list-style: none;
+  margin: 6px 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.split-rows li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stepper strong {
+  min-width: 3ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
