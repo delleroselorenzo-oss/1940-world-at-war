@@ -23,7 +23,7 @@ import {
   startWar,
 } from "./diplomacy.js";
 import { abortStrike, planStrike, startStrike, startTransfer, transferMissing } from "./air.js";
-import { buildOptions, recruitMinutes, recruitMissing } from "./buildings.js";
+import { buildOptions, recruitMinutes, recruitMissing, startProductionLines } from "./buildings.js";
 import { canAfford, pay, refund } from "./economy.js";
 import { mapIndex } from "./mapIndex.js";
 import { cancelMarketOrder, marketOrderMissing, placeMarketOrder, roundPrice } from "./market.js";
@@ -150,13 +150,13 @@ function recruit(state: GameState, map: MapData, nation: NationId, provinceId: P
 
   const nextStock = { ...stock };
   pay(nextStock, type.cost);
-  const queue = state.production[provinceId] ?? [];
-  const durationMinutes = recruitMinutes(state, provinceId, unitType);
-  const item = { unitType, durationMinutes, finishesAt: queue.length === 0 ? state.time + durationMinutes : null };
+  const queue = (state.production[provinceId] ?? []).map((item) => ({ ...item }));
+  queue.push({ unitType, durationMinutes: recruitMinutes(state, provinceId, unitType), finishesAt: null });
+  startProductionLines(queue, state.time);
   return ok({
     ...state,
     nations: { ...state.nations, [nation]: { ...state.nations[nation]!, stock: nextStock } },
-    production: { ...state.production, [provinceId]: [...queue, item] },
+    production: { ...state.production, [provinceId]: queue },
   });
 }
 

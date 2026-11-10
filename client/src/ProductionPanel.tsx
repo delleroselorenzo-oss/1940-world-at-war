@@ -7,6 +7,7 @@ import {
   isShipType,
   BUILDING_TYPES,
   canAfford,
+  productionLine,
   productionType,
   recruitMinutes,
   recruitMissing,
@@ -121,16 +122,27 @@ export function ProductionPanel({ map, game, now, only, order, onFocusProvince, 
               <>
                 <h3>In produzione</h3>
                 <ul className="plain-list">
-                  {queues.map(([id, q]) => (
-                    <li key={id}>
-                      <button className="link-button" onClick={() => onFocusProvince(id)}>
-                        {map.provinces.get(id)?.name}
-                      </button>
-                      : {productionType(q[0]!.unitType).name}
-                      {q[0]!.finishesAt !== null && <span className="muted small"> · pronta tra {countdown(q[0]!.finishesAt)}</span>}
-                      {q.length > 1 && <span className="muted small"> · altre {q.length - 1} in coda</span>}
-                    </li>
-                  ))}
+                  {queues.map(([id, q]) => {
+                    // Una unità in lavorazione per edificio; le altre aspettano il loro edificio.
+                    const running = q.filter((item) => item.finishesAt !== null);
+                    const waiting = q.length - running.length;
+                    return (
+                      <li key={id}>
+                        <button className="link-button" onClick={() => onFocusProvince(id)}>
+                          {map.provinces.get(id)?.name}
+                        </button>
+                        :{" "}
+                        {running.map((item, i) => (
+                          <span key={i}>
+                            {i > 0 && ", "}
+                            {productionType(item.unitType).name}
+                            <span className="muted small"> (pronta tra {countdown(item.finishesAt!)})</span>
+                          </span>
+                        ))}
+                        {waiting > 0 && <span className="muted small"> · altre {waiting} in coda</span>}
+                      </li>
+                    );
+                  })}
                 </ul>
               </>
             )}
@@ -188,7 +200,8 @@ export function ProductionPanel({ map, game, now, only, order, onFocusProvince, 
             ) : (
               <ul className="place-list">
                 {able.map((c) => {
-                  const queue = game.production[c.id] ?? [];
+                  // In coda nello stesso edificio (gli altri edifici della città lavorano per conto loro).
+                  const queue = (game.production[c.id] ?? []).filter((item) => productionLine(item) === type.building);
                   return (
                     <li key={c.id}>
                       <div className="recruit-head">

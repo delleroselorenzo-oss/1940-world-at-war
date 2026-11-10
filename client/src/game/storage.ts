@@ -1,4 +1,4 @@
-import type { GameState } from "@waw/shared";
+import { startProductionLines, type GameState } from "@waw/shared";
 
 // Salvataggio della partita locale nel browser. Il salvataggio può non essere
 // disponibile (navigazione privata, spazio pieno): in quel caso si gioca senza.
@@ -12,7 +12,10 @@ export function loadGame(mapId: string): GameState | null {
     const raw = localStorage.getItem(key(mapId));
     if (!raw) return null;
     const state = JSON.parse(raw) as GameState;
-    return state.mapId === mapId ? state : null;
+    if (state.mapId !== mapId) return null;
+    // Salvataggi di quando la città aveva una sola linea di produzione: si avviano gli edifici rimasti fermi.
+    for (const queue of Object.values(state.production)) startProductionLines(queue, state.time);
+    return state;
   } catch {
     return null;
   }

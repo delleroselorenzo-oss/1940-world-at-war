@@ -342,7 +342,7 @@ export function ProvincePanel({
 
         {game && queue.length > 0 && (
           <>
-            <h3>Arruolamento</h3>
+            <h3>In produzione</h3>
             <ul className="queue">
                 {queue.map((item, i) => {
                   const done = item.finishesAt !== null ? 1 - (item.finishesAt - now) / item.durationMinutes : 0;

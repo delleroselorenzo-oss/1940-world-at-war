@@ -227,7 +227,7 @@ Passi, ognuno giocabile da solo:
 ### Stato attuale (milestone 3 e 4)
 - Unità disponibili: fanteria, fanteria motorizzata, autoblindo, carro leggero, artiglieria, anticarro, antiaerea, genio, sanità (valori in `shared/src/data/units.ts` e nella tabella del §9). Ogni unità ha un valore di **contraerea**.
 - Ogni nazione parte con un'armata in ogni città (3 fanterie + 1 artiglieria nella capitale, 2 fanterie nelle altre).
-- Si arruola **solo nelle proprie città**: il costo si paga subito, l'unità esce dopo il tempo di produzione; più ordini formano una coda.
+- Si arruola **solo nelle proprie città**: il costo si paga subito, l'unità esce dopo il tempo di produzione; più ordini formano una coda. **Ogni edificio ha la sua linea**: caserma, fabbriche e cantiere della stessa città lavorano insieme, ciascuno un'unità alla volta (due fanterie a Londra si mettono in fila, una fanteria e un caccia no).
 - Un'armata in marcia che riceve un nuovo ordine cambia strada dal punto in cui si trova; "Fermati qui" la ferma dov'è.
 - L'arrivo a destinazione si registra al primo controllo dei 5 minuti (vedi §9).
 - Due armate della stessa nazione ferme entro 3 km si **uniscono**; le unità appena arruolate si uniscono all'armata ferma in città.

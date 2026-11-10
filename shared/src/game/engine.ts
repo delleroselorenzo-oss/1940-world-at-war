@@ -14,7 +14,7 @@ import { convoyOps, dispatchConvoys } from "./convoys.js";
 import { navalFight } from "./navalCombat.js";
 import { embark, marchPlan, nextTransportEvent, transportOps } from "./amphibious.js";
 import { dockedFleet, harborPoint, navalOps, newFleet, newShip, nextNavalEvent } from "./navy.js";
-import { buildingLevel, downgradeBuildings, fortDamageFactor } from "./buildings.js";
+import { buildingLevel, downgradeBuildings, fortDamageFactor, startProductionLines } from "./buildings.js";
 import {
   applyDamage,
   armyHealth,
@@ -155,10 +155,8 @@ export function advance(state: GameState, world: EngineWorld, until: number, eco
     const nextTick = (Math.floor(s.time / tick) + 1) * tick;
     const nextSample = (Math.floor(s.time / every) + 1) * every;
     let t = Math.min(nextTick, nextSample);
-    for (const q of Object.values(s.production)) {
-      const finishesAt = q[0]?.finishesAt;
-      if (finishesAt != null && finishesAt < t) t = finishesAt;
-    }
+    for (const q of Object.values(s.production))
+      for (const item of q) if (item.finishesAt !== null && item.finishesAt < t) t = item.finishesAt;
     for (const c of Object.values(s.construction)) if (c.finishesAt < t) t = c.finishesAt;
     for (const a of Object.values(s.armies)) {
       if (a.task && a.task.finishesAt < t) t = a.task.finishesAt;
@@ -214,8 +212,16 @@ function completeProduction(s: GameState, world: EngineWorld, t: number): boolea
   let changed = false;
   for (const [provinceId, queue] of Object.entries(s.production)) {
     const center = mapIndex(map).provinces.get(provinceId)!.center;
-    for (let finishedAt = queue[0]?.finishesAt; finishedAt != null && finishedAt <= t; finishedAt = queue[0]?.finishesAt) {
-      const done = queue.shift()!;
+    for (;;) {
+      // La prima unità finita entro `t`, di qualsiasi edificio della città.
+      let i = -1;
+      for (let k = 0; k < queue.length; k++) {
+        const f = queue[k]!.finishesAt;
+        if (f !== null && f <= t && (i < 0 || f < queue[i]!.finishesAt!)) i = k;
+      }
+      if (i < 0) break;
+      const done = queue.splice(i, 1)[0]!;
+      const finishedAt = done.finishesAt!;
       const owner = s.provinces[provinceId]!.owner;
       if (isAircraftType(done.unitType)) {
         // Gli aerei escono nella squadriglia a terra nella città (la fabbrica aeronautica fa da base).
@@ -228,7 +234,8 @@ function completeProduction(s: GameState, world: EngineWorld, t: number): boolea
         const army = idleArmyNear(s, owner, center) ?? newArmy(s, owner, center);
         army.units.push(newUnit(s, done.unitType));
       }
-      if (queue[0]) queue[0].finishesAt = finishedAt + queue[0].durationMinutes;
+      // Il suo edificio passa alla prossima unità in attesa.
+      startProductionLines(queue, finishedAt);
       changed = true;
     }
     if (queue.length === 0) delete s.production[provinceId];

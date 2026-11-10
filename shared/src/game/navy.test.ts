@@ -3,6 +3,7 @@ import { SHIP_TYPES } from "../data/naval.js";
 import { flatKm } from "../nav/grid.js";
 import { pairKey } from "./diplomacy.js";
 import { nationUpkeepPerDay } from "./economy.js";
+import { recruitMinutes } from "./buildings.js";
 import { advance, createGame } from "./engine.js";
 import { fleetPosition, newFleet, newShip } from "./navy.js";
 import { applyOrder } from "./orders.js";
@@ -38,6 +39,28 @@ describe("marina", () => {
     expect(fleets[0]!.port).toBe("B1");
     expect(fleets[0]!.position).toEqual(cell(20, 2));
     expect(fleets[0]!.ships.map((s) => s.type)).toEqual(["destroyer", "submarine"]);
+  });
+
+  it("ogni edificio della città ha la sua linea di produzione: caserma, fabbrica aeronautica e cantiere lavorano insieme", () => {
+    let game = newGame();
+    game.buildings.B1 = { ...game.buildings.B1, barracks: 1, aircraftFactory: 1, shipyard: 1 };
+    for (const unitType of ["infantry", "infantry", "fighter", "destroyer"] as const) game = order(game, "BBB", { type: "recruit", province: "B1", unitType });
+    const minutes = (t: "infantry" | "fighter" | "destroyer") => recruitMinutes(game, "B1", t);
+    // Partono subito la prima fanteria, il caccia e il cacciatorpediniere; la seconda fanteria aspetta la caserma.
+    expect(game.production.B1!.map((i) => i.finishesAt)).toEqual([minutes("infantry"), null, minutes("fighter"), minutes("destroyer")]);
+
+    game = advance(game, world, minutes("infantry"));
+    expect(game.production.B1!.map((i) => [i.unitType, i.finishesAt])).toEqual([
+      ["infantry", 2 * minutes("infantry")],
+      ["fighter", minutes("fighter")],
+      ["destroyer", minutes("destroyer")],
+    ]);
+
+    game = advance(game, world, Math.max(2 * minutes("infantry"), minutes("fighter"), minutes("destroyer")));
+    expect(game.production.B1).toBeUndefined();
+    expect(Object.values(game.armies).flatMap((a) => a.units.map((u) => u.type))).toEqual(["infantry", "infantry"]);
+    expect(Object.values(game.squadrons).flatMap((sq) => sq.aircraft.map((x) => x.type))).toEqual(["fighter"]);
+    expect(Object.values(game.fleets).flatMap((f) => f.ships.map((x) => x.type))).toEqual(["destroyer"]);
   });
 
   it("naviga alla velocità della nave più lenta e si ormeggia solo nei porti amici", () => {

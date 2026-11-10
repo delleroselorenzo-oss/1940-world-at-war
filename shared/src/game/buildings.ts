@@ -2,7 +2,7 @@ import { BUILDING_IDS, BUILDING_TYPES, BUILDINGS, type BuildingId } from "../dat
 import { productionType, type ProducibleId } from "../data/air.js";
 import type { NationId, Province, ProvinceId, ResourceId } from "../map/types.js";
 import { canAfford } from "./economy.js";
-import type { GameState, ProvinceBuildings } from "./state.js";
+import type { GameState, ProductionItem, ProvinceBuildings } from "./state.js";
 
 // Edifici delle province: cosa si può costruire, quanto costa, che effetto hanno.
 // Gli edifici "del genio" (fortificazioni, aeroporto, porto) si fanno con i lavori di un'armata (works.ts).
@@ -77,6 +77,25 @@ export function recruitMinutes(state: GameState, provinceId: ProvinceId, unitTyp
   const type = productionType(unitType);
   const level = Math.max(1, buildingLevel(state, provinceId, type.building));
   return Math.round(type.productionHours * 60 * (1 - BUILDINGS.productionTimeCutPerLevel * (level - 1)));
+}
+
+/** Edificio che lavora l'elemento della coda di una città: ognuno ha la sua linea, un'unità alla volta. */
+export function productionLine(item: ProductionItem): BuildingId {
+  return productionType(item.unitType).building;
+}
+
+/**
+ * Fa partire al minuto `t` la prima unità in attesa di ogni edificio che non ne ha una in lavorazione
+ * (modifica la coda). Così caserma, fabbriche e cantiere della stessa città producono insieme.
+ */
+export function startProductionLines(queue: ProductionItem[], t: number): void {
+  const busy = new Set<BuildingId>();
+  for (const item of queue) {
+    const line = productionLine(item);
+    if (busy.has(line)) continue;
+    busy.add(line);
+    if (item.finishesAt === null) item.finishesAt = t + item.durationMinutes;
+  }
 }
 
 /** Frazione del danno subito da un'armata che difende in una provincia fortificata della sua nazione. */

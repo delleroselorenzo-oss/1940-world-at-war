@@ -396,12 +396,15 @@ export type GameEvent =
       river: string | null;
     };
 
-/** Unità in arruolamento in una città; la prima della coda è quella in lavorazione. */
+/**
+ * Unità in produzione in una città. La coda è una sola, ma ogni edificio (caserma, fabbriche, cantiere) lavora
+ * le sue unità una alla volta, in parallelo con gli altri (`startProductionLines`).
+ */
 export interface ProductionItem {
   /** Unità di terra, aereo (esce in una squadriglia) o nave (esce in una flotta nel porto della città). */
   unitType: ProducibleId;
   durationMinutes: number;
-  /** Solo per la prima della coda: quando sarà pronta. */
+  /** Solo per l'unità in lavorazione nel suo edificio: quando sarà pronta (null = in attesa). */
   finishesAt: number | null;
 }
 
