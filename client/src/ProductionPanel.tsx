@@ -119,7 +119,7 @@ export function ProductionPanel({ map, game, now, only, order, onFocusProvince, 
           <>
             {queues.length > 0 && (
               <>
-                <h3>In arruolamento</h3>
+                <h3>In produzione</h3>
                 <ul className="plain-list">
                   {queues.map(([id, q]) => (
                     <li key={id}>
@@ -217,7 +217,7 @@ export function ProductionPanel({ map, game, now, only, order, onFocusProvince, 
                 {cities.length - able.length} {cities.length - able.length === 1 ? "città non ha" : "città non hanno"}{" "}
                 {BUILDING_TYPES[type.building].name.toLowerCase()}.{" "}
                 <button className="link-button" onClick={() => onBuild(type.building)}>
-                  Costruiscila
+                  Costruisci
                 </button>
               </p>
             )}
