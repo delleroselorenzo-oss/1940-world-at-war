@@ -37,9 +37,9 @@ interface City {
   look: string;
 }
 
-/** Spazio libero in pixel sopra il centro di una città: lì una pedina ferma in città appoggia i piedi, senza coprire lo stemma. */
+/** Raggio in pixel dello stemma con l'anello: una pedina ferma in città sta in piedi accanto, sullo stesso livello. */
 export function cityClearance(capital: boolean): number {
-  return capital ? CAPITAL_R + 3 + 11 : EMBLEM_R + 3 + 2;
+  return (capital ? CAPITAL_R : EMBLEM_R) + 3 + 1;
 }
 
 export class CityLayer {

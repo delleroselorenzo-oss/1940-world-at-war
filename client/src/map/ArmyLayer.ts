@@ -107,14 +107,16 @@ export class ArmyLayer {
       badge.full.visible = !badge.small;
       badge.marker.container.visible = badge.small;
       const [x, y] = project(armyPosition(army, now));
-      let dx = 0;
-      let dy = badge.small ? BADGE_OFFSET_Y : -this.clearanceAt(x, y);
+      // In città la figura sta in piedi accanto allo stemma, con i piedi alla sua altezza: sullo stesso terreno.
+      const clearance = badge.small ? 0 : this.clearanceAt(x, y);
+      let dx = clearance > 0 ? clearance + (badge.hasFigure ? badge.fig.width * 0.3 : BADGE_W / 2) * size : 0;
+      let dy = badge.small ? BADGE_OFFSET_Y : clearance > 0 ? 3 : 0;
       if (!army.move) {
         const key = `${army.position[0].toFixed(2)},${army.position[1].toFixed(2)}`;
         const k = stacked.get(key) ?? 0;
         stacked.set(key, k + 1);
         if (badge.small) dy -= k * COMPACT_GAP;
-        else dx = -k * STACK_GAP * size;
+        else dx += k * STACK_GAP * size;
       }
       badge.x = x + dx * inv;
       badge.y = y + dy * inv;

@@ -260,10 +260,11 @@ export class Figure {
     // Ombra di contatto: stretta e sfumata, solo per chi poggia a terra.
     this.contact.visible = kind === "land";
     this.contact.texture = contactBlob();
-    this.contact.width = this.width * (this.standing ? 0.55 : 0.85);
-    this.contact.height = Math.max(4, this.height * (this.standing ? 0.12 : 0.22));
-    this.contact.position.set(1, this.standing ? 0 : -this.height * 0.08);
-    this.contact.alpha = 0.9;
+    // Larga quanto la figura e schiacciata come un'ellisse vista dall'alto: è lei che "posa" la figura sul terreno.
+    this.contact.width = this.width * (this.standing ? 0.95 : 1.05);
+    this.contact.height = Math.max(6, this.width * (this.standing ? 0.32 : 0.3));
+    this.contact.position.set(2, this.standing ? 1 : -this.height * 0.06);
+    this.contact.alpha = 1;
     this.shadow.alpha = this.shadowAlpha = shade.alpha;
     this.sprite.texture = texture;
     for (const s of this.outline.children as Sprite[]) {
