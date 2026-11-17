@@ -17,6 +17,7 @@ import {
   enemiesOf,
   engagements,
   wouldStartWar,
+  MAX_WAYPOINTS,
   type Army,
   type LngLat,
   type ResourceId,
@@ -134,6 +135,9 @@ function Game({ map }: { map: LoadedMap }) {
   // Azione scelta nel pannello dell'armata: il prossimo tocco sulla mappa la esegue.
   const [armyMode, setArmyMode] = useState<ArmyMode>(null);
   const [delayMinutes, setDelayMinutes] = useState(0);
+  // "Aggiungi tappa": punti da toccare prima della meta nel prossimo ordine di marcia; con `addingStop` il prossimo tocco è una tappa.
+  const [stops, setStops] = useState<LngLat[]>([]);
+  const [addingStop, setAddingStop] = useState(false);
   // Scelta del treno: resta impostata finché il giocatore non la cambia.
   const [useRail, setUseRail] = useState(false);
   // Pannello della squadriglia: il prossimo tocco sulla mappa sceglie la base d'arrivo ("Vola") o il bersaglio ("Attacca").
@@ -187,6 +191,13 @@ function Game({ map }: { map: LoadedMap }) {
   }, [select, armyMode, squadronMode, fleetMode]);
 
   const selectedArmy = selection?.kind === "army" ? state?.armies[selection.id] : undefined;
+
+  // Le tappe valgono per un ordine: spariscono annullando l'azione o cambiando armata.
+  useEffect(() => {
+    if (armyMode) return;
+    setStops([]);
+    setAddingStop(false);
+  }, [armyMode, selection]);
   const selectedProvince = selection?.kind === "province" ? map.provinces.get(selection.id) : undefined;
   const myArmySelected = !!selectedArmy && selectedArmy.owner === state?.playerNation;
   const selectedSquadron = selection?.kind === "squadron" ? state?.squadrons[selection.id] : undefined;
@@ -271,10 +282,18 @@ function Game({ map }: { map: LoadedMap }) {
   const marchTo = useCallback(
     (at: LngLat, attack: boolean) => {
       if (!state || !selectedArmy) return;
-      const enemy = wouldStartWar(state, map.nav, state.playerNation, at);
+      // Con "Aggiungi tappa" il tocco segna una tappa, non la meta.
+      if (addingStop) {
+        if (stops.length >= MAX_WAYPOINTS) return setOrderError(`Al massimo ${MAX_WAYPOINTS} tappe.`);
+        setStops([...stops, at]);
+        setAddingStop(false);
+        setOrderError(null);
+        return;
+      }
+      const enemy = [...stops, at].map((p) => wouldStartWar(state, map.nav, state.playerNation, p)).find((n) => n !== null) ?? null;
       const name = enemy ? (map.nations.get(enemy)?.name ?? enemy) : "";
       if (enemy && !window.confirm(`${name}: entrare nel suo territorio senza accordi significa entrare in guerra. Vuoi procedere?`)) return;
-      const error = game.order({ type: "move", army: selectedArmy.id, target: at, attack, delayMinutes, rail: useRail });
+      const error = game.order({ type: "move", army: selectedArmy.id, target: at, attack, delayMinutes, rail: useRail, ...(stops.length > 0 ? { via: stops } : {}) });
       setOrderError(error);
       // Il pulsante vale per un solo ordine.
       if (!error) {
@@ -282,7 +301,7 @@ function Game({ map }: { map: LoadedMap }) {
         setDelayMinutes(0);
       }
     },
-    [state, selectedArmy, map, game, delayMinutes, useRail],
+    [state, selectedArmy, map, game, delayMinutes, useRail, addingStop, stops],
   );
 
   const targeting = myArmySelected && armyMode !== null;
@@ -496,6 +515,7 @@ function Game({ map }: { map: LoadedMap }) {
         targeting={targeting || choosingBase || choosingTarget || choosingSea}
         selectedId={selectedProvince?.id ?? null}
         selectedArmyId={selectedArmy?.id ?? null}
+        draftStops={stops}
         selectedSquadronId={selectedSquadron?.id ?? null}
         selectedFleetId={selectedFleet?.id ?? null}
         highlighted={choosingBase ? reachableBases : highlighted}
@@ -612,6 +632,13 @@ function Game({ map }: { map: LoadedMap }) {
           foes={foes}
           known={!vision || knowsComposition(state, vision, selectedArmy, game.now)}
           mode={armyMode}
+          stops={stops.length}
+          addingStop={addingStop}
+          onAddStop={() => {
+            setAddingStop(!addingStop);
+            setOrderError(null);
+          }}
+          onUndoStop={() => setStops(stops.slice(0, -1))}
           delayMinutes={delayMinutes}
           onMode={(m) => {
             setArmyMode(m);

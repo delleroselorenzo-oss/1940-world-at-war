@@ -1136,6 +1136,22 @@ button {
   font-size: 14px;
 }
 
+.targeting p {
+  margin: 0;
+}
+
+.targeting .action-row {
+  margin-top: 6px;
+}
+
+.targeting .button.active {
+  outline: 2px solid var(--bar-text);
+}
+
+.targeting .link-button {
+  color: inherit;
+}
+
 .army-status p {
   margin: 0 0 6px;
 }

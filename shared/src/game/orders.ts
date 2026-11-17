@@ -32,6 +32,7 @@ import type { AgreementKind, Army, ArmyId, Fleet, FleetId, GameState, ProposalKi
 import { importCapacityPerDay } from "./trade.js";
 import { availableWorks } from "./works.js";
 import { marchPlan } from "./amphibious.js";
+import { MAX_WAYPOINTS, marchPlanVia, remainingVia, validWaypoints } from "./waypoints.js";
 import { fleetPosition, haltFleet, planVoyage, startVoyage } from "./navy.js";
 import { fleetInBattle } from "./navalCombat.js";
 import { engagements } from "./combat.js";
@@ -53,7 +54,8 @@ export type Order =
    * `delayMinutes`: parte dopo questo tempo ("Ritarda"); intanto resta ferma dov'è.
    * `rail`: può prendere il treno dove fa guadagnare tempo.
    */
-  | { type: "move"; army: ArmyId; target: LngLat; attack?: boolean; delayMinutes?: number; rail?: boolean }
+  /** `via`: tappe da toccare in ordine prima della meta ("Aggiungi tappa", al massimo `MAX_WAYPOINTS`). */
+  | { type: "move"; army: ArmyId; target: LngLat; attack?: boolean; delayMinutes?: number; rail?: boolean; via?: LngLat[] }
   | { type: "stop"; army: ArmyId }
   /** Naviga verso un punto di mare (o l'approdo di una provincia: lì la flotta si ormeggia se il porto è amico). */
   | { type: "sail"; fleet: FleetId; target: LngLat }
@@ -103,7 +105,8 @@ export function applyOrder(state: GameState, world: World, nation: NationId, ord
     case "recruit":
       return recruit(state, world.map, nation, order.province, order.unitType);
     case "move":
-      return move(state, world.nav, nation, order.army, order.target, order.attack ?? false, order.delayMinutes ?? 0, order.rail ?? false);
+      if (order.via !== undefined && !validWaypoints(order.via)) return fail(`Tappe non valide (al massimo ${MAX_WAYPOINTS}).`);
+      return move(state, world.nav, nation, order.army, order.target, order.attack ?? false, order.delayMinutes ?? 0, order.rail ?? false, order.via ?? []);
     case "fly":
       return flyTo(state, world.map, nation, order.squadron, order.base);
     case "airStrike":
@@ -230,7 +233,7 @@ function splitArmy(state: GameState, nav: NavData, nation: NationId, armyId: Arm
   if (!army.move) return ok(next);
   // In marcia: il resto riparte verso la stessa meta, alla velocità dell'unità più lenta rimasta.
   const target = army.seaPlan?.target ?? army.move.points[army.move.points.length - 1]!;
-  const replanned = move(next, nav, nation, armyId, target, army.assault, 0, army.useRail);
+  const replanned = move(next, nav, nation, armyId, target, army.assault, 0, army.useRail, remainingVia(army, state.time));
   return replanned.ok ? ok({ ...replanned.state, armies: { ...replanned.state.armies, [armyId]: { ...replanned.state.armies[armyId]!, halted: army.halted } } }) : ok(next);
 }
 
@@ -336,6 +339,7 @@ function move(
   attack: boolean,
   delayMinutes: number,
   useRail: boolean,
+  via: LngLat[] = [],
 ): OrderResult {
   const army = state.armies[armyId];
   if (!army || army.owner !== nation) return fail("Armata non tua.");
@@ -344,11 +348,11 @@ function move(
   // Un'armata in marcia (anche se sta combattendo: è una ritirata) riparte dal punto in cui si trova adesso.
   const from = armyPosition(army, state.time);
   const mover = moverOf(army, useRail);
-  const plan = marchPlan(state, nav, nation, from, target, mover);
+  const plan = marchPlanVia(state, nav, nation, from, via, target, mover);
   if (typeof plan === "string") return fail(plan);
   const { route, seaPlan } = plan;
   if (route.km < 0.5 && !seaPlan) return fail("L'armata è già lì.");
-  const base = { ...army, position: from, halted: null, task: null, assault: attack, useRail, seaPlan };
+  const base = { ...army, position: from, halted: null, task: null, assault: attack, useRail, seaPlan, via: via.length > 0 ? [...via] : null };
   const refunded = refundTask(state, army);
   // Con il ritardo si ferma subito; il percorso si ricalcola alla partenza (nel frattempo la mappa può cambiare).
   const next =
@@ -392,6 +396,7 @@ function stop(state: GameState, nation: NationId, armyId: ArmyId): OrderResult {
         task: null,
         departure: null,
         seaPlan: null,
+        via: null,
         settledAt: army.move ? state.time : army.settledAt,
       },
     },

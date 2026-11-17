@@ -154,7 +154,7 @@ export class MapRenderer {
     this.world.addChild(this.relief, this.sea.container);
     void this.loadRelief();
     this.drawProvinces();
-    this.world.addChild(this.cities.blocks, this.terrain.container, this.fog, this.nationBorders, this.overlay, this.cities.emblems, this.markers, this.fleetLayer.path, this.squadronLayer.path, this.armyLayer.path, this.fleetLayer.container, this.armyLayer.container, this.squadronLayer.container);
+    this.world.addChild(this.cities.blocks, this.terrain.container, this.fog, this.nationBorders, this.overlay, this.cities.emblems, this.markers, this.fleetLayer.path, this.squadronLayer.path, this.armyLayer.path, this.armyLayer.stops, this.fleetLayer.container, this.armyLayer.container, this.squadronLayer.container);
     this.drawMarkersAndLabels();
     this.app.stage.addChild(this.world);
 
@@ -209,6 +209,11 @@ export class MapRenderer {
 
   setSelectedArmy(id: string | null): void {
     this.armyLayer.setSelected(id);
+  }
+
+  /** Tappe scelte per il prossimo ordine dell'armata selezionata. */
+  setDraftStops(points: LngLat[]): void {
+    this.armyLayer.setDraftStops(points);
   }
 
   setSquadrons(squadrons: Squadron[], playerNation: string | null, fleets: Fleet[]): void {

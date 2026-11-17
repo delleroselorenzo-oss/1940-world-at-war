@@ -39,6 +39,7 @@ import { mapIndex } from "./mapIndex.js";
 import { armyPosition, moverOf, remainingRoute, scheduleRoute } from "./movement.js";
 import { terrainAt } from "./terrain.js";
 import { planRoute } from "./routing.js";
+import { marchPlanVia, planLandVia, remainingVia } from "./waypoints.js";
 import type { Army, ArmyId, GameState, ResourceAmounts, Squadron } from "./state.js";
 import { countRole, targetStillValid, WORK_BUILDINGS } from "./works.js";
 
@@ -586,13 +587,13 @@ function reroute(s: GameState, world: EngineWorld, at: LngLat, t: number) {
       const pos = armyPosition(a, t);
       const rest = remainingRoute(a.move, t, pos);
       if (!rest || !near(rest.points)) continue;
-      const route = planRoute(s, nav, a.owner, pos, rest.points[rest.points.length - 1]!, moverOf(a));
+      const route = planLandVia(s, nav, a.owner, pos, remainingVia(a, t), rest.points[rest.points.length - 1]!, moverOf(a));
       a.position = pos;
-      a.move = route && route.km >= 0.5 ? scheduleRoute(route, moverOf(a), t) : null;
+      a.move = typeof route !== "string" && route.km >= 0.5 ? scheduleRoute(route, moverOf(a), t) : null;
       if (!a.move) a.settledAt = t;
     } else if (a.halted && near(a.halted.points)) {
-      const route = planRoute(s, nav, a.owner, a.halted.points[0]!, a.halted.points[a.halted.points.length - 1]!, moverOf(a));
-      a.halted = route ? { points: route.points, onRoad: route.onRoad, rail: route.rail } : null;
+      const route = planLandVia(s, nav, a.owner, a.halted.points[0]!, remainingVia(a, t), a.halted.points[a.halted.points.length - 1]!, moverOf(a));
+      a.halted = typeof route !== "string" ? { points: route.points, onRoad: route.onRoad, rail: route.rail, terrain: route.terrain } : null;
     }
   }
 }
@@ -605,7 +606,7 @@ function depart(s: GameState, world: EngineWorld, t: number) {
     if (!departure || departure.at > t) continue;
     a.departure = null;
     if (!nav || a.move) continue;
-    const plan = marchPlan(s, nav, a.owner, a.position, departure.target, moverOf(a));
+    const plan = marchPlanVia(s, nav, a.owner, a.position, a.via ?? [], departure.target, moverOf(a));
     if (typeof plan === "string" || (plan.route.km < 0.5 && !plan.seaPlan)) continue;
     a.move = scheduleRoute(plan.route, moverOf(a), t);
     a.seaPlan = plan.seaPlan;

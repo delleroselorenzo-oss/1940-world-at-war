@@ -26,6 +26,8 @@ interface MapViewProps {
   /** Si sta scegliendo un punto per un ordine: cursore a mirino. */
   targeting?: boolean;
   selectedArmyId: string | null;
+  /** Tappe scelte per il prossimo ordine dell'armata selezionata ("Aggiungi tappa"). */
+  draftStops?: LngLat[];
   selectedSquadronId: string | null;
   selectedFleetId: string | null;
   /** Province da evidenziare (per esempio dove si può costruire quello che si è scelto). */
@@ -51,6 +53,7 @@ export function MapView({
   works,
   targeting,
   selectedArmyId,
+  draftStops,
   selectedSquadronId,
   selectedFleetId,
   highlighted,
@@ -158,6 +161,10 @@ export function MapView({
   useEffect(() => {
     rendererRef.current?.setSelectedArmy(selectedArmyId);
   }, [selectedArmyId]);
+
+  useEffect(() => {
+    rendererRef.current?.setDraftStops(draftStops ?? []);
+  }, [draftStops]);
 
   useEffect(() => {
     rendererRef.current?.setHighlighted(highlighted ?? new Set());

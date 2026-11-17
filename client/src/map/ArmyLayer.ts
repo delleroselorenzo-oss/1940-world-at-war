@@ -1,5 +1,5 @@
 import { Container, Graphics, Text } from "pixi.js";
-import { armyHealth, armyPosition, type Army } from "@waw/shared";
+import { armyHealth, armyPosition, remainingVia, type Army, type LngLat } from "@waw/shared";
 import type { Camera } from "./camera.js";
 import type { LoadedMap } from "./loadMap.js";
 import { project } from "./projection.js";
@@ -26,6 +26,13 @@ const SELECT_COLOR = "#ffd23f";
 const COMBAT_COLOR = "#e5322d";
 const HEALTH_H = 3;
 const HIT_RADIUS = 16;
+/** Raggio del cerchietto numerato di una tappa, in pixel. */
+const STOP_R = 8;
+
+interface StopMarker {
+  container: Container;
+  label: Text;
+}
 
 interface Badge {
   container: Container;
@@ -54,6 +61,11 @@ interface Badge {
 export class ArmyLayer {
   readonly container = new Container();
   readonly path = new Graphics();
+  /** Tappe dell'armata selezionata: cerchietti numerati sul percorso (anche quelle che si stanno scegliendo). */
+  readonly stops = new Container();
+  private readonly stopMarkers: StopMarker[] = [];
+  /** Tappe scelte per il prossimo ordine (non ancora date). */
+  private draft: LngLat[] = [];
   private readonly badges = new Map<string, Badge>();
   private armies: Army[] = [];
   private playerNation: string | null = null;
@@ -94,6 +106,10 @@ export class ArmyLayer {
     this.selected = id;
   }
 
+  setDraftStops(points: LngLat[]): void {
+    this.draft = points;
+  }
+
   /** Da chiamare a ogni fotogramma: aggiorna posizioni e percorso. */
   update(cam: Camera, now: number, zoom: number): void {
     const size = tokenScale(zoom);
@@ -125,6 +141,23 @@ export class ArmyLayer {
       badge.fig.setFlip(headingWest(army, x, now));
     }
     this.drawPath(cam, now);
+  }
+
+  /** Mette i cerchietti numerati sulle tappe (in pixel dello schermo). */
+  private placeStops(points: LngLat[], px: number): void {
+    while (this.stopMarkers.length < points.length) {
+      const m = newStopMarker();
+      this.stopMarkers.push(m);
+      this.stops.addChild(m.container);
+    }
+    this.stopMarkers.forEach((m, i) => {
+      const p = points[i];
+      m.container.visible = !!p;
+      if (!p) return;
+      m.container.position.set(...project(p));
+      m.container.scale.set(px);
+      m.label.text = String(i + 1);
+    });
   }
 
   /** Armata sotto il punto dello schermo (sx, sy), la più vicina. */
@@ -205,12 +238,22 @@ export class ArmyLayer {
     return badge;
   }
 
-  /** Percorso dell'armata selezionata: linea dalla posizione attuale fino alla destinazione. */
+  /** Percorso dell'armata selezionata: linea dalla posizione attuale fino alla destinazione, con le tappe numerate. */
   private drawPath(cam: Camera, now: number): void {
     const g = this.path.clear();
     const army = this.armies.find((a) => a.id === this.selected);
-    if (!army?.move) return;
     const px = 1 / cam.scale;
+    // Tappe che si stanno scegliendo: linea sottile dall'armata a una tappa dopo l'altra (il percorso vero si calcola con l'ordine).
+    if (army && this.draft.length > 0) {
+      const [sx, sy] = project(armyPosition(army, now));
+      g.moveTo(sx, sy);
+      for (const p of this.draft) g.lineTo(...project(p));
+      g.stroke({ width: 2 * px, color: SELECT_COLOR, alpha: 0.6, join: "round", cap: "round" });
+      this.placeStops(this.draft, px);
+      return;
+    }
+    this.placeStops(army?.move ? remainingVia(army, now) : [], px);
+    if (!army?.move) return;
     // Dalla posizione attuale ai punti non ancora raggiunti.
     const { points: route, times } = army.move;
     const points = [project(armyPosition(army, now))];
@@ -221,6 +264,22 @@ export class ArmyLayer {
     const [ex, ey] = points[points.length - 1]!;
     g.circle(ex, ey, 6 * px).fill({ color: SELECT_COLOR, alpha: 0.35 }).stroke({ width: 2 * px, color: SELECT_COLOR });
   }
+}
+
+/** Cerchietto numerato di una tappa. */
+function newStopMarker(): StopMarker {
+  const container = new Container();
+  const g = new Graphics()
+    .circle(0, 0, STOP_R + 1.5)
+    .fill({ color: "#1b1b1b", alpha: 0.35 })
+    .circle(0, 0, STOP_R)
+    .fill("#f4f0e6")
+    .stroke({ width: 2, color: SELECT_COLOR });
+  const label = new Text({ text: "1", style: { fontFamily: "system-ui, sans-serif", fontSize: 11, fontWeight: "700", fill: "#1b1b1b" } });
+  label.anchor.set(0.5);
+  label.resolution = 2;
+  container.addChild(g, label);
+  return { container, label };
 }
 
 /** L'armata marcia verso ovest (la figura, che guarda a destra, va voltata)? */

@@ -30,6 +30,8 @@ import {
   type LngLat,
   type WorkType,
   travelKmh,
+  MAX_WAYPOINTS,
+  remainingVia,
 } from "@waw/shared";
 import type { LoadedMap } from "./map/loadMap.js";
 import { CostList } from "./ui/CostList.js";
@@ -54,6 +56,11 @@ interface ArmyPanelProps {
   /** Si conosce la composizione (armata propria, o nemica vista da vicino). */
   known: boolean;
   mode: ArmyMode;
+  /** Tappe già scelte per il prossimo ordine ("Aggiungi tappa") e se il prossimo tocco ne aggiunge una. */
+  stops: number;
+  addingStop: boolean;
+  onAddStop(): void;
+  onUndoStop(): void;
   delayMinutes: number;
   /** Il prossimo ordine di marcia può usare il treno. */
   useRail: boolean;
@@ -72,7 +79,7 @@ interface ArmyPanelProps {
 }
 
 export function ArmyPanel(props: ArmyPanelProps) {
-  const { map, army, game, now, error, foes, known, mode, delayMinutes, useRail, onMode, onDelay, onUseRail, onStop, onWork, onCancelWork, onSplit, onSelectArmy, onSelectProvince, onClose, ref } =
+  const { map, army, game, now, error, foes, known, mode, stops, addingStop, onAddStop, onUndoStop, delayMinutes, useRail, onMode, onDelay, onUseRail, onStop, onWork, onCancelWork, onSplit, onSelectArmy, onSelectProvince, onClose, ref } =
     props;
   const nation = map.nations.get(army.owner);
   const mine = army.owner === game.playerNation;
@@ -152,16 +159,44 @@ export function ArmyPanel(props: ArmyPanelProps) {
         </div>
 
         {mine && mode && (
-          <p className="targeting">
-            {mode === "move" ? "Tocca sulla mappa il punto di destinazione." : "Tocca sulla mappa un'armata nemica o il punto da assaltare."}
-            {useRail && <> Userà il treno dove fa guadagnare tempo.</>}
-            {delayMinutes > 0 && <> Partirà tra {formatDelay(delayMinutes)}.</>}
-          </p>
+          <div className="targeting">
+            <p>
+              {addingStop
+                ? `Tocca sulla mappa il punto della tappa ${stops + 1}.`
+                : mode === "move"
+                  ? "Tocca sulla mappa il punto di destinazione."
+                  : "Tocca sulla mappa un'armata nemica o il punto da assaltare."}
+              {!addingStop && stops > 0 && <> Passerà prima per {stops === 1 ? "la tappa" : `le ${stops} tappe`}, in ordine.</>}
+              {useRail && <> Userà il treno dove fa guadagnare tempo.</>}
+              {delayMinutes > 0 && <> Partirà tra {formatDelay(delayMinutes)}.</>}
+            </p>
+            <div className="action-row">
+              <button
+                className={addingStop ? "button small active" : "button small"}
+                aria-pressed={addingStop}
+                disabled={!addingStop && stops >= MAX_WAYPOINTS}
+                title="Scegli tu da dove passare: il prossimo tocco sulla mappa è una tappa, poi si tocca la meta"
+                onClick={onAddStop}
+              >
+                {addingStop ? "Annulla tappa" : "Aggiungi tappa"}
+              </button>
+              {stops > 0 && !addingStop && (
+                <button className="link-button" onClick={onUndoStop}>
+                  Togli l'ultima tappa
+                </button>
+              )}
+            </div>
+          </div>
         )}
 
         {/* 2. Stato attuale */}
         <div className="army-status">
           <p>{statusLine(army, now, fighting, foes.length, place, countdown)}</p>
+          {mine && army.move && remainingVia(army, now).length > 0 && (
+            <p className="small">
+              Passa ancora per {remainingVia(army, now).length === 1 ? "una tappa" : `${remainingVia(army, now).length} tappe`} (i numeri sulla mappa).
+            </p>
+          )}
           {army.seaPlan && (
             <p className="small">
               Oltre il mare: va al porto di {map.provinces.get(army.seaPlan.embark)?.name ?? army.seaPlan.embark}, si imbarca e sbarca sulla costa

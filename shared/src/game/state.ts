@@ -84,6 +84,11 @@ export interface Army {
   useRail: boolean;
   /** Partenza ritardata ("Ritarda"): l'armata resta ferma e parte all'ora indicata verso `target`. */
   departure: { at: number; target: LngLat } | null;
+  /**
+   * Tappe scelte dal giocatore ("Aggiungi tappa"), in ordine, prima della meta: la marcia passa da lì.
+   * Restano tutte finché c'è la marcia; quelle già passate si riconoscono dalla marcia (`remainingVia`).
+   */
+  via?: LngLat[] | null;
   /** Lavoro in corso (l'armata è ferma): un nuovo ordine di marcia lo interrompe. */
   task: ArmyTask | null;
   /** Minuto in cui si è fermata l'ultima volta (assente = ferma da sempre): conta per la messa in batteria dell'artiglieria. */

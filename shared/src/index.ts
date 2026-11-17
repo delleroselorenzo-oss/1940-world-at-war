@@ -35,6 +35,7 @@ export * from "./game/convoys.js";
 export * from "./game/trade.js";
 export * from "./game/terrain.js";
 export * from "./game/vision.js";
+export * from "./game/waypoints.js";
 export * from "./nav/types.js";
 export * from "./nav/codec.js";
 export * from "./nav/grid.js";
