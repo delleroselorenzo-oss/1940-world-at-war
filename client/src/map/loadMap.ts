@@ -1,5 +1,6 @@
 import type { FeatureCollection, MultiPolygon, Polygon } from "geojson";
-import { decodeNav, type MapData, type Nation, type NavData, type NavFile, type Province } from "@waw/shared";
+import { decodeNav, type MapData, type Nation, type NavData, type NavFile, type Province, type ProvinceLink } from "@waw/shared";
+import linksUrl from "../../../data/maps/europe-1933/links.json?url";
 import mapUrl from "../../../data/maps/europe-1933/map.json?url";
 import navUrl from "../../../data/maps/europe-1933/nav.json?url";
 import shapesUrl from "../../../data/maps/europe-1933/provinces.geojson?url";
@@ -13,6 +14,8 @@ export interface LoadedMap {
   data: MapData;
   /** Rete di movimento: griglia, strade, fiumi e ponti. */
   nav: NavData;
+  /** Rete fissa tra le province (proposta, per ora solo disegnata). */
+  links: ProvinceLink[];
   provinces: Map<string, Province>;
   nations: Map<string, Nation>;
   shapes: ProjectedShape[];
@@ -24,15 +27,17 @@ export interface LoadedMap {
 
 /** Scarica la mappa generata da `npm run map:build` e proietta le forme in km. */
 export async function loadMap(): Promise<LoadedMap> {
-  const [data, geo, navFile] = await Promise.all([
+  const [data, geo, navFile, linkFile] = await Promise.all([
     fetchJson<MapData>(mapUrl),
     fetchJson<FeatureCollection<Polygon | MultiPolygon, { id: string }>>(shapesUrl),
     fetchJson<NavFile>(navUrl),
+    fetchJson<{ links: ProvinceLink[] }>(linksUrl),
   ]);
   const shapes = geo.features.map((f) => projectShape(f.properties.id, f.geometry, project));
   return {
     data,
     nav: decodeNav(navFile),
+    links: linkFile.links,
     provinces: new Map(data.provinces.map((p) => [p.id, p])),
     nations: new Map(data.nations.map((n) => [n.id, n])),
     shapes,

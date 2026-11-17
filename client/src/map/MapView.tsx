@@ -28,6 +28,8 @@ interface MapViewProps {
   selectedArmyId: string | null;
   /** Tappe scelte per il prossimo ordine dell'armata selezionata ("Aggiungi tappa"). */
   draftStops?: LngLat[];
+  /** Mostra la rete fissa tra le province (proposta). */
+  showLinks?: boolean;
   selectedSquadronId: string | null;
   selectedFleetId: string | null;
   /** Province da evidenziare (per esempio dove si può costruire quello che si è scelto). */
@@ -54,6 +56,7 @@ export function MapView({
   targeting,
   selectedArmyId,
   draftStops,
+  showLinks,
   selectedSquadronId,
   selectedFleetId,
   highlighted,
@@ -119,6 +122,7 @@ export function MapView({
     renderer.setArmies(armiesRef.current.armies, armiesRef.current.playerNation, armiesRef.current.engaged);
     renderer.setSquadrons(squadronsRef.current, armiesRef.current.playerNation, fleetsRef.current);
     renderer.setFleets(fleetsRef.current, armiesRef.current.playerNation);
+    renderer.setShowLinks(showLinksRef.current);
     void renderer.mount(hostRef.current!);
     return () => {
       renderer.destroy();
@@ -165,6 +169,12 @@ export function MapView({
   useEffect(() => {
     rendererRef.current?.setDraftStops(draftStops ?? []);
   }, [draftStops]);
+
+  const showLinksRef = useRef(!!showLinks);
+  showLinksRef.current = !!showLinks;
+  useEffect(() => {
+    rendererRef.current?.setShowLinks(!!showLinks);
+  }, [showLinks]);
 
   useEffect(() => {
     rendererRef.current?.setHighlighted(highlighted ?? new Set());

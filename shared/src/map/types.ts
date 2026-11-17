@@ -60,6 +60,23 @@ export interface Nation {
   oilConcessionPerDay?: number;
 }
 
+/**
+ * Collegamento tra due province confinanti (rete fissa, proposta: per ora solo disegnata; `links.json` di `build-links.ts`).
+ * Segue la strada vera tra i due centri.
+ */
+export interface ProvinceLink {
+  a: string;
+  b: string;
+  /** Lunghezza in km lungo il percorso. */
+  km: number;
+  /** Parte del percorso su strada o ferrovia (0–1); il resto è fuori strada (sterrato). */
+  road: number;
+  /** Il percorso esce dalle due province: tra loro non c'è un passaggio diretto. */
+  detour: boolean;
+  /** Punti della linea [lng, lat]. */
+  points: LngLat[];
+}
+
 export interface MapData {
   id: string;
   name: string;

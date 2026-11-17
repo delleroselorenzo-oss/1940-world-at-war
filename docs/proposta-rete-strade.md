@@ -1,6 +1,6 @@
 # Proposta: rete di strade fisse e tempi di marcia
 
-*17/11/2026 — da decidere. Niente è ancora cambiato nel codice.*
+*17/11/2026 — da decidere. Fatti: il fattore di velocità ×3 (B), "Aggiungi tappa" e il passo 1 della rete (solo disegno, pulsante "Rete" in alto sulla mappa).*
 
 ## Il problema
 
@@ -88,6 +88,19 @@ Cambiano:
 4. **Pulizia**: via la griglia del fuori strada, che non serve più per le armate (la tiene solo il terreno).
 
 Ogni passo si chiude con test e prova nel browser, come sempre. È il lavoro più grosso fatto finora sul movimento, ma il motore è già diviso bene, quindi non va riscritto da capo.
+
+### Passo 1 fatto: la prima bozza
+
+`npm run build:links -w data` (`data/scripts/build-links.ts`) genera `data/maps/europe-1933/links.json`; sulla mappa si accende col pulsante **Rete**. Il movimento non la usa ancora.
+
+![Anteprima della rete](proposta-rete-anteprima.jpg)
+
+Numeri della prima bozza:
+- **839 collegamenti** tra 347 province, in media 4,8 vicini ciascuna.
+- **256** sono per lo più fuori strada (le strade di Natural Earth sono poche in Spagna, Francia del sud, Finlandia, Unione Sovietica): sono gli "sterrati".
+- **36** per passare escono dalle due province (un fiume senza ponte, una costa frastagliata): in arancione.
+- **14 province** non hanno collegamenti perché ci si arriva solo per mare: Copenaghen (Selandia), Baleari, Hiiumaa e Saaremaa, Corsica, Ebridi, Orcadi, Shetland, Creta, Egeo settentrionale e meridionale, Isole Ionie, Sardegna, Gotland. La Sicilia invece è collegata (lo stretto di Messina è largo meno di una cella).
+- Confini più corti di due celle (~20 km) non danno un collegamento: due province che si toccano solo in un angolo.
 
 ### Una via di mezzo, se la rete sembra troppo
 

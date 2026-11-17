@@ -677,6 +677,22 @@ button {
   font-weight: 600;
 }
 
+.map-mode-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.map-legend .link-swatch {
+  width: 16px;
+  height: 4px;
+  border-radius: 2px;
+}
+
+.map-legend .link-swatch.thin {
+  height: 2px;
+}
+
 .map-legend {
   display: grid;
   gap: 3px;

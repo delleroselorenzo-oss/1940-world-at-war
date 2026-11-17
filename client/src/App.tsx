@@ -67,6 +67,7 @@ type Selection =
 
 const NO_HIGHLIGHT: ReadonlySet<string> = new Set();
 const MAP_MODE_KEY = "waw.mapMode";
+const SHOW_LINKS_KEY = "waw.showLinks";
 
 /** Rapporto di ogni nazione con il giocatore, per la mappa della diplomazia. */
 function standingsOf(state: GameState, nations: string[]): Record<string, Standing> {
@@ -408,6 +409,22 @@ function Game({ map }: { map: LoadedMap }) {
   const works = useMemo(() => (state && vision ? visibleWorks(state, vision, map) : null), [state?.destroyedBridges, state?.pontoons, state?.hospitals, visibleProvinces]);
 
   // Modalità della mappa, ricordata nel browser.
+  // Rete fissa tra le province (proposta): accesa o spenta, ricordata nel browser.
+  const [showLinks, setShowLinks] = useState(() => {
+    try {
+      return localStorage.getItem(SHOW_LINKS_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const changeShowLinks = useCallback((show: boolean) => {
+    setShowLinks(show);
+    try {
+      localStorage.setItem(SHOW_LINKS_KEY, show ? "1" : "0");
+    } catch {
+      // Senza memoria del browser vale solo per questa visita.
+    }
+  }, []);
   const [mapMode, setMapMode] = useState<MapMode>(() => {
     try {
       const saved = localStorage.getItem(MAP_MODE_KEY);
@@ -516,6 +533,7 @@ function Game({ map }: { map: LoadedMap }) {
         selectedId={selectedProvince?.id ?? null}
         selectedArmyId={selectedArmy?.id ?? null}
         draftStops={stops}
+        showLinks={showLinks}
         selectedSquadronId={selectedSquadron?.id ?? null}
         selectedFleetId={selectedFleet?.id ?? null}
         highlighted={choosingBase ? reachableBases : highlighted}
@@ -538,7 +556,7 @@ function Game({ map }: { map: LoadedMap }) {
         </button>
       </div>
 
-      {state && <MapModeSwitch mode={mapMode} onChange={changeMapMode} />}
+      {state && <MapModeSwitch mode={mapMode} onChange={changeMapMode} showLinks={showLinks} onShowLinks={changeShowLinks} />}
 
       {game.offline && <OfflineBanner report={game.offline} onClose={game.dismissOffline} />}
 
