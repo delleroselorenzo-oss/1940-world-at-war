@@ -99,7 +99,7 @@ Numeri della prima bozza:
 - **839 collegamenti** tra 347 province, in media 4,8 vicini ciascuna.
 - **256** sono per lo più fuori strada (le strade di Natural Earth sono poche in Spagna, Francia del sud, Finlandia, Unione Sovietica): sono gli "sterrati".
 - **36** per passare escono dalle due province (un fiume senza ponte, una costa frastagliata): in arancione.
-- **14 province** non hanno collegamenti perché ci si arriva solo per mare: Copenaghen (Selandia), Baleari, Hiiumaa e Saaremaa, Corsica, Ebridi, Orcadi, Shetland, Creta, Egeo settentrionale e meridionale, Isole Ionie, Sardegna, Gotland. La Sicilia invece è collegata (lo stretto di Messina è largo meno di una cella).
+- **14 province** non hanno collegamenti perché ci si arriva solo per mare: Copenaghen (Selandia), Baleari, Hiiumaa e Saaremaa, Corsica, Ebridi, Orcadi, Shetland, Creta, Egeo settentrionale e meridionale, Isole Ionie, Sardegna, Gotland. La Sicilia ha il suo collegamento interno (Palermo–Catania) ma non è unita al continente: lo stretto di Messina andrà aggiunto a mano, come gli altri stretti.
 - Confini più corti di due celle (~20 km) non danno un collegamento: due province che si toccano solo in un angolo.
 
 ### Una via di mezzo, se la rete sembra troppo
