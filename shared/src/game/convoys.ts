@@ -1,3 +1,4 @@
+import { travelKmh } from "../data/movement.js";
 import { CONVOY } from "../data/naval.js";
 import { RESOURCE_IDS } from "../data/economy.js";
 import type { LngLat, MapData, NationId, ProvinceId, ResourceId } from "../map/types.js";
@@ -34,7 +35,7 @@ export function convoyCargoLeft(convoy: Convoy): Partial<ResourceAmounts> {
 
 function voyageAt(points: LngLat[], t: number): Voyage {
   const times = [t];
-  for (let i = 1; i < points.length; i++) times.push(times[i - 1]! + (flatKm(points[i - 1]!, points[i]!) / CONVOY.kmh) * 60);
+  for (let i = 1; i < points.length; i++) times.push(times[i - 1]! + (flatKm(points[i - 1]!, points[i]!) / travelKmh(CONVOY.kmh)) * 60);
   return { points, times };
 }
 

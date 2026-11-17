@@ -2,7 +2,7 @@ import type { LngLat, NationId } from "../map/types.js";
 import { passageKey, provinceIdAt } from "../nav/grid.js";
 import { findRoute, type Route } from "../nav/route.js";
 import type { NavData } from "../nav/types.js";
-import { MOVEMENT } from "../data/movement.js";
+import { MOVEMENT, travelKmh } from "../data/movement.js";
 import { hasAgreement, mayEnter } from "./diplomacy.js";
 import type { Mover } from "./movement.js";
 import { cellTerrain, terrainSpeeds } from "./terrain.js";
@@ -52,14 +52,14 @@ export function railSpeeds(state: GameState, nav: NavData, nation: NationId): (c
   const speeds = nav.provinceIds.map((id) => {
     const p = state.provinces[id];
     if (!p) return 0;
-    if (p.owner === nation) return p.morale >= MOVEMENT.railHomeMinMorale ? MOVEMENT.railHomeSpeedKmh : MOVEMENT.railSpeedKmh;
-    return hasAgreement(state, nation, p.owner, "passage") ? MOVEMENT.railSpeedKmh : 0;
+    if (p.owner === nation) return travelKmh(p.morale >= MOVEMENT.railHomeMinMorale ? MOVEMENT.railHomeSpeedKmh : MOVEMENT.railSpeedKmh);
+    return hasAgreement(state, nation, p.owner, "passage") ? travelKmh(MOVEMENT.railSpeedKmh) : 0;
   });
   return (cell) => speeds[nav.grid.province[cell]! - 1] ?? 0;
 }
 
 /** Fanteria a piedi: serve quando non si sa chi marcia. */
-const DEFAULT_MOVER: Mover = { speedKmh: 20, boardMinutes: MOVEMENT.railBoardMinMinutes, useRail: false, terrain: terrainSpeeds(["infantry"]) };
+const DEFAULT_MOVER: Mover = { speedKmh: travelKmh(20), boardMinutes: MOVEMENT.railBoardMinMinutes / MOVEMENT.speedFactor, useRail: false, terrain: terrainSpeeds(["infantry"]) };
 
 /** Percorso più rapido per un'armata di `nation` da `from` a `target`, o null se non c'è. */
 export function planRoute(
@@ -80,7 +80,7 @@ export function planRoute(
     terrainFactor: (cell) => mover.terrain[cellTerrain(nav, cell) ?? "plains"],
     // Senza il treno la ferrovia si percorre a piedi come una strada.
     rail: mover.useRail
-      ? { boardMinutes: mover.boardMinutes, speedAt: railSpeeds(state, nav, nation), maxSpeedKmh: MOVEMENT.railHomeSpeedKmh }
+      ? { boardMinutes: mover.boardMinutes, speedAt: railSpeeds(state, nav, nation), maxSpeedKmh: travelKmh(MOVEMENT.railHomeSpeedKmh) }
       : undefined,
   });
 }

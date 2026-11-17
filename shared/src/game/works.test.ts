@@ -67,6 +67,8 @@ describe("ponti", () => {
     let game = place(newGame(), "x", "AAA", BY_BRIDGE, ["infantry"]);
     game = place(game, "y", "AAA", cell(5, 2), ["infantry"]);
     game = order(game, { type: "work", army: "x", work: "demolish" });
+    // Parte poco prima che il ponte salti, così è ancora in marcia sulla sponda ovest.
+    game = advance(game, world, ENGINEERING.demolishMinutes - 10);
     game = order(game, { type: "move", army: "y", target: cell(13, 2) });
     game = advance(game, world, ENGINEERING.demolishMinutes);
     const y = game.armies.y!;

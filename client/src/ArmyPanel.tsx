@@ -29,6 +29,7 @@ import {
   type GameState,
   type LngLat,
   type WorkType,
+  travelKmh,
 } from "@waw/shared";
 import type { LoadedMap } from "./map/loadMap.js";
 import { CostList } from "./ui/CostList.js";
@@ -225,7 +226,7 @@ export function ArmyPanel(props: ArmyPanelProps) {
               </label>
               <label
                 className="rail-toggle"
-                title={`In treno: ${MOVEMENT.railHomeSpeedKmh} km/h nel tuo territorio con morale almeno ${MOVEMENT.railHomeMinMorale}%, altrimenti ${MOVEMENT.railSpeedKmh} km/h. Salire e scendere: ${MOVEMENT.railBoardMinutesPerUnit} min per unità (max ${MOVEMENT.railBoardMaxMinutes / 60} h).`}
+                title={`In treno: ${travelKmh(MOVEMENT.railHomeSpeedKmh)} km/h nel tuo territorio con morale almeno ${MOVEMENT.railHomeMinMorale}%, altrimenti ${travelKmh(MOVEMENT.railSpeedKmh)} km/h. Salire e scendere: ${MOVEMENT.railBoardMinutesPerUnit / MOVEMENT.speedFactor} min per unità (max ${MOVEMENT.railBoardMaxMinutes / MOVEMENT.speedFactor} min).`}
               >
                 <input type="checkbox" checked={useRail} onChange={(e) => onUseRail(e.target.checked)} />
                 Treno
@@ -316,8 +317,8 @@ export function ArmyPanel(props: ArmyPanelProps) {
                         <span style={{ width: `${hp * 100}%` }} />
                       </span>
                     </td>
-                    <td className={t.speedKmh === speed && army.units.some((u) => UNIT_TYPES[u.type].speedKmh > speed) ? "slowest" : undefined}>
-                      {t.speedKmh}
+                    <td className={travelKmh(t.speedKmh) === speed && army.units.some((u) => travelKmh(UNIT_TYPES[u.type].speedKmh) > speed) ? "slowest" : undefined}>
+                      {travelKmh(t.speedKmh)}
                     </td>
                     <td>
                       {ARMOR_CLASSES.map((c) => t.attack[c].toLocaleString("it-IT")).join(" / ")}
@@ -331,7 +332,7 @@ export function ArmyPanel(props: ArmyPanelProps) {
               })}
             </tbody>
           </table>
-          {army.units.some((u) => UNIT_TYPES[u.type].speedKmh > speed) && (
+          {army.units.some((u) => travelKmh(UNIT_TYPES[u.type].speedKmh) > speed) && (
             <p className="muted small-print">In evidenza l'unità più lenta: l'armata va alla sua velocità.</p>
           )}
 

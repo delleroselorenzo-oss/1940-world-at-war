@@ -1,3 +1,4 @@
+import { travelKmh } from "../data/movement.js";
 import { AIR, AIRCRAFT_TYPES } from "../data/air.js";
 import { SHIP_TYPES } from "../data/naval.js";
 import { COMBAT } from "../data/combat.js";
@@ -31,7 +32,7 @@ export function squadronRangeKm(sq: Squadron): number {
 
 /** Velocità della squadriglia: quella dell'aereo più lento. */
 export function squadronSpeedKmh(sq: Squadron): number {
-  return Math.min(...sq.aircraft.map((a) => AIRCRAFT_TYPES[a.type].speedKmh));
+  return travelKmh(Math.min(...sq.aircraft.map((a) => AIRCRAFT_TYPES[a.type].speedKmh)));
 }
 
 /** Salute complessiva della squadriglia, da 0 a 1. */

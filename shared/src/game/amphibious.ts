@@ -1,3 +1,4 @@
+import { travelKmh } from "../data/movement.js";
 import { NAVAL } from "../data/naval.js";
 import type { LngLat, NationId, ProvinceId } from "../map/types.js";
 import { cellAt, cellCenter, flatKm } from "../nav/grid.js";
@@ -105,7 +106,7 @@ export function planAmphibious(state: GameState, nav: NavData, nation: NationId,
     const minutes =
       (route.km / mover.speedKmh) * 60 +
       boardingMinutes(state, p.id) +
-      (sea.km / NAVAL.transportKmh) * 60 +
+      (sea.km / travelKmh(NAVAL.transportKmh)) * 60 +
       landingMinutes(state, nav, nation, landing.landAt) +
       landing.minutes;
     if (!best || minutes < best.minutes) best = { route, plan: { embark: p.id, landAt: landing.landAt, landPoint: landing.landPoint, target }, minutes };
@@ -215,7 +216,7 @@ export function transportOps(s: GameState, world: { nav?: NavData }, t: number):
         continue;
       }
       const times = [t];
-      for (let i = 1; i < sea.points.length; i++) times.push(times[i - 1]! + (flatKm(sea.points[i - 1]!, sea.points[i]!) / NAVAL.transportKmh) * 60);
+      for (let i = 1; i < sea.points.length; i++) times.push(times[i - 1]! + (flatKm(sea.points[i - 1]!, sea.points[i]!) / travelKmh(NAVAL.transportKmh)) * 60);
       fleet.voyage = { points: sea.points, times };
       fleet.position = sea.points[0]!;
       fleet.port = null;

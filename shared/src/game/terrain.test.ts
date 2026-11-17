@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MOVEMENT } from "../data/movement.js";
+import { MOVEMENT, travelKmh } from "../data/movement.js";
 import { roadSpeedFactor, TERRAIN_EFFECTS, TERRAINS } from "../data/terrain.js";
 import { UNIT_TYPES } from "../data/units.js";
 import type { Terrain } from "../map/types.js";
@@ -45,7 +45,7 @@ describe("terreno", () => {
     const target = cell(2, 0); // due celle a nord della capitale, senza strada
     const plains = marchMinutes("plains", target);
     const mountains = marchMinutes("mountains", target);
-    const speed = UNIT_TYPES.artillery.speedKmh * MOVEMENT.offRoadFactor;
+    const speed = travelKmh(UNIT_TYPES.artillery.speedKmh) * MOVEMENT.offRoadFactor;
     expect(plains.minutes).toBeCloseTo((plains.km / speed) * 60, 5);
     expect(mountains.minutes).toBeCloseTo((mountains.km / (speed * TERRAIN_EFFECTS.artillery.mountains.speed)) * 60, 5);
   });

@@ -1,4 +1,4 @@
-import { MOVEMENT } from "../data/movement.js";
+import { MOVEMENT, travelKmh } from "../data/movement.js";
 import { UNIT_TYPES } from "../data/units.js";
 import type { LngLat, Terrain } from "../map/types.js";
 import { flatKm } from "../nav/grid.js";
@@ -7,13 +7,13 @@ import { armyTerrainSpeeds } from "./terrain.js";
 
 /** Un'armata va alla velocità della sua unità più lenta (in pianura; sugli altri terreni vedi `armyTerrainSpeeds`). */
 export function armySpeedKmh(army: Army): number {
-  return Math.min(...army.units.map((u) => UNIT_TYPES[u.type].speedKmh));
+  return travelKmh(Math.min(...army.units.map((u) => UNIT_TYPES[u.type].speedKmh)));
 }
 
 /** Minuti per salire (o scendere) dal treno: dipendono solo da quante unità ha l'armata. */
 export function boardMinutes(unitCount: number): number {
   const m = unitCount * MOVEMENT.railBoardMinutesPerUnit;
-  return Math.min(MOVEMENT.railBoardMaxMinutes, Math.max(MOVEMENT.railBoardMinMinutes, m));
+  return Math.min(MOVEMENT.railBoardMaxMinutes, Math.max(MOVEMENT.railBoardMinMinutes, m)) / MOVEMENT.speedFactor;
 }
 
 /** Come si muove un'armata: velocità a piedi (o su mezzi propri) e tempi di salita sul treno. */

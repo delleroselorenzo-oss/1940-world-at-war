@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { COMBAT } from "../data/combat.js";
-import { MOVEMENT } from "../data/movement.js";
+import { MOVEMENT, travelKmh } from "../data/movement.js";
 import { UNIT_TYPES } from "../data/units.js";
 import { flatKm } from "../nav/grid.js";
 import { recruitMinutes } from "./buildings.js";
@@ -33,7 +33,7 @@ function capitalArmy(state: GameState) {
 }
 
 // L'armata della capitale ha fanteria e artiglieria: va alla velocità dell'artiglieria.
-const speed = UNIT_TYPES.artillery.speedKmh;
+const speed = travelKmh(UNIT_TYPES.artillery.speedKmh);
 
 describe("movimento", () => {
   it("si può fermare in qualsiasi punto, non solo nei centri delle province", () => {

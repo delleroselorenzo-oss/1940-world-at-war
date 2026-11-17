@@ -181,6 +181,7 @@ Le unità nel **ruolo preferito** sono circa 2–3x più efficaci; le "tuttofare
 
 ## 8. Movimento
 
+- **Fattore di velocità** (17/11/2026): tutte le velocità di tabella (unità, treno, navi, trasporti, convogli, aerei) e le soste per salire e scendere dal treno si moltiplicano per `MOVEMENT.speedFactor`, oggi **×3** (`shared/src/data/movement.ts`, `travelKmh`). Le distanze restano vere: si accorciano solo gli spostamenti (Parigi–Berlino per la fanteria da 54 a 18 ore). Produzione, costruzioni, lavori, rifornimenti degli aerei e i tempi di imbarco e sbarco non cambiano. L'interfaccia mostra le velocità effettive. Valori di tabella qui sotto: quelli prima del fattore. Vedi `docs/proposta-rete-strade.md`.
 - Gli eserciti si muovono **verso qualsiasi punto della terraferma**, non solo verso i centri delle province, con tempo di percorrenza reale in base alla distanza e alla velocità dell'unità più lenta.
 - **Strade** (rete reale semplificata): velocità piena. **Fuori strada**: metà velocità. Il percorso più rapido è calcolato automaticamente e combina i due.
 - **Ferrovia**: in treno tutte le unità vanno alla stessa velocità: **55 km/h nel proprio territorio** dove il morale della provincia è almeno **70%**, **35 km/h** nel resto del proprio territorio e dove si ha il diritto di passaggio (media realistica di un convoglio militare con soste e incroci). Altrove il treno non si usa e si marcia lungo i binari come su una strada. Salire e scendere costa ciascuno **15 minuti per unità, al massimo 2 ore** (dipende solo dal numero di unità, non dal tipo).

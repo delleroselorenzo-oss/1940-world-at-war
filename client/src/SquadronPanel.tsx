@@ -18,6 +18,7 @@ import {
   transferMissing,
   type GameState,
   type Squadron,
+  travelKmh,
 } from "@waw/shared";
 import type { LoadedMap } from "./map/loadMap.js";
 import { CostList } from "./ui/CostList.js";
@@ -288,7 +289,7 @@ export function SquadronPanel({
                       <span style={{ width: `${health * 100}%` }} />
                     </span>
                   </td>
-                  <td className={groups.length > 1 && t.speedKmh === speed ? "slowest" : undefined}>{t.speedKmh}</td>
+                  <td className={groups.length > 1 && travelKmh(t.speedKmh) === speed ? "slowest" : undefined}>{travelKmh(t.speedKmh)}</td>
                   <td className={groups.length > 1 && t.rangeKm === range ? "slowest" : undefined}>{formatAmount(t.rangeKm)}</td>
                   <td>{formatDelay(t.refuelMinutes)}</td>
                 </tr>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MOVEMENT } from "../data/movement.js";
+import { MOVEMENT, travelKmh } from "../data/movement.js";
 import { UNIT_TYPES, type UnitTypeId } from "../data/units.js";
 import type { LngLat } from "../map/types.js";
 import { flatKm } from "../nav/grid.js";
@@ -45,11 +45,12 @@ function place(state: GameState, at: LngLat, units: UnitTypeId[]): GameState {
 describe("treno", () => {
   const trip = (game: GameState, target: LngLat, rail: boolean) => order(game, { type: "move", army: "x", target, rail }, railWorld);
 
-  it("salire e scendere dura 15 minuti per unità, al massimo 2 ore", () => {
-    expect(boardMinutes(1)).toBe(15);
-    expect(boardMinutes(4)).toBe(60);
-    expect(boardMinutes(8)).toBe(120);
-    expect(boardMinutes(15)).toBe(120);
+  it("salire e scendere dura 15 minuti per unità, al massimo 2 ore (accorciati dal fattore di velocità)", () => {
+    const f = MOVEMENT.speedFactor;
+    expect(boardMinutes(1)).toBe(15 / f);
+    expect(boardMinutes(4)).toBe(60 / f);
+    expect(boardMinutes(8)).toBe(120 / f);
+    expect(boardMinutes(15)).toBe(120 / f);
   });
 
   it("si prende solo se il giocatore lo sceglie", () => {
@@ -61,7 +62,7 @@ describe("treno", () => {
   it("nel proprio territorio con il morale alto va a 55 km/h, più salita e discesa", () => {
     const game = trip(place(newGame(railWorld), cell(0, 2), ["infantry"]), cell(14, 2), true);
     const km = flatKm(cell(0, 2), cell(14, 2));
-    expect(arrivalTime(game.armies.x!)).toBeCloseTo(2 * boardMinutes(1) + (km / MOVEMENT.railHomeSpeedKmh) * 60, 3);
+    expect(arrivalTime(game.armies.x!)).toBeCloseTo(2 * boardMinutes(1) + (km / travelKmh(MOVEMENT.railHomeSpeedKmh)) * 60, 3);
   });
 
   it("con il morale basso va a 35 km/h", () => {
@@ -69,7 +70,7 @@ describe("treno", () => {
     const provinces = Object.fromEntries(Object.entries(game.provinces).map(([id, p]) => [id, { ...p, morale: 40 }]));
     game = trip({ ...game, provinces }, cell(14, 2), true);
     const km = flatKm(cell(0, 2), cell(14, 2));
-    expect(arrivalTime(game.armies.x!)).toBeCloseTo(2 * boardMinutes(1) + (km / MOVEMENT.railSpeedKmh) * 60, 3);
+    expect(arrivalTime(game.armies.x!)).toBeCloseTo(2 * boardMinutes(1) + (km / travelKmh(MOVEMENT.railSpeedKmh)) * 60, 3);
   });
 
   it("anche se scelto, sui tragitti brevi non conviene salire", () => {

@@ -29,6 +29,7 @@ import {
   type Fleet,
   type GameState,
   type LngLat,
+  travelKmh,
 } from "@waw/shared";
 import type { LoadedMap } from "./map/loadMap.js";
 import { CostList } from "./ui/CostList.js";
@@ -104,7 +105,7 @@ function ConvoyPanel({ map, fleet, game, now, onSelectProvince, onClose, ref }: 
           </p>
           <p className="muted small">
             {gate ? `Entrato da: ${gate}. ` : ""}
-            {CONVOY.kmh} km/h. Il convoglio non spara: lo attaccano le navi nemiche entro la loro vista (sottomarini compresi), l'artiglieria della
+            {travelKmh(CONVOY.kmh)} km/h. Il convoglio non spara: lo attaccano le navi nemiche entro la loro vista (sottomarini compresi), l'artiglieria della
             costa e gli aerei; arriva solo il carico rimasto. Una scorta di navi da guerra vicina combatte per lui.
           </p>
         </div>
@@ -179,7 +180,7 @@ function TransportPanel({ map, fleet, game, now, onSelectProvince, onClose, ref 
             )}
           </p>
           <p className="muted small">
-            {NAVAL.transportKmh} km/h. Il trasporto non spara: in mare lo colpiscono navi e aerei nemici, durante l'imbarco e lo sbarco anche le
+            {travelKmh(NAVAL.transportKmh)} km/h. Il trasporto non spara: in mare lo colpiscono navi e aerei nemici, durante l'imbarco e lo sbarco anche le
             armate nemiche vicine alla costa. Una scorta di navi da guerra vicina combatte per lui.
           </p>
         </div>
@@ -360,7 +361,7 @@ function WarFleetPanel({ map, fleet, game, now, error, mode, onMode, onSail, onS
                       <span style={{ width: `${h * 100}%` }} />
                     </span>
                   </td>
-                  <td className={groups.length > 1 && t.speedKmh === speed ? "slowest" : undefined}>{t.speedKmh}</td>
+                  <td className={groups.length > 1 && travelKmh(t.speedKmh) === speed ? "slowest" : undefined}>{travelKmh(t.speedKmh)}</td>
                   <td>{t.sightKm}</td>
                   <td>{t.rangeKm || "—"}</td>
                 </tr>

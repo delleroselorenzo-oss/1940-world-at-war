@@ -1,6 +1,13 @@
 // Valori di partenza per il movimento (vedi docs/game-design.md, §8).
 
 export const MOVEMENT = {
+  /**
+   * Fattore di velocità degli spostamenti: moltiplica la velocità di armate (a piedi, su strada, in treno), navi, trasporti,
+   * convogli e aerei. Le distanze restano vere, i tempi si accorciano (l'Europa è grande). Non tocca produzione,
+   * costruzioni, lavori e rifornimenti. Anche le soste per salire e scendere dal treno si accorciano allo stesso modo,
+   * così il treno conviene sulle stesse distanze di prima. Vedi docs/proposta-rete-strade.md.
+   */
+  speedFactor: 3,
   /** Fuori strada si va a questa frazione della velocità dell'unità. */
   offRoadFactor: 0.5,
   /** Su strada si va alla velocità piena dell'unità. */
@@ -17,3 +24,8 @@ export const MOVEMENT = {
   /** Due armate della stessa nazione ferme entro questa distanza si uniscono. */
   mergeRadiusKm: 3,
 } as const;
+
+/** Velocità effettiva sulla mappa di una velocità di tabella (km/h): quella che usano il motore e l'interfaccia. */
+export function travelKmh(kmh: number): number {
+  return kmh * MOVEMENT.speedFactor;
+}

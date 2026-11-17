@@ -1,3 +1,4 @@
+import { travelKmh } from "../data/movement.js";
 import { COMBAT } from "../data/combat.js";
 import { CONVOY, SHIP_TYPES, type ShipTypeId } from "../data/naval.js";
 import type { LngLat, MapData, NationId, ProvinceId } from "../map/types.js";
@@ -17,7 +18,7 @@ import type { Fleet, GameState, Ship, Voyage } from "./state.js";
 //  - Le navi nuove escono nel porto della città con il cantiere navale.
 
 export function fleetSpeedKmh(fleet: Fleet): number {
-  return Math.min(...fleet.ships.map((s) => SHIP_TYPES[s.type].speedKmh));
+  return travelKmh(Math.min(...fleet.ships.map((s) => SHIP_TYPES[s.type].speedKmh)));
 }
 
 export function fleetSightKm(fleet: Fleet): number {

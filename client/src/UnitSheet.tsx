@@ -18,6 +18,7 @@ import {
   type AttackDefense,
   type ProducibleId,
   type ResourceAmounts,
+  travelKmh,
 } from "@waw/shared";
 import { CostList } from "./ui/CostList.js";
 import { formatAmount, formatDelay } from "./ui/format.js";
@@ -147,7 +148,7 @@ export function UnitSheet({ unit, image, stock, onRecruit, onClose }: UnitSheetP
             <dt>Punti vita</dt>
             <dd>{type.hp}</dd>
             <dt>Velocità</dt>
-            <dd>{type.speedKmh} km/h</dd>
+            <dd>{travelKmh(type.speedKmh)} km/h</dd>
             <dt>Vista</dt>
             <dd>
               {type.sightKm} km{air && " · in volo"}
@@ -204,8 +205,8 @@ export function UnitSheet({ unit, image, stock, onRecruit, onClose }: UnitSheetP
                     return (
                       <tr key={t}>
                         <td>{TERRAIN_NAMES[t]}</td>
-                        <td>{kmh(ground.speedKmh * MOVEMENT.roadFactor * roadSpeedFactor(effect.speed))}</td>
-                        <td>{kmh(ground.speedKmh * MOVEMENT.offRoadFactor * effect.speed)}</td>
+                        <td>{kmh(travelKmh(ground.speedKmh) * MOVEMENT.roadFactor * roadSpeedFactor(effect.speed))}</td>
+                        <td>{kmh(travelKmh(ground.speedKmh) * MOVEMENT.offRoadFactor * effect.speed)}</td>
                         <td>{percent(effect.strength)}</td>
                       </tr>
                     );

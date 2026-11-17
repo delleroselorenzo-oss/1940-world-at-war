@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AIR, AIRCRAFT_TYPES, type AircraftTypeId } from "../data/air.js";
 import { COMBAT } from "../data/combat.js";
+import { travelKmh } from "../data/movement.js";
 import { UNIT_TYPES, type UnitTypeId } from "../data/units.js";
 import type { LngLat, MapData } from "../map/types.js";
 import { flatKm } from "../nav/grid.js";
@@ -82,7 +83,7 @@ describe("aviazione: trasferimento", () => {
   it("vola in linea retta alla velocità del più lento, poi si rifornisce alla base", () => {
     let game = squadron(newGame(), "A1", ["fighter", "tacticalBomber"]);
     game = order(game, { type: "fly", squadron: "s", base: "A2" });
-    const minutes = Math.round((flatKm(center("A1"), center("A2")) / AIRCRAFT_TYPES.tacticalBomber.speedKmh) * 60);
+    const minutes = Math.round((flatKm(center("A1"), center("A2")) / travelKmh(AIRCRAFT_TYPES.tacticalBomber.speedKmh)) * 60);
     expect(game.squadrons.s!.flight).toMatchObject({ base: "A2", departAt: 0, arriveAt: minutes });
     expect(error(game, { type: "fly", squadron: "s", base: "A1" })).toBe("La squadriglia è in volo.");
     // A metà volo è a metà strada.
@@ -251,9 +252,9 @@ describe("aviazione: attacco", () => {
   it("in volo cambia subito rotta verso il bersaglio", () => {
     let game = squadron(atWarGame(), "A1", ["fighter"]);
     game = order(game, { type: "fly", squadron: "s", base: "A2" });
-    game = advance(game, world, 3);
+    game = advance(game, world, 1);
     game = order(game, { type: "airStrike", squadron: "s", target: "e" });
-    expect(game.squadrons.s!.flight).toMatchObject({ base: null, departAt: 3, to: center("B1") });
+    expect(game.squadrons.s!.flight).toMatchObject({ base: null, departAt: 1, to: center("B1") });
   });
 
   it("se il bersaglio esce dal raggio d'azione l'attacco decade e la squadriglia rientra", () => {

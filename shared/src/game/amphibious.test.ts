@@ -48,7 +48,7 @@ describe("trasporti e sbarchi", () => {
     game = sendToIsland(game);
     expect(game.armies.b!.seaPlan?.embark).toBe("B1");
 
-    game = advance(game, world, 4 * 60); // ~22 km a piedi fino alla costa, poi l'imbarco
+    game = advance(game, world, 2 * 60); // ~22 km a piedi fino alla costa, poi l'imbarco (3 ore)
     const boarding = transportOf(game)!;
     expect(game.armies.b).toBeUndefined();
     expect(boarding.transport!.phase).toBe("boarding");
