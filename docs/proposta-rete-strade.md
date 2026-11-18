@@ -1,6 +1,6 @@
 # Proposta: rete di strade fisse e tempi di marcia
 
-*17/11/2026. Fatti: il fattore di velocità ×3 (B), "Aggiungi tappa", il passo 1 della rete (disegno, pulsante "Rete") e il passo 2 (le armate marciano sulla rete, 18/11/2026).*
+*17/11/2026. Fatti: il fattore di velocità ×3 (B), "Aggiungi tappa", il passo 1 della rete (disegno, pulsante "Rete") il passo 2 (le armate marciano sulla rete) e il passo 3 (genio e traghetti negli stretti), 18/11/2026.*
 
 ## Il problema
 
@@ -113,6 +113,15 @@ Numeri della prima bozza:
 - Calcolo veloce: meno di un millisecondo per un percorso (la griglia ne chiede alcuni).
 - Le distanze crescono un po', perché si passa dai centri: Parigi–Lione 583 km invece di 437.
 - Restano per il passo 3: lavori del genio legati ai collegamenti (oggi il ponte di barche va costruito vicino al ponte distrutto), gli stretti e le isole.
+
+### Passo 3 fatto: genio e traghetti
+
+- **Ponte di barche:** sulla rete il genio lo costruisce accanto al ponte distrutto più vicino (entro 8 km), così il collegamento si riapre. Lontano da un ponte distrutto resta come prima: serve solo per muoversi dentro la provincia.
+- **Traghetti:** sette collegamenti con un tratto di mare (tratteggiati in blu sulla mappa): Stretto di Messina, Øresund, Grande Belt, Stretto di Kerč (dagli stretti delle zone di mare), Bocche di Bonifacio, Soela e Stretto di Muhu (a mano in `data/maps/europe-1933/links.config.json`).
+  - Una sosta di 20 minuti per imbarcarsi (60 diviso il fattore ×3), poi la traversata a 75 km/h, come i trasporti.
+  - Chiuso se lo stretto è chiuso (guerra con chi ne tiene una riva) o se navi da guerra nemiche sono entro 25 km dalla traversata. Si controlla quando si dà l'ordine: una flotta che arriva dopo non ferma chi sta già attraversando.
+- **Sbarchi:** non serve cambiare niente. Dal punto di sbarco l'armata raggiunge fuori rete il centro della provincia e da lì prosegue sulla rete.
+- Restano senza collegamenti, raggiungibili solo con i trasporti: Baleari, Creta, Egeo, Isole Ionie, Gotland, Orcadi, Shetland, Ebridi. La Manica non ha traghetti: per la Gran Bretagna serve uno sbarco.
 
 ### Una via di mezzo, se la rete sembra troppo
 

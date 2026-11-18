@@ -1,0 +1,8 @@
+{
+  "_note": "Traghetti della rete fissa tra le province (build-links.ts). Quelli degli stretti di sea.config.json si aggiungono da soli tra le rive non collegate via terra; qui gli altri passaggi brevi tra isole e continente. Le isole lontane (Baleari, Creta, Egeo, Gotland, Orcadi, Shetland, Ebridi) restano raggiungibili solo con i trasporti.",
+  "ferries": [
+    { "a": "FRA_corse", "b": "ITA_sardegna", "name": "Bocche di Bonifacio" },
+    { "a": "EST_hiiumaa", "b": "EST_saaremaa", "name": "Soela" },
+    { "a": "EST_saaremaa", "b": "EST_tallinn", "name": "Stretto di Muhu" }
+  ]
+}

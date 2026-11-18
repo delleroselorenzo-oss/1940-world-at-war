@@ -1,4 +1,5 @@
-import { MOVEMENT } from "../data/movement.js";
+import { MOVEMENT, travelKmh } from "../data/movement.js";
+import { NAVAL } from "../data/naval.js";
 import { roadSpeedFactor } from "../data/terrain.js";
 import type { LngLat } from "../map/types.js";
 import { cellAt, flatKm } from "./grid.js";
@@ -14,6 +15,8 @@ import type { NavData } from "./types.js";
 //    va (un ponte da distruggere, un'armata nemica fuori dalla strada).
 //  - Chi è fermo su un collegamento (fermato a metà strada, o dal combattimento) riparte lungo quel collegamento.
 //  - Un ponte distrutto interrompe il collegamento che lo attraversa, finché vicino non c'è un ponte di barche.
+//  - Negli stretti (Messina, Øresund…) il collegamento è un traghetto: sosta per imbarcarsi e traversata alla velocità
+//    dei trasporti; è chiuso se lo stretto è chiuso o se ci sono navi nemiche (`ferryOpen`).
 //  - Il treno si prende sui collegamenti con la ferrovia, alla velocità più bassa tra le due province; salire e
 //    scendere si fa nei centri delle province.
 //
@@ -33,6 +36,8 @@ export interface NetworkOptions {
   /** Moltiplicatore della velocità fuori strada nella cella (il terreno). */
   terrainFactor?(cell: number): number;
   rail?: { boardMinutes: number; speedAt(cell: number): number; maxSpeedKmh: number };
+  /** Il traghetto si può prendere? (`strait`: id dello stretto o null; `at`: metà della traversata). Predefinito: sì. */
+  ferryOpen?(strait: string | null, at: LngLat): boolean;
 }
 
 /** Un'armata entro questa distanza da un collegamento ci sta sopra. */
@@ -59,6 +64,10 @@ interface NetLink {
   /** Ponti attraversati, con la distanza dall'inizio. */
   bridges: { index: number; along: number }[];
   rail: boolean;
+  /** Per ogni tratto: in mare (traghetto). */
+  sea: boolean[];
+  /** Traghetto: stretto attraversato (o null) e metà della traversata; null se il collegamento è tutto via terra. */
+  ferry: { strait: string | null; at: LngLat } | null;
   /** Riquadro [lng0, lat0, lng1, lat1]. */
   box: [number, number, number, number];
 }
@@ -109,7 +118,7 @@ function networkOf(nav: NavData): Net | null {
         .filter((i): i is number => i !== undefined)
         .map((index) => ({ index, along: project(l.points, cum, nav.bridges[index]!.at).along }));
       const k = links.length;
-      links.push({ a, b, points: l.points, cum, onRoad: l.onRoad ?? l.points.slice(1).map(() => l.road >= 0.5), samples, provinces: [...provinces], bridges, rail: l.rail ?? false, box: [Math.min(...l.points.map((q) => q[0])), Math.min(...l.points.map((q) => q[1])), Math.max(...l.points.map((q) => q[0])), Math.max(...l.points.map((q) => q[1]))] });
+      links.push({ a, b, points: l.points, cum, onRoad: l.onRoad ?? l.points.slice(1).map(() => l.road >= 0.5), samples, provinces: [...provinces], bridges, rail: (l.rail ?? false) && !l.ferry, sea: l.sea ?? l.points.slice(1).map(() => false), ferry: ferryOf(l), box: [Math.min(...l.points.map((q) => q[0])), Math.min(...l.points.map((q) => q[1])), Math.max(...l.points.map((q) => q[0])), Math.max(...l.points.map((q) => q[1]))] });
       if (!node.has(a)) node.set(a, l.points[0]!);
       if (!node.has(b)) node.set(b, l.points[l.points.length - 1]!);
       for (const p of [a, b]) adj.set(p, [...(adj.get(p) ?? []), k]);
@@ -126,6 +135,14 @@ function provinceAt(nav: NavData, p: LngLat): number {
   return c < 0 ? 0 : nav.grid.province[c]!;
 }
 
+/** Traghetto del collegamento: lo stretto e il punto a metà della traversata. */
+function ferryOf(l: { ferry?: string; strait?: string; sea?: boolean[]; points: LngLat[] }): NetLink["ferry"] {
+  const i = l.ferry ? (l.sea ?? []).indexOf(true) : -1;
+  if (i < 0) return null;
+  const [a, b] = [l.points[i]!, l.points[i + 1]!];
+  return { strait: l.strait ?? null, at: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
+}
+
 /** La mappa ha la rete fissa tra le province? */
 export function hasNetwork(nav: NavData): boolean {
   return networkOf(nav) !== null;
@@ -137,8 +154,8 @@ export function networkNode(nav: NavData, provinceIndex: number): LngLat | null 
 }
 
 /** Punto più vicino di una polilinea, con la distanza dall'inizio. */
-function project(points: LngLat[], cum: number[], p: LngLat): { at: LngLat; along: number; km: number } {
-  let best = { at: points[0]!, along: 0, km: Infinity };
+function project(points: LngLat[], cum: number[], p: LngLat): { at: LngLat; along: number; km: number; seg: number } {
+  let best = { at: points[0]!, along: 0, km: Infinity, seg: 0 };
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1]!;
     const b = points[i]!;
@@ -150,14 +167,14 @@ function project(points: LngLat[], cum: number[], p: LngLat): { at: LngLat; alon
     const t = len === 0 ? 0 : Math.max(0, Math.min(1, (((p[0] - a[0]) * k) * dx + (p[1] - a[1]) * dy) / len));
     const at: LngLat = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
     const km = flatKm(at, p);
-    if (km < best.km) best = { at, along: cum[i - 1]! + (cum[i]! - cum[i - 1]!) * t, km };
+    if (km < best.km) best = { at, along: cum[i - 1]! + (cum[i]! - cum[i - 1]!) * t, km, seg: i - 1 };
   }
   return best;
 }
 
 /** Collegamento più vicino al punto entro `maxKm`, con il punto sul collegamento. */
-function nearestLink(net: Net, p: LngLat, maxKm: number): { link: number; at: LngLat; along: number; km: number } | null {
-  let best: { link: number; at: LngLat; along: number; km: number } | null = null;
+function nearestLink(net: Net, p: LngLat, maxKm: number, landOnly = false): { link: number; at: LngLat; along: number; km: number; seg: number } | null {
+  let best: { link: number; at: LngLat; along: number; km: number; seg: number } | null = null;
   // Margine in gradi (generoso: un grado di longitudine è più corto di uno di latitudine) per scartare in fretta.
   const pad = maxKm / 40;
   for (let link = 0; link < net.links.length; link++) {
@@ -165,6 +182,7 @@ function nearestLink(net: Net, p: LngLat, maxKm: number): { link: number; at: Ln
     if (p[0] < x0 - pad || p[0] > x1 + pad || p[1] < y0 - pad || p[1] > y1 + pad) continue;
     const l = net.links[link]!;
     const r = project(l.points, l.cum, p);
+    if (landOnly && l.sea[r.seg]) continue;
     if (r.km <= maxKm && (!best || r.km < best.km)) best = { link, ...r };
   }
   return best;
@@ -186,7 +204,10 @@ export function snapToNetwork(nav: NavData, from: LngLat, at: LngLat): LngLat {
   const index = provinceAt(nav, at);
   const node = net.node.get(index) ?? null;
   if (node && flatKm(node, at) <= SNAP_NODE_KM) return node;
-  const near = nearestLink(net, at, SNAP_LINK_KM);
+  // In mare davanti a una città costiera (il centro della provincia a volte cade in acqua): il centro più vicino.
+  if (index === 0)
+    for (const n of net.node.values()) if (flatKm(n, at) <= SNAP_NODE_KM) return n;
+  const near = nearestLink(net, at, SNAP_LINK_KM, true);
   if (near) {
     const l = net.links[near.link]!;
     const total = l.cum[l.cum.length - 1]!;
@@ -269,6 +290,8 @@ export function findNetworkRoute(nav: NavData, from: LngLat, to: LngLat, options
     return out;
   };
   const footKmh = (road: boolean, terrain: number) => speed * (road ? MOVEMENT.roadFactor : MOVEMENT.offRoadFactor) * terrain;
+  const ferryKmh = travelKmh(NAVAL.transportKmh);
+  const ferryBoard = MOVEMENT.ferryBoardMinutes / MOVEMENT.speedFactor;
 
   /** Il collegamento si può percorrere tra le due distanze (territorio e ponti)? */
   const bridgeOpen = (b: { index: number }) => {
@@ -279,6 +302,7 @@ export function findNetworkRoute(nav: NavData, from: LngLat, to: LngLat, options
   const linkOpen = (link: number, lo = 0, hi = Infinity) => {
     const l = net.links[link]!;
     if (!l.provinces.every((p) => options.canEnterProvince(p))) return false;
+    if (l.ferry && options.ferryOpen && !options.ferryOpen(l.ferry.strait, l.ferry.at)) return false;
     return l.bridges.every((b) => b.along < lo || b.along > hi || bridgeOpen(b));
   };
   const trainKmh = (link: number) => {
@@ -292,12 +316,15 @@ export function findNetworkRoute(nav: NavData, from: LngLat, to: LngLat, options
     const l = net.links[link]!;
     const c = cut(l, a, b);
     const terr = segTerrain(link);
+    const sea = c.seg.map((s) => l.sea[s] ?? false);
     const route: Route = { points: c.points, onRoad: c.onRoad, rail: c.seg.map(() => train), terrain: c.seg.map((s) => (train ? 1 : terr[s]!)), km: 0 };
+    if (sea.some(Boolean)) route.sea = sea;
     let time = 0;
     for (let i = 1; i < c.points.length; i++) {
       const km = flatKm(c.points[i - 1]!, c.points[i]!);
       route.km += km;
-      time += minutes(km, train || footKmh(route.onRoad[i - 1]!, route.terrain[i - 1]!));
+      if (sea[i - 1] && !sea[i - 2]) time += ferryBoard;
+      time += minutes(km, sea[i - 1] ? ferryKmh : train || footKmh(route.onRoad[i - 1]!, route.terrain[i - 1]!));
     }
     return { route, minutes: time };
   };

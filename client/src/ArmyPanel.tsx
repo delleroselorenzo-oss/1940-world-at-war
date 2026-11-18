@@ -420,7 +420,18 @@ function statusLine(
   if (army.move && target) {
     const eta = arrivalTime(army)!;
     const leg = currentLeg(army, now);
-    const how = leg === "boarding" ? "Sale sul treno" : leg === "unloading" ? "Scende dal treno" : leg === "rail" ? "In treno" : "In marcia";
+    const how =
+      leg === "boarding"
+        ? "Sale sul treno"
+        : leg === "unloading"
+          ? "Scende dal treno"
+          : leg === "rail"
+            ? "In treno"
+            : leg === "ferryBoarding"
+              ? "Si imbarca sul traghetto"
+              : leg === "ferry"
+                ? "In traghetto"
+                : "In marcia";
     return (
       <>
         {how} verso {place(target)}, arrivo {formatGameTime(eta)} (tra {countdown(eta)}).
@@ -431,11 +442,12 @@ function statusLine(
 }
 
 /** Tratto della marcia in corso: a piedi, in treno o in sosta per salire o scendere. */
-function currentLeg(army: Army, now: number): "march" | "rail" | "boarding" | "unloading" {
+function currentLeg(army: Army, now: number): "march" | "rail" | "boarding" | "unloading" | "ferry" | "ferryBoarding" {
   const move = army.move!;
   const i = move.times.findIndex((t) => t > now) - 1;
-  if (i < 0 || !move.rail[i]) return "march";
   const [a, b] = [move.points[i]!, move.points[i + 1]!];
+  if (i >= 0 && move.sea?.[i]) return a[0] === b[0] && a[1] === b[1] ? "ferryBoarding" : "ferry";
+  if (i < 0 || !move.rail[i]) return "march";
   if (a[0] !== b[0] || a[1] !== b[1]) return "rail";
   // Sosta: si sale se dopo si viaggia in treno, altrimenti si scende.
   return move.rail[i + 1] ? "boarding" : "unloading";

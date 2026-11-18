@@ -3,6 +3,11 @@ import type { LngLat } from "../map/types.js";
 import { flatKm } from "../nav/grid.js";
 import { snapToNetwork } from "../nav/network.js";
 import { createGame } from "./engine.js";
+import { pairKey } from "./diplomacy.js";
+import { availableWorks } from "./works.js";
+import { scheduleRoute } from "./movement.js";
+import { newFleet, newShip } from "./navy.js";
+import { MOVEMENT } from "../data/movement.js";
 import { applyOrder } from "./orders.js";
 import { planRoute } from "./routing.js";
 import type { GameState } from "./state.js";
@@ -23,10 +28,10 @@ const A3 = cell(12, 2);
 describe("rete fissa tra le province", () => {
   it("la rete collega le province confinanti, con il ponte sul fiume", () => {
     const { nav } = testWorld({ network: true });
-    expect(nav.links!.map((l) => `${l.a}-${l.b}`)).toEqual(["A1-A2", "A2-A3", "A3-B1"]);
+    expect(nav.links!.map((l) => `${l.a}-${l.b}`)).toEqual(["A1-A2", "A2-A3", "A3-B1", "B1-A9"]);
     expect(nav.links!.find((l) => l.a === "A2")!.bridges).toEqual(["br1"]);
-    expect(nav.links!.every((l) => l.onRoad!.every(Boolean))).toBe(true);
-    expect(testWorld({ network: true, railway: true }).nav.links!.every((l) => l.rail)).toBe(true);
+    expect(nav.links!.filter((l) => !l.ferry).every((l) => l.onRoad!.every(Boolean))).toBe(true);
+    expect(testWorld({ network: true, railway: true }).nav.links!.every((l) => l.rail === !l.ferry)).toBe(true);
   });
 
   it("per andare in un'altra provincia si passa dai centri, anche se la meta è fuori strada", () => {
@@ -95,5 +100,41 @@ describe("rete fissa tra le province", () => {
     expect(snapToNetwork(nav, A1, cell(1, 4))).toEqual(cell(1, 4));
     expect(snapToNetwork(nav, A1, cell(5, 2))).toEqual(snapToNetwork(nav, A1, cell(5, 2)));
     expect(flatKm(snapToNetwork(nav, cell(1, 4), cell(5, 2)), cell(5, 2))).toBeLessThan(1);
+  });
+
+  it("il traghetto attraversa il mare con una sosta per imbarcarsi", () => {
+    const world = testWorld({ network: true });
+    // In guerra con BBB si attraversa B1 per arrivare al traghetto verso l'isola A9.
+    const game = newGame(world);
+    game.relations[pairKey("AAA", "BBB")] = { war: true, warSince: 0, passage: false, sharedVision: false };
+    const route = planRoute(game, world.nav, "AAA", A1, cell(22, 2))!;
+    expect(route).not.toBeNull();
+    expect(route.sea!.some(Boolean)).toBe(true);
+    const move = scheduleRoute(route, { speedKmh: 60, boardMinutes: 5, useRail: false, terrain: terrainSpeeds(["infantry"]) }, 0);
+    const pause = move.points.findIndex((p, i) => i > 0 && move.sea![i - 1] && p === move.points[i - 1]);
+    expect(pause).toBeGreaterThan(0);
+    expect(move.times[pause]! - move.times[pause - 1]!).toBeCloseTo(MOVEMENT.ferryBoardMinutes / MOVEMENT.speedFactor);
+  });
+
+  it("navi nemiche vicino alla traversata fermano il traghetto", () => {
+    const world = testWorld({ network: true });
+    const game = newGame(world);
+    game.relations[pairKey("AAA", "BBB")] = { war: true, warSince: 0, passage: false, sharedVision: false };
+    const fleet = newFleet(game, "BBB", cell(21, 2), null);
+    fleet.ships.push(newShip(game, "destroyer"));
+    game.fleets[fleet.id] = fleet;
+    expect(planRoute(game, world.nav, "AAA", cell(17, 2), cell(22, 2))).toBeNull();
+  });
+
+  it("il genio costruisce il ponte di barche accanto al ponte distrutto, e il collegamento si riapre", () => {
+    const world = testWorld({ network: true });
+    const game = { ...newGame(world), destroyedBridges: ["br1"] };
+    const army = { id: "a", owner: "AAA", position: cell(9, 2), move: null, attacking: false, halted: null, assault: false, useRail: false, departure: null, task: null, units: [{ id: "u", type: "engineer" as const, hp: 100 }] };
+    const option = availableWorks({ ...game, armies: { a: army } }, world, army, 0).find((w) => w.work === "pontoon")!;
+    expect(option.missing).toBeNull();
+    const at = option.target!.at;
+    expect(flatKm(at, world.nav.bridges[0]!.at)).toBeLessThan(15);
+    const fixed = { ...game, pontoons: { p: { id: "p", owner: "AAA", cells: (option.target as { cells: [number, number] }).cells, at, river: "Fiume" } } };
+    expect(planRoute(fixed, world.nav, "AAA", A1, A3)).not.toBeNull();
   });
 });

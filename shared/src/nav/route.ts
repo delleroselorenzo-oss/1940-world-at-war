@@ -29,6 +29,8 @@ export interface Route {
   terrain: number[];
   /** Lunghezza totale in km. */
   km: number;
+  /** Per ogni tratto: true se è in traghetto attraverso uno stretto (solo sulla rete; assente = mai). */
+  sea?: boolean[];
   /** Ponti attraversati (indici in `nav.bridges`), solo se il percorso li conosce (`findRoute` sì). */
   bridges?: number[];
 }
@@ -255,6 +257,8 @@ export function findRoute(nav: NavData, from: LngLat, to: LngLat, options: Route
 export function joinRoutes(legs: Route[]): Route {
   const first = legs[0]!;
   const out: Route = { points: [...first.points], onRoad: [...first.onRoad], rail: [...first.rail], terrain: [...first.terrain], km: first.km };
+  const anySea = legs.some((l) => l.sea?.some(Boolean));
+  const sea: boolean[] = anySea ? [...(first.sea ?? first.onRoad.map(() => false))] : [];
   for (const leg of legs.slice(1)) {
     const end = out.points[out.points.length - 1]!;
     const start = leg.points[0]!;
@@ -264,14 +268,17 @@ export function joinRoutes(legs: Route[]): Route {
       out.onRoad.push(false);
       out.rail.push(0);
       out.terrain.push(1);
+      if (anySea) sea.push(false);
       out.km += flatKm(end, start);
     }
     out.points.push(...leg.points.slice(1));
     out.onRoad.push(...leg.onRoad);
     out.rail.push(...leg.rail);
     out.terrain.push(...leg.terrain);
+    if (anySea) sea.push(...(leg.sea ?? leg.onRoad.map(() => false)));
     out.km += leg.km;
   }
+  if (anySea) out.sea = sea;
   return out;
 }
 

@@ -17,6 +17,15 @@ const SIMPLIFY_DEG = 0.01;
 /** C'è una ferrovia se in treno si fa almeno questa parte del collegamento. */
 const RAIL_SHARE = 0.6;
 
+/** Traghetto da aggiungere alla rete: due province separate da un tratto di mare stretto. */
+export interface FerrySpec {
+  a: string;
+  b: string;
+  name: string;
+  /** Stretto attraversato (id di `nav.sea.straits`). */
+  strait?: string;
+}
+
 export interface LinkBuildResult {
   links: ProvinceLink[];
   /** Confini senza un passaggio ragionevole. */
@@ -27,7 +36,12 @@ export interface LinkBuildResult {
  * Collegamenti tra le province confinanti. `centers` dà il centro di ogni provincia (se cade in mare si usa la cella
  * della provincia più vicina); `terrainFactor` rallenta il fuori strada come per la fanteria.
  */
-export function buildProvinceLinks(nav: NavData, centers: ReadonlyMap<string, LngLat>, terrainFactor?: (cell: number) => number): LinkBuildResult {
+export function buildProvinceLinks(
+  nav: NavData,
+  centers: ReadonlyMap<string, LngLat>,
+  terrainFactor?: (cell: number) => number,
+  ferries: readonly FerrySpec[] = [],
+): LinkBuildResult {
   const { width, height, province } = nav.grid;
   const ids = nav.provinceIds;
   const center = new Map([...centers].map(([id, at]) => [id, landPoint(nav, id, at)]));
@@ -93,7 +107,7 @@ export function buildProvinceLinks(nav: NavData, centers: ReadonlyMap<string, Ln
       flags.push(route.onRoad[s - 1]!);
     }
     if (pts.length < 2) continue;
-    const keep = simplify(pts, flags, SIMPLIFY_DEG);
+    const keep = simplify(pts, flags.map(String), SIMPLIFY_DEG);
     const points = keep.map((p) => pts[p]!);
     const onRoad = keep.slice(1).map((p) => flags[p - 1]!);
     links.push({
@@ -108,8 +122,90 @@ export function buildProvinceLinks(nav: NavData, centers: ReadonlyMap<string, Ln
       rail: train !== null && railKm >= RAIL_SHARE * train.km,
     });
   }
+  for (const f of ferries) {
+    const link = ferryLink(nav, center, f, terrainFactor);
+    if (link) links.push(link);
+    else skipped++;
+  }
   links.sort((p, q) => p.a.localeCompare(q.a) || p.b.localeCompare(q.b));
   return { links, skipped };
+}
+
+/**
+ * Collegamento in traghetto: dal centro di `a` alla sua costa più vicina a `b` (per strada, dentro `a`), la traversata in
+ * linea retta fino alla costa di `b`, poi al centro di `b`.
+ */
+function ferryLink(nav: NavData, center: Map<string, LngLat>, f: FerrySpec, terrainFactor?: (cell: number) => number): ProvinceLink | null {
+  const ia = nav.provinceIds.indexOf(f.a) + 1;
+  const ib = nav.provinceIds.indexOf(f.b) + 1;
+  const ca = center.get(f.a);
+  const cb = center.get(f.b);
+  if (!ia || !ib || !ca || !cb) return null;
+  const landA = nearestCell(nav, ia, cb);
+  if (!landA) return null;
+  const landB = nearestCell(nav, ib, landA);
+  if (!landB) return null;
+  const leg = (from: LngLat, to: LngLat, index: number) =>
+    findRoute(nav, from, to, { canEnter: (c) => nav.grid.province[c] === index, terrainFactor }) ?? {
+      points: [from, to],
+      onRoad: [false],
+      rail: [0],
+      terrain: [1],
+      km: flatKm(from, to),
+      bridges: [],
+    };
+  const legA = leg(ca, landA, ia);
+  const legB = leg(landB, cb, ib);
+  const pts: LngLat[] = [];
+  const road: boolean[] = [];
+  const sea: boolean[] = [];
+  const add = (p: LngLat, onRoad: boolean, isSea: boolean) => {
+    if (pts.length > 0 && flatKm(p, pts[pts.length - 1]!) < 0.01) return;
+    if (pts.length > 0) {
+      road.push(onRoad);
+      sea.push(isSea);
+    }
+    pts.push(p);
+  };
+  legA.points.forEach((p, i) => add(p, i > 0 && legA.onRoad[i - 1]!, false));
+  legB.points.forEach((p, i) => add(p, i > 0 && legB.onRoad[i - 1]!, i === 0));
+  if (pts.length < 2) return null;
+  const keep = simplify(pts, road.map((r, i) => `${r}|${sea[i]}`), SIMPLIFY_DEG);
+  let km = 0;
+  let roadKm = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const d = flatKm(pts[i - 1]!, pts[i]!);
+    km += d;
+    if (road[i - 1]) roadKm += d;
+  }
+  return {
+    a: f.a,
+    b: f.b,
+    km: Math.round(km * 10) / 10,
+    road: Math.round((roadKm / Math.max(km, 1e-6)) * 100) / 100,
+    detour: false,
+    points: keep.map((p) => pts[p]!).map(([x, y]) => [round(x), round(y)]),
+    onRoad: keep.slice(1).map((p) => road[p - 1]!),
+    sea: keep.slice(1).map((p) => sea[p - 1]!),
+    bridges: [...(legA.bridges ?? []), ...(legB.bridges ?? [])].map((n) => nav.bridges[n]!.id),
+    rail: false,
+    ferry: f.name,
+    ...(f.strait ? { strait: f.strait } : {}),
+  };
+}
+
+/** Centro della cella della provincia (indice + 1) più vicina al punto. */
+function nearestCell(nav: NavData, index: number, to: LngLat): LngLat | null {
+  let best: LngLat | null = null;
+  let bestKm = Infinity;
+  const { province } = nav.grid;
+  for (let c = 0; c < province.length; c++) {
+    if (province[c] !== index) continue;
+    const p = cellCenter(nav, c);
+    const km = flatKm(p, to);
+    if (km < bestKm) [best, bestKm] = [p, km];
+  }
+  return best;
 }
 
 /** Il centro della provincia, o la cella della provincia più vicina se il centro cade in mare (città sulla costa). */
@@ -142,10 +238,10 @@ function round(v: number): number {
  * Semplificazione di Douglas–Peucker (in gradi: va bene per togliere i punti superflui). Restano sempre i punti dove si
  * passa dalla strada allo sterrato, così ogni tratto rimasto è tutto su strada o tutto sterrato. Dà gli indici tenuti.
  */
-function simplify(points: LngLat[], onRoad: boolean[], tolerance: number): number[] {
+function simplify(points: LngLat[], kind: string[], tolerance: number): number[] {
   const keep = new Uint8Array(points.length);
   keep[0] = keep[points.length - 1] = 1;
-  for (let i = 1; i < onRoad.length; i++) if (onRoad[i] !== onRoad[i - 1]) keep[i] = 1;
+  for (let i = 1; i < kind.length; i++) if (kind[i] !== kind[i - 1]) keep[i] = 1;
   const fixed = [...keep.keys()].filter((i) => keep[i]);
   const stack: [number, number][] = fixed.slice(1).map((e, k) => [fixed[k]!, e]);
   while (stack.length) {

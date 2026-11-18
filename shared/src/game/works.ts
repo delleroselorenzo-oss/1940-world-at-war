@@ -1,3 +1,4 @@
+import { hasNetwork } from "../nav/network.js";
 import { BUILDING_TYPES, type BuildingId } from "../data/buildings.js";
 import { ENGINEERING } from "../data/engineering.js";
 import { UNIT_TYPES } from "../data/units.js";
@@ -128,7 +129,10 @@ export function availableWorks(state: GameState, world: { map: MapData; nav: Nav
     level: null,
   });
 
-  const crossing = nearestRiverCrossing(state, nav, at);
+  // Con la rete fissa tra le province un ponte di barche serve a riaprire il collegamento di un ponte distrutto: se ce
+  // n'è uno vicino si costruisce accanto a quello.
+  const brokenNear = hasNetwork(nav) ? nearestBridge(state, nav, at, true, ENGINEERING.riverRadiusKm) : null;
+  const crossing = (brokenNear && nearestRiverCrossing(state, nav, brokenNear.at)) ?? nearestRiverCrossing(state, nav, at);
   options.push({
     work: "pontoon",
     target: crossing ? { kind: "river", cells: crossing.cells, at: crossing.at, river: crossing.river } : null,
@@ -245,13 +249,13 @@ export function availableWorks(state: GameState, world: { map: MapData; nav: Nav
 }
 
 /** Ponte (intatto o distrutto) più vicino entro il raggio di lavoro. */
-function nearestBridge(state: GameState, nav: NavData, at: LngLat, destroyed: boolean) {
+function nearestBridge(state: GameState, nav: NavData, at: LngLat, destroyed: boolean, radiusKm: number = ENGINEERING.bridgeRadiusKm) {
   const down = new Set(state.destroyedBridges);
   let best: { id: string; at: LngLat; river: string; km: number } | null = null;
   for (const b of nav.bridges) {
     if (down.has(b.id) !== destroyed) continue;
     const km = flatKm(b.at, at);
-    if (km <= ENGINEERING.bridgeRadiusKm && (!best || km < best.km)) best = { ...b, km };
+    if (km <= radiusKm && (!best || km < best.km)) best = { ...b, km };
   }
   return best;
 }

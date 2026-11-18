@@ -47,6 +47,8 @@ export interface ArmyMove {
   rail: number[];
   /** Per ogni tratto: moltiplicatore della velocità dovuto al terreno (assente nei salvataggi vecchi = 1). */
   terrain?: number[];
+  /** Per ogni tratto: true se è in traghetto attraverso uno stretto (assente = mai). */
+  sea?: boolean[];
 }
 
 /** Percorso senza orari (una marcia sospesa o da ricalcolare). */
@@ -56,6 +58,8 @@ export interface RouteLeg {
   rail: number[];
   /** Per ogni tratto: moltiplicatore della velocità dovuto al terreno (assente nei salvataggi vecchi = 1). */
   terrain?: number[];
+  /** Per ogni tratto: true se è in traghetto (assente = mai). */
+  sea?: boolean[];
 }
 
 export interface Army {

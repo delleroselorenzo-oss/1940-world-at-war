@@ -4,7 +4,9 @@ import { findNetworkRoute, hasNetwork } from "../nav/network.js";
 import { findRoute, type Route } from "../nav/route.js";
 import type { NavData } from "../nav/types.js";
 import { MOVEMENT, travelKmh } from "../data/movement.js";
-import { hasAgreement, mayEnter } from "./diplomacy.js";
+import { atWar, hasAgreement, mayEnter } from "./diplomacy.js";
+import { closedStraits, fleetPosition } from "./navy.js";
+import { flatKm } from "../nav/grid.js";
 import type { Mover } from "./movement.js";
 import { cellTerrain, terrainSpeeds } from "./terrain.js";
 import type { GameState } from "./state.js";
@@ -64,6 +66,20 @@ export function railSpeeds(state: GameState, nav: NavData, nation: NationId): (c
   return (cell) => speeds[nav.grid.province[cell]! - 1] ?? 0;
 }
 
+/** Navi nemiche entro questa distanza dalla traversata fermano il traghetto. */
+const FERRY_BLOCK_KM = 25;
+
+/**
+ * Traghetti aperti per `nation`: lo stretto non è chiuso (è in guerra con chi tiene una riva) e vicino alla traversata
+ * non ci sono navi da guerra di chi è in guerra con lei (non bastano trasporti e convogli).
+ */
+function ferryOpen(state: GameState, nav: NavData, nation: NationId): (strait: string | null, at: LngLat) => boolean {
+  const closed = new Set([...closedStraits(state, nav, nation)].map((i) => nav.sea!.straits[i]!.id));
+  const enemies = Object.values(state.fleets).filter((f) => f.ships.length > 0 && atWar(state, nation, f.owner));
+  return (strait, at) =>
+    !(strait && closed.has(strait)) && !enemies.some((f) => flatKm(fleetPosition(f, state.time), at) <= FERRY_BLOCK_KM);
+}
+
 /** Fanteria a piedi: serve quando non si sa chi marcia. */
 const DEFAULT_MOVER: Mover = { speedKmh: travelKmh(20), boardMinutes: MOVEMENT.railBoardMinMinutes / MOVEMENT.speedFactor, useRail: false, terrain: terrainSpeeds(["infantry"]) };
 
@@ -94,6 +110,7 @@ export function planRoute(
       speedKmh: mover.speedKmh,
       terrainFactor,
       rail,
+      ferryOpen: ferryOpen(state, nav, nation),
     });
   }
   return findRoute(nav, from, target, {

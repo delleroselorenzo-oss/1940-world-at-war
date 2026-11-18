@@ -593,7 +593,7 @@ function reroute(s: GameState, world: EngineWorld, at: LngLat, t: number) {
       if (!a.move) a.settledAt = t;
     } else if (a.halted && near(a.halted.points)) {
       const route = planLandVia(s, nav, a.owner, a.halted.points[0]!, remainingVia(a, t), a.halted.points[a.halted.points.length - 1]!, moverOf(a));
-      a.halted = typeof route !== "string" ? { points: route.points, onRoad: route.onRoad, rail: route.rail, terrain: route.terrain } : null;
+      a.halted = typeof route !== "string" ? { points: route.points, onRoad: route.onRoad, rail: route.rail, terrain: route.terrain, ...(route.sea ? { sea: route.sea } : {}) } : null;
     }
   }
 }

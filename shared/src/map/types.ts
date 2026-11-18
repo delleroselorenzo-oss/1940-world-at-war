@@ -81,6 +81,12 @@ export interface ProvinceLink {
   bridges?: string[];
   /** C'è una ferrovia tra le due province: si può prendere il treno. */
   rail?: boolean;
+  /** Traghetto: il collegamento attraversa un tratto di mare (nome del passaggio, es. "Stretto di Messina"). */
+  ferry?: string;
+  /** Stretto attraversato dal traghetto (id di `nav.sea.straits`), se c'è: chiuso a chi è in guerra con le rive. */
+  strait?: string;
+  /** Per ogni tratto: true se è in mare (in traghetto). */
+  sea?: boolean[];
 }
 
 export interface MapData {

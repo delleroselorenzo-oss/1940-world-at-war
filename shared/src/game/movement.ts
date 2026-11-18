@@ -1,4 +1,5 @@
 import { MOVEMENT, travelKmh } from "../data/movement.js";
+import { NAVAL } from "../data/naval.js";
 import { UNIT_TYPES } from "../data/units.js";
 import type { LngLat, Terrain } from "../map/types.js";
 import { flatKm } from "../nav/grid.js";
@@ -37,39 +38,44 @@ export function moverOf(army: Army, useRail = army.useRail): Mover {
  */
 export function scheduleRoute(route: RouteLeg, mover: Mover, start: number): ArmyMove {
   // Le soste di una marcia precedente si tolgono: si ricalcolano qui.
-  const legs: { to: LngLat; onRoad: boolean; rail: number; terrain: number }[] = [];
+  const legs: { to: LngLat; onRoad: boolean; rail: number; terrain: number; sea: boolean }[] = [];
   for (let i = 1; i < route.points.length; i++) {
     const to = route.points[i]!;
     const prev = route.points[i - 1]!;
     if (to[0] === prev[0] && to[1] === prev[1]) continue;
-    legs.push({ to, onRoad: route.onRoad[i - 1]!, rail: route.rail[i - 1] ?? 0, terrain: route.terrain?.[i - 1] ?? 1 });
+    legs.push({ to, onRoad: route.onRoad[i - 1]!, rail: route.rail[i - 1] ?? 0, terrain: route.terrain?.[i - 1] ?? 1, sea: route.sea?.[i - 1] ?? false });
   }
   const points = [route.points[0]!];
   const times = [start];
   const onRoad: boolean[] = [];
   const rail: number[] = [];
   const terrain: number[] = [];
-  const pause = (kmh: number) => {
+  const sea: boolean[] = [];
+  const pause = (kmh: number, minutes = mover.boardMinutes, ferry = false) => {
     points.push(points[points.length - 1]!);
-    times.push(times[times.length - 1]! + mover.boardMinutes);
+    times.push(times[times.length - 1]! + minutes);
     onRoad.push(true);
     rail.push(kmh);
     terrain.push(1);
+    sea.push(ferry);
   };
   legs.forEach((leg, i) => {
     const before = i > 0 ? legs[i - 1]!.rail : 0;
     if (leg.rail > 0 && before === 0) pause(leg.rail); // sale
     if (leg.rail === 0 && before > 0) pause(before); // scende
-    const kmh = leg.rail || mover.speedKmh * (leg.onRoad ? MOVEMENT.roadFactor : MOVEMENT.offRoadFactor) * leg.terrain;
+    // Traghetto: una sosta per imbarcarsi e la traversata alla velocità dei trasporti.
+    if (leg.sea && !(i > 0 && legs[i - 1]!.sea)) pause(0, MOVEMENT.ferryBoardMinutes / MOVEMENT.speedFactor, true);
+    const kmh = leg.sea ? travelKmh(NAVAL.transportKmh) : leg.rail || mover.speedKmh * (leg.onRoad ? MOVEMENT.roadFactor : MOVEMENT.offRoadFactor) * leg.terrain;
     times.push(times[times.length - 1]! + (flatKm(points[points.length - 1]!, leg.to) / kmh) * 60);
     points.push(leg.to);
     onRoad.push(leg.onRoad);
     rail.push(leg.rail);
     terrain.push(leg.terrain);
+    sea.push(leg.sea);
   });
   const last = legs.at(-1)?.rail ?? 0;
   if (last > 0) pause(last);
-  return { points, times, onRoad, rail, terrain };
+  return { points, times, onRoad, rail, terrain, ...(sea.some(Boolean) ? { sea } : {}) };
 }
 
 /** Posizione dell'armata al minuto `now`. */
@@ -99,10 +105,16 @@ export function armyPosition(army: Army, now: number): LngLat {
  * Null se a quell'ora la marcia era già finita.
  */
 export function remainingRoute(move: ArmyMove, at: number, from: LngLat): RouteLeg | null {
-  const { points, times, onRoad, rail, terrain } = move;
+  const { points, times, onRoad, rail, terrain, sea } = move;
   const next = times.findIndex((t) => t > at);
   if (next <= 0) return null;
-  return { points: [from, ...points.slice(next)], onRoad: onRoad.slice(next - 1), rail: rail.slice(next - 1), terrain: terrain?.slice(next - 1) };
+  return {
+    points: [from, ...points.slice(next)],
+    onRoad: onRoad.slice(next - 1),
+    rail: rail.slice(next - 1),
+    terrain: terrain?.slice(next - 1),
+    ...(sea ? { sea: sea.slice(next - 1) } : {}),
+  };
 }
 
 /** Lunghezza in km di un percorso. */

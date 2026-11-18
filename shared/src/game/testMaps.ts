@@ -16,7 +16,8 @@ import type { World } from "./orders.js";
 // Con `neutralBetween` la provincia A3 appartiene invece a una terza nazione, CCC.
 // Con `railway` la strada è invece una ferrovia.
 // Con `gates` c'è una porta dei convogli in fondo al mare (colonna 20, riga 4).
-// Con `network` c'è la rete fissa tra le province (A1–A2–A3–B1 lungo la strada, i centri sulla riga 2).
+// Con `network` c'è la rete fissa tra le province (A1–A2–A3–B1 lungo la strada, i centri sulla riga 2), più un traghetto
+// tra B1 e l'isola A9.
 
 export const STEP = 0.1;
 const WIDTH = 23;
@@ -120,6 +121,7 @@ export function testWorld(options: { withBridge?: boolean; neutralBetween?: bool
       ...(options.gates ? { gates: [{ id: "ocean", name: "Oceano", at: cell(20, 4) }] } : {}),
     },
   };
-  if (options.network) nav.links = buildProvinceLinks(nav, new Map(provinces.map((p) => [p.id, p.center]))).links;
+  if (options.network)
+    nav.links = buildProvinceLinks(nav, new Map(provinces.map((p) => [p.id, p.center])), undefined, [{ a: "B1", b: "A9", name: "Canale" }]).links;
   return { map, nav };
 }

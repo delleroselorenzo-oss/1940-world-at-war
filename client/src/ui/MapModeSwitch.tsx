@@ -27,7 +27,7 @@ export function MapModeSwitch({ mode, onChange, showLinks, onShowLinks }: MapMod
           <button
             aria-pressed={showLinks}
             className={showLinks ? "active" : ""}
-            title="Proposta: la rete fissa di strade tra le province (per ora solo da guardare)"
+            title="La rete fissa tra le province: le armate passano da una provincia all'altra lungo questi collegamenti"
             onClick={() => onShowLinks(!showLinks)}
           >
             Rete
@@ -47,6 +47,10 @@ export function MapModeSwitch({ mode, onChange, showLinks, onShowLinks }: MapMod
           <li>
             <span className="link-swatch" style={{ background: "#e07b1a" }} />
             Passa da altre province
+          </li>
+          <li>
+            <span className="link-swatch" style={{ background: "repeating-linear-gradient(90deg, #1f5f8b 0 5px, transparent 5px 9px)" }} />
+            Traghetto
           </li>
         </ul>
       )}
