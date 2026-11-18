@@ -20,9 +20,9 @@ const FERRY_COLOR = "#2f78b0";
 const ROAD_DASH = [10, 6] as const;
 const DIRT_DASH = [5, 5] as const;
 const FERRY_DASH = [6, 6] as const;
-/** Zoom (1 = Europa intera) da cui le strade cominciano a comparire, e da cui si vedono del tutto. */
-const FADE_FROM = 1.3;
-const FADE_TO = 2.1;
+/** Scala (pixel per km) da cui le strade cominciano a comparire, e da cui si vedono del tutto: solo da vicino. */
+const FADE_FROM = 0.6;
+const FADE_TO = 0.8;
 /** Margine intorno alla vista disegnata, in frazioni della vista: spostandosi un po' non serve ridisegnare. */
 const MARGIN = 0.6;
 
@@ -48,17 +48,17 @@ export class LinkLayer {
     });
   }
 
-  setVisible(visible: boolean, cam: Camera, view: Viewport, zoom: number): void {
+  setVisible(visible: boolean, cam: Camera, view: Viewport, scale: number): void {
     this.container.visible = visible;
     this.drawnScale = 0;
     this.drawn = [0, 0, 0, 0];
-    if (visible) this.update(cam, view, zoom);
+    if (visible) this.update(cam, view, scale);
   }
 
-  update(cam: Camera, view: Viewport, zoom: number): void {
+  update(cam: Camera, view: Viewport, scale: number): void {
     if (!this.container.visible) return;
     // Da lontano niente strade: la mappa resta leggibile (come le pedine, che diventano segnalini).
-    const alpha = Math.max(0, Math.min(1, (zoom - FADE_FROM) / (FADE_TO - FADE_FROM)));
+    const alpha = Math.max(0, Math.min(1, (scale - FADE_FROM) / (FADE_TO - FADE_FROM)));
     this.container.alpha = alpha;
     if (alpha === 0) {
       if (this.drawnScale !== 0) this.container.clear();

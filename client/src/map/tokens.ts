@@ -171,7 +171,7 @@ const TOKEN_SIZE: Record<string, number> = {
 };
 
 /**
- * Ingrandimento delle pedine con lo zoom della mappa (`zoom` = 1 con l'Europa intera): 0,7 appena le figure prendono il
+ * Ingrandimento delle pedine con lo zoom della mappa (`zoom` = scala / `TOKEN_ZOOM_UNIT` di MapRenderer, 1 ≈ l'Europa intera): 0,7 appena le figure prendono il
  * posto dei segnalini (`COMPACT_ZOOM`), poi crescono poco a poco fino a 1,05 (un fante alto circa 40 pixel): restano piccole
  * rispetto alle province, così la mappa si legge anche con tante armate.
  */
@@ -354,7 +354,7 @@ export function hitsToken(tag: UnitTag, figure: Figure, x: number, y: number, pa
 }
 
 /**
- * Sotto questo zoom (1 = Europa intera) le pedine diventano segnalini piccoli: vista da lontano la mappa resta leggibile,
+ * Sotto questo zoom (1 ≈ Europa intera, 0,2 pixel per km) le pedine diventano segnalini piccoli: vista da lontano la mappa resta leggibile,
  * senza figure giganti sopra intere nazioni. Avvicinandosi tornano figura e cartellino.
  */
 export const COMPACT_ZOOM = 2.5;

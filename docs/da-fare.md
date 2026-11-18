@@ -8,7 +8,7 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 - [ ] **Confini delle province e degli stati.** Da vicino ci sono spazi vuoti e triangoli sbagliati lungo i confini. Forme più
   semplici (si può rinunciare a un po' di precisione geografica) con i lati in comune tra province vicine; confini tra
   stati spessi e scuri, quelli tra province sottili e scuri, visibili anche nella mappa del rilievo.
-- [ ] **Nomi delle nazioni** in grande quando si guarda da lontano (come nel gioco di riferimento).
+- [x] **Nomi delle nazioni** in grande quando si guarda da lontano, e livelli di dettaglio per zoom (18/11).
 - [ ] **Colori.** Decidere se la mappa di partenza colora per nazione o per rapporto con te (tu chiaro, nemici rossi, gli
   altri verdi, come nell'originale; da noi è la modalità Diplomazia).
 - [ ] **Strade:** controllare a occhio le linee dritte su tutta la mappa (gomiti strani, linee che si incrociano, approdi in

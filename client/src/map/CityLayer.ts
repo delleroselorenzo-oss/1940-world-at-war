@@ -17,8 +17,10 @@ const PAPER = "#f4f0e6";
 /** Raggio dello stemma in pixel. */
 const EMBLEM_R = 8;
 const CAPITAL_R = 9;
-/** Sotto questa scala (pixel per km, mappa intera) lo stemma è più piccolo e senza palazzi. */
-const SMALL_SCALE = 0.3;
+/** Sotto questa scala (pixel per km) lo stemma è più piccolo e senza palazzi. */
+const SMALL_SCALE = 0.45;
+/** Sotto questa scala gli stemmi non si vedono (da lontano contano nazioni e pedine, come nel gioco di riferimento). */
+const HIDDEN_SCALE = 0.36;
 /** L'abitato compare tra queste scale (sfumando): da lontano sarebbe solo una macchia. */
 const BLOCKS_FROM = 0.6;
 const BLOCKS_FULL = 1.1;
@@ -72,6 +74,7 @@ export class CityLayer {
 
   update(scale: number): void {
     for (const c of this.cities) c.emblem.scale.set(1 / scale);
+    this.emblems.visible = scale >= HIDDEN_SCALE;
     const small = scale < SMALL_SCALE;
     if (small !== this.small) {
       this.small = small;

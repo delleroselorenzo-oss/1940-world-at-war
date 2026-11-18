@@ -11,6 +11,7 @@ import { TerrainLayer, type MapWorks } from "./TerrainLayer.js";
 import { clampToBounds, centerOn, fitBounds, pan, screenToWorld, zoomAt, type Camera, type Viewport } from "./camera.js";
 import { HitIndex, type ProjectedShape } from "./geometry.js";
 import { placeLabels, type LabelCandidate } from "./labels.js";
+import { NationLabels } from "./NationLabels.js";
 import type { LoadedMap } from "./loadMap.js";
 import { borderEdges, type BorderEdge } from "./nationBorders.js";
 import { FILL_ALPHA, moraleColor, STANDING_COLORS, type MapMode, type Standing } from "./mapModes.js";
@@ -52,7 +53,7 @@ const BORDER_COLOR = "#2a2a2a";
 /** Confini tra stati, sopra quelli delle province. */
 const NATION_BORDER_COLOR = "#1c1c1c";
 /** Spessore in pixel dei confini tra stati, uguale a ogni zoom. */
-const NATION_BORDER_PX = 1.6;
+const NATION_BORDER_PX = 2.4;
 /** Nebbia di guerra: velo sulle province che non si vedono. */
 const FOG_COLOR = "#59626d";
 const FOG_ALPHA = 0.3;
@@ -61,6 +62,11 @@ const SELECT_COLOR = "#ffd23f";
 const HIGHLIGHT_COLOR = "#ffffff";
 /** Spostamento in pixel oltre il quale un tocco è un trascinamento e non un clic. */
 const DRAG_THRESHOLD = 5;
+/**
+ * Unità dello zoom delle pedine (pixel per km): con lo zoom delle pedine = scala / unità le soglie (segnalini da lontano,
+ * grandezza delle figure) non dipendono dalla grandezza della finestra. 0,2 è circa l'Europa intera su uno schermo da portatile.
+ */
+const TOKEN_ZOOM_UNIT = 0.2;
 /** Limiti di zoom rispetto alla vista d'insieme. */
 const MIN_ZOOM = 0.7;
 const MAX_ZOOM = 30;
@@ -68,9 +74,11 @@ const MAX_ZOOM = 30;
  * Scala (pixel per km) oltre la quale compaiono capitali, città e province rurali.
  * È assoluta e non relativa alla vista d'insieme, così funziona uguale su telefono e computer.
  */
-const CAPITAL_LABEL_SCALE = 0.17;
-const CITY_LABEL_SCALE = 0.3;
-const RURAL_LABEL_SCALE = 0.45;
+// Livelli di dettaglio (pixel per km), come nel gioco di riferimento: da lontano solo nazioni, confini e pedine; poi le
+// capitali, le città, e solo da vicino le strade e i nomi delle province rurali.
+const CAPITAL_LABEL_SCALE = 0.4;
+const CITY_LABEL_SCALE = 0.55;
+const RURAL_LABEL_SCALE = 0.95;
 /** Il nome di una città sta sotto il suo stemma, scostato di questa frazione della sua altezza. */
 const CITY_LABEL_GAP = 0.95;
 /** Su schermi verticali (telefono) la vista iniziale è ingrandita sull'Europa centrale. */
@@ -101,6 +109,7 @@ export class MapRenderer {
   private readonly markers = new Container();
   private readonly labels: Label[] = [];
   private readonly cities: CityLayer;
+  private readonly nationLabels: NationLabels;
   private readonly hit: HitIndex;
   private readonly armyLayer: ArmyLayer;
   private readonly links: LinkLayer;
@@ -127,6 +136,7 @@ export class MapRenderer {
   ) {
     this.hit = new HitIndex(map.shapes);
     this.cities = new CityLayer(map);
+    this.nationLabels = new NationLabels(map);
     this.armyLayer = new ArmyLayer(map);
     this.squadronLayer = new SquadronLayer(map);
     this.fleetLayer = new FleetLayer(map);
@@ -157,7 +167,7 @@ export class MapRenderer {
     this.world.addChild(this.relief, this.sea.container);
     void this.loadRelief();
     this.drawProvinces();
-    this.world.addChild(this.cities.blocks, this.terrain.container, this.fog, this.nationBorders, this.links.container, this.overlay, this.cities.emblems, this.markers, this.fleetLayer.path, this.squadronLayer.path, this.armyLayer.arrows, this.armyLayer.path, this.armyLayer.stops, this.fleetLayer.container, this.armyLayer.container, this.squadronLayer.container);
+    this.world.addChild(this.cities.blocks, this.terrain.container, this.fog, this.nationBorders, this.links.container, this.overlay, this.nationLabels.container, this.cities.emblems, this.markers, this.fleetLayer.path, this.squadronLayer.path, this.armyLayer.arrows, this.armyLayer.path, this.armyLayer.stops, this.fleetLayer.container, this.armyLayer.container, this.squadronLayer.container);
     this.drawMarkersAndLabels();
     this.app.stage.addChild(this.world);
 
@@ -179,9 +189,9 @@ export class MapRenderer {
     this.cleanup.push(() => this.app.renderer.off("resize", onResize));
     this.app.ticker.add(() => {
       this.stepAnimation();
-      this.armyLayer.update(this.cam, this.callbacks.now(), this.cam.scale / this.fitScale);
-      this.squadronLayer.update(this.cam, this.callbacks.now(), this.cam.scale / this.fitScale);
-      this.fleetLayer.update(this.cam, this.callbacks.now(), this.cam.scale / this.fitScale);
+      this.armyLayer.update(this.cam, this.callbacks.now(), this.cam.scale / TOKEN_ZOOM_UNIT);
+      this.squadronLayer.update(this.cam, this.callbacks.now(), this.cam.scale / TOKEN_ZOOM_UNIT);
+      this.fleetLayer.update(this.cam, this.callbacks.now(), this.cam.scale / TOKEN_ZOOM_UNIT);
     });
   }
 
@@ -218,7 +228,7 @@ export class MapRenderer {
   setShowLinks(show: boolean): void {
     this.terrain.networkShown = show;
     this.terrain.update(this.cam);
-    this.links.setVisible(show, this.cam, this.view, this.cam.scale / this.fitScale);
+    this.links.setVisible(show, this.cam, this.view, this.cam.scale);
   }
 
   /** Tappe scelte per il prossimo ordine dell'armata selezionata. */
@@ -278,6 +288,7 @@ export class MapRenderer {
     if (style.owners !== prev.owners) {
       this.drawNationBorders();
       this.cities.setOwners(style.owners);
+      this.nationLabels.setOwners(style.owners);
     }
     if (style.visible !== prev.visible) this.drawFog();
   }
@@ -299,6 +310,7 @@ export class MapRenderer {
         for (const ring of rings) this.provinceBorders.poly(ring).stroke({ width: 1, color: BORDER_COLOR, alpha: 0.8, pixelLine: true });
     this.drawFills();
     this.drawNationBorders();
+    this.nationLabels.setOwners(this.style.owners);
     this.drawFog();
     this.world.addChild(this.fills, this.provinceBorders);
   }
@@ -411,11 +423,12 @@ export class MapRenderer {
   private updateScaleDependent(): void {
     const scale = this.cam.scale;
     this.terrain.update(this.cam);
-    this.links.update(this.cam, this.view, this.cam.scale / this.fitScale);
+    this.links.update(this.cam, this.view, this.cam.scale);
     this.sea.update(this.cam);
     if (Math.abs(scale - this.nationBorderScale) / scale > 0.05) this.drawNationBorders();
     for (const m of this.markers.children) m.scale.set(1 / scale);
     this.cities.update(scale);
+    this.nationLabels.update(scale);
 
     // Candidati: le etichette abbastanza "vicine"; poi si tolgono quelle che si sovrappongono.
     const candidates: LabelCandidate[] = [];
