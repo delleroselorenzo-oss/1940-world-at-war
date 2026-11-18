@@ -75,11 +75,30 @@ interface MapConfig {
   maxProvinceAreaKm2: number;
   /** Le nazioni abbastanza grandi hanno almeno questo numero di province. */
   minProvincesPerNation: number;
-  urban: { maxPerNation: number; areaPerCityKm2: number };
+  urban: {
+    maxPerNation: number;
+    areaPerCityKm2: number;
+    /** Città in più, per nazione (nome in Natural Earth), oltre a quelle scelte per popolazione. */
+    extra?: Record<string, string[]>;
+  };
+  cityProvinces: CityProvinceConfig;
   nations: NationConfig[];
   renames: Record<string, string>;
   resources: ResourceConfig;
   economy: EconomyStats;
+}
+
+/**
+ * Province-città: la città viene ritagliata dalla sua provincia (forma irregolare intorno al centro) e diventa una
+ * provincia piccola a sé; il resto diventa la campagna, con il nome della regione storica e il nodo sul centro
+ * abitato più grande (`countryside`, per id della provincia urbana di partenza).
+ */
+interface CityProvinceConfig {
+  /** Province urbane più piccole di così restano tutte città. */
+  minAreaKm2: number;
+  /** Raggio medio della città: `base` km per 300.000 abitanti, `perDoubling` km in più a ogni raddoppio, tra min e max. */
+  radiusKm: { base: number; perDoubling: number; min: number; max: number };
+  countryside: Record<string, { name: string; node: LngLat; town?: string }>;
 }
 
 interface ResourceConfig {
@@ -258,7 +277,7 @@ async function main() {
   for (const p of pieces) if (p.region) regionArea.set(`${p.nation}|${p.region}`, (regionArea.get(`${p.nation}|${p.region}`) ?? 0) + p.areaKm2);
   const provinceOfPiece = new Map<number, Province>();
   const provinces: Province[] = [];
-  const outlines = new Map<Province, Shape>();
+  const fullShapes = new Map<Province, Shape>();
   for (const g of kept) {
     const members = g.members.map((i) => pieces[i]!);
     const largest = members.reduce((a, b) => (b.areaKm2 > a.areaKm2 ? b : a));
@@ -287,8 +306,7 @@ async function main() {
     };
     provinces.push(province);
     for (const m of members) provinceOfPiece.set(m.index, province);
-    const simplified = turf.simplify(turf.feature(geometry), { tolerance: OUTPUT_SIMPLIFY, highQuality: false });
-    outlines.set(province, roundCoords(simplified.geometry));
+    fullShapes.set(province, geometry);
   }
 
   // Molte città stanno sulla costa: se il punto cade in mare cerchiamo la cella di terra più vicina.
@@ -315,6 +333,8 @@ async function main() {
     })
     .sort((a, b) => population(b) - population(a));
   const cityName = (c: Feature<Point, Record<string, any>>) => rename(c.properties.NAME_IT || c.properties.NAME);
+  /** Abitanti di ogni città scelta (per la grandezza della provincia-città). */
+  const cityPop = new Map<Province, number>();
 
   // Capitali: posizione da CShapes, nome italiano dalla città di Natural Earth più vicina.
   const nations: (Omit<Nation, "capitalProvince"> & { capital?: Province })[] = config.nations.map((n) => {
@@ -324,7 +344,10 @@ async function main() {
       .filter((x) => x.km < 30 && population(x.c) > 50000)
       .sort((a, b) => a.km - b.km)[0]?.c;
     const p = provinceAt(cap.at);
-    if (p && p.nation === n.id) makeUrban(p, near ? cityName(near) : cap.name, cap.at, true);
+    if (p && p.nation === n.id) {
+      makeUrban(p, near ? cityName(near) : cap.name, cap.at, true);
+      cityPop.set(p, near ? population(near) : 0);
+    }
     else console.warn(`  ! capitale di ${n.id} (${cap.name}) non trovata in una provincia della nazione`);
     const stats = config.economy.nations[n.id];
     return {
@@ -348,39 +371,82 @@ async function main() {
       const p = provinceAt(at);
       if (!p || p.nation !== n.id || p.type === "urban") continue;
       makeUrban(p, cityName(c), at, false);
+      cityPop.set(p, population(c));
       count++;
     }
   }
+
+  // Città in più scelte a mano: diventano province-città ritagliate dalla provincia dove cadono.
+  const extraCities: CityToCarve[] = [];
+  for (const [nation, names] of Object.entries(config.urban.extra ?? {}))
+    for (const name of names) {
+      const c = cities.find((c) => (c.properties.NAME === name || c.properties.NAME_IT === name) && provinceAt(c.geometry.coordinates as LngLat)?.nation === nation);
+      if (!c) {
+        console.warn(`  ! città in più non trovata: ${name} (${nation})`);
+        continue;
+      }
+      const at = c.geometry.coordinates as LngLat;
+      extraCities.push({ province: provinceAt(at)!, name: cityName(c), at, population: population(c) });
+    }
+
+  // 5b. Province-città: ogni città si ritaglia dalla sua provincia, il resto diventa la campagna.
+  console.log("· Province-città");
+  const towns = cities.map((c) => ({ name: cityName(c), at: c.geometry.coordinates as LngLat, population: population(c) }));
+  const pairs = carveCities(provinces, fullShapes, cityPop, extraCities, config.cityProvinces, towns);
 
   // ID leggibili e stabili, ricavati dai nomi definitivi.
   dedupeNames(provinces);
   const ids = new Set<string>();
   for (const p of provinces) p.id = uniqueId(`${p.nation}_${slug(p.name)}`, ids);
 
+  // Città → campagna, per id (dati economici scritti per la provincia di prima valgono per tutte e due).
+  const pairIds = new Map([...pairs].map(([city, rural]) => [city.id, rural.id]));
+  for (const [city, rural] of pairIds) console.log(`  ${city} → ${rural}`);
+
+  // Confini e coste sulla griglia, con le province definitive.
+  const finalRaster = new Raster(config.bbox, config.rasterStepDeg);
+  for (const g of [...foreignLand, ...excludedLand]) finalRaster.fill(g, FOREIGN_LAND);
+  provinces.forEach((p, i) => finalRaster.fill(fullShapes.get(p)!, i + 1));
+  finalRaster.markSea(MIN_SEA_CELLS);
+  const finalAt = (at: LngLat) => {
+    const step = config.rasterStepDeg;
+    for (let r = 0; r <= 4; r++)
+      for (let dy = -r; dy <= r; dy++)
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          const v = finalRaster.valueAt(at[0] + dx * step, at[1] + dy * step);
+          if (v > 0) return provinces[v - 1];
+        }
+    return undefined;
+  };
+
   assignResources(provinces, config.resources, config.economy.oilFields);
-  estimatePopulation(provinces, cities, population, provinceAt, config.economy);
+  estimatePopulation(provinces, cities, population, finalAt, config.economy, pairIds);
 
   // Confini tra province, con le distanze tra i centri.
-  const provinceLinks = new Map<Province, Map<Province, number>>();
-  for (const [a, neighbors] of pieceContacts) {
-    const pa = provinceOfPiece.get(a);
-    if (!pa) continue;
-    for (const [b, count] of neighbors) {
-      const pb = provinceOfPiece.get(b);
-      if (!pb || pb === pa) continue;
-      const m = provinceLinks.get(pa) ?? new Map<Province, number>();
-      m.set(pb, (m.get(pb) ?? 0) + count);
-      provinceLinks.set(pa, m);
+  const coast = new Map<Province, number>();
+  for (const [key, count] of finalRaster.contacts()) {
+    const [a, b] = key.split("|").map(Number) as [number, number];
+    if (a === SEA || b === SEA) {
+      const other = a === SEA ? b : a;
+      if (other > 0) coast.set(provinces[other - 1]!, (coast.get(provinces[other - 1]!) ?? 0) + count);
+      continue;
     }
+    if (a <= 0 || b <= 0 || count < MIN_BORDER_CONTACTS) continue;
+    const pa = provinces[a - 1]!;
+    const pb = provinces[b - 1]!;
+    pa.neighbors.push({ id: pb.id, distanceKm: Math.round(haversineKm(pa.center, pb.center)) });
+    pb.neighbors.push({ id: pa.id, distanceKm: Math.round(haversineKm(pa.center, pb.center)) });
   }
-  for (const [p, neighbors] of provinceLinks)
-    for (const [q, count] of neighbors)
-      if (count >= MIN_BORDER_CONTACTS) p.neighbors.push({ id: q.id, distanceKm: Math.round(haversineKm(p.center, q.center)) });
+  for (const p of provinces) p.coastal = (coast.get(p) ?? 0) >= MIN_COAST_CONTACTS;
   for (const p of provinces) p.neighbors.sort((a, b) => a.id.localeCompare(b.id));
   provinces.sort((a, b) => a.id.localeCompare(b.id));
 
   // 6. Output.
-  const shapes = provinces.map((p) => turf.feature(outlines.get(p)!, { id: p.id }));
+  const shapes = provinces.map((p) => {
+    const simplified = turf.simplify(turf.feature(fullShapes.get(p)!), { tolerance: OUTPUT_SIMPLIFY, highQuality: false });
+    return turf.feature(roundCoords(simplified.geometry), { id: p.id });
+  });
   const map: MapData = {
     id: config.id,
     name: config.name,
@@ -597,7 +663,12 @@ function estimatePopulation(
   cityPopulation: (c: Feature<Point, Record<string, any>>) => number,
   provinceAt: (at: LngLat) => Province | undefined,
   stats: EconomyStats,
+  pairs: Map<string, string>,
 ) {
+  // Una provincia divisa in città e campagna: i dati scritti per la provincia di prima valgono per tutte e due
+  // (lo sviluppo per ciascuna, la popolazione fissata per la somma).
+  const development = { ...stats.regionalDevelopment };
+  for (const [city, rural] of pairs) if (city in development && !(rural in development)) development[rural] = development[city]!;
   const townPop = new Map<Province, number>();
   for (const c of cities) {
     const p = provinceAt(c.geometry.coordinates as LngLat);
@@ -617,17 +688,31 @@ function estimatePopulation(
     const urban = towns > 0 ? total * n.urbanShare : 0;
     for (const p of list) p.population = (urban * (townPop.get(p) ?? 0)) / (towns || 1) + ((total - urban) * ruralWeight(p)) / rural;
 
-    const fixed = list.filter((p) => p.id in stats.populationOverrides);
-    for (const p of fixed) p.population = stats.populationOverrides[p.id]!;
-    const free = list.filter((p) => !(p.id in stats.populationOverrides));
+    const byId = new Map(list.map((p) => [p.id, p]));
+    const fixed: Province[] = [];
+    for (const p of list) {
+      const wanted = stats.populationOverrides[p.id];
+      if (wanted === undefined) continue;
+      const country = byId.get(pairs.get(p.id) ?? "");
+      if (!country) {
+        p.population = wanted;
+        fixed.push(p);
+        continue;
+      }
+      const scale = wanted / (p.population + country.population);
+      p.population *= scale;
+      country.population *= scale;
+      fixed.push(p, country);
+    }
+    const free = list.filter((p) => !fixed.includes(p));
     const freeTotal = free.reduce((s, p) => s + p.population, 0);
     const target = total - fixed.reduce((s, p) => s + p.population, 0);
     for (const p of free) p.population = Math.max(1, Math.round((p.population * target) / freeTotal));
     for (const p of fixed) p.population = Math.round(p.population);
 
-    const weighted = list.reduce((s, p) => s + p.population * (stats.regionalDevelopment[p.id] ?? 1), 0);
+    const weighted = list.reduce((s, p) => s + p.population * (development[p.id] ?? 1), 0);
     const scale = total / weighted;
-    for (const p of list) p.gdpPerCapita = Math.round(n.gdpPerCapita * (stats.regionalDevelopment[p.id] ?? 1) * scale);
+    for (const p of list) p.gdpPerCapita = Math.round(n.gdpPerCapita * (development[p.id] ?? 1) * scale);
   }
   for (const id of [...Object.keys(stats.populationOverrides), ...Object.keys(stats.regionalDevelopment)])
     if (!provinces.some((p) => p.id === id)) console.warn(`  ! provincia inesistente nei dati economici: ${id}`);
@@ -674,6 +759,134 @@ function mergeBbox(a: number[], b: number[]): number[] {
 function spanKm(b: number[]): number {
   const midLat = ((b[1]! + b[3]!) / 2) * (Math.PI / 180);
   return Math.max((b[2]! - b[0]!) * 111 * Math.cos(midLat), (b[3]! - b[1]!) * 111);
+}
+
+interface CityToCarve {
+  province: Province;
+  name: string;
+  at: LngLat;
+  population: number;
+}
+
+/**
+ * Ritaglia le città dalle loro province. Una provincia urbana abbastanza grande diventa la provincia-città (stesso
+ * oggetto, stesso nome) più una campagna nuova; le città in più (`extra`) si ritagliano dalla provincia dove cadono,
+ * che resta la campagna con il suo nome. Aggiunge le province nuove a `provinces` e aggiorna `shapes`.
+ * Restituisce le coppie città → campagna nate da una provincia urbana.
+ */
+function carveCities(
+  provinces: Province[],
+  shapes: Map<Province, Shape>,
+  cityPop: Map<Province, number>,
+  extra: CityToCarve[],
+  config: CityProvinceConfig,
+  towns: { name: string; at: LngLat; population: number }[],
+): Map<Province, Province> {
+  const pairs = new Map<Province, Province>();
+  const radius = (population: number) => {
+    const r = config.radiusKm.base + config.radiusKm.perDoubling * Math.log2(Math.max(1, population) / 300_000);
+    return Math.max(config.radiusKm.min, Math.min(config.radiusKm.max, r));
+  };
+  const used = new Set<string>();
+  for (const p of [...provinces]) {
+    const extras = extra.filter((e) => e.province === p);
+    const carveMain = p.type === "urban" && p.areaKm2 >= config.minAreaKm2;
+    if (!carveMain && !extras.length) continue;
+    let rest = shapes.get(p)!;
+    const cut = (at: LngLat, population: number, seed: string): Shape | null => {
+      const blob = cityBlob(at, radius(population), seed);
+      const inter = safe(() => turf.intersect(turf.featureCollection([turf.feature(blob), turf.feature(rest)])));
+      if (!inter) return null;
+      // Solo il pezzo attaccato alla città (o il più grande): gli altri restano alla campagna.
+      const polys = inter.geometry.type === "Polygon" ? [inter.geometry.coordinates] : inter.geometry.coordinates;
+      const inside = polys.find((c) => turf.booleanPointInPolygon(at, turf.polygon(c)));
+      const shape: Polygon = { type: "Polygon", coordinates: inside ?? polys.reduce((a, b) => (turf.area(turf.polygon(b)) > turf.area(turf.polygon(a)) ? b : a)) };
+      const left = safe(() => turf.difference(turf.featureCollection([turf.feature(rest), turf.feature(shape)])));
+      if (!left) return null;
+      rest = left.geometry;
+      return shape;
+    };
+
+    if (carveMain) {
+      const key = `${p.nation}_${slug(p.name)}`;
+      used.add(key);
+      const shape = cut(p.center, cityPop.get(p) ?? 0, key);
+      if (!shape) {
+        console.warn(`  ! ritaglio fallito per ${key}`);
+        continue;
+      }
+      const spec = config.countryside[key];
+      if (!spec) console.warn(`  ! manca la campagna di ${key} in cityProvinces.countryside`);
+      const rural: Province = { ...p, id: "", type: "rural", isCapital: false, resource: null, neighbors: [], name: spec?.name ?? `Campagna di ${p.name}` };
+      delete rural.city;
+      rural.center = nodeIn(rest, spec?.node, key, towns);
+      rural.areaKm2 = Math.round(turf.area(rest) / 1e6);
+      p.areaKm2 = Math.round(turf.area(shape) / 1e6);
+      shapes.set(p, shape);
+      shapes.set(rural, rest);
+      provinces.push(rural);
+      pairs.set(p, rural);
+      for (const e of extras) carveExtra(e, rural);
+      continue;
+    }
+    for (const e of extras) carveExtra(e, p);
+
+    function carveExtra(e: CityToCarve, home: Province) {
+      rest = shapes.get(home)!;
+      const shape = cut(e.at, e.population, `${home.nation}_${slug(e.name)}`);
+      if (!shape) {
+        console.warn(`  ! ritaglio fallito per ${e.name}`);
+        return;
+      }
+      const city: Province = { ...home, id: "", resource: null, neighbors: [], areaKm2: Math.round(turf.area(shape) / 1e6) };
+      makeUrban(city, e.name, e.at, false);
+      home.areaKm2 = Math.round(turf.area(rest) / 1e6);
+      if (!turf.booleanPointInPolygon(home.center, turf.feature(rest))) home.center = visualCenter(rest);
+      shapes.set(home, rest);
+      shapes.set(city, shape);
+      provinces.push(city);
+    }
+  }
+  for (const key of Object.keys(config.countryside)) if (!used.has(key)) console.warn(`  ! campagna per città inesistente o non ritagliata: ${key}`);
+  return pairs;
+}
+
+/**
+ * Il nodo scelto se cade nella campagna; altrimenti il centro abitato più grande della campagna (Natural Earth), o in
+ * mancanza il suo punto più interno.
+ */
+function nodeIn(shape: Shape, node: LngLat | undefined, key: string, towns: { name: string; at: LngLat; population: number }[]): LngLat {
+  const feature = turf.feature(shape);
+  if (node && turf.booleanPointInPolygon(node, feature)) return node;
+  const [minX, minY, maxX, maxY] = turf.bbox(feature);
+  const town = towns
+    .filter((t) => t.at[0] >= minX && t.at[0] <= maxX && t.at[1] >= minY && t.at[1] <= maxY && turf.booleanPointInPolygon(t.at, feature))
+    .sort((a, b) => b.population - a.population)[0];
+  console.warn(`  ! il nodo della campagna di ${key} (${node?.join(", ")}) è fuori dalla campagna: uso ${town ? town.name : "il punto più interno"}`);
+  return town ? town.at : visualCenter(shape);
+}
+
+/** Forma irregolare ma stabile intorno a una città: un cerchio deformato da tre onde con fasi ricavate dal nome. */
+function cityBlob(at: LngLat, radiusKm: number, seed: string): Polygon {
+  const phases = [1, 2, 3].map((k) => hash01(`${seed}#blob${k}`) * 2 * Math.PI);
+  const kmPerLng = 111.32 * Math.cos((at[1] * Math.PI) / 180);
+  const ring: Position[] = [];
+  const steps = 48;
+  for (let i = 0; i < steps; i++) {
+    const t = (i / steps) * 2 * Math.PI;
+    const f = 1 + 0.16 * Math.sin(2 * t + phases[0]!) + 0.1 * Math.sin(3 * t + phases[1]!) + 0.06 * Math.sin(5 * t + phases[2]!);
+    ring.push([at[0] + (radiusKm * f * Math.cos(t)) / kmPerLng, at[1] + (radiusKm * f * Math.sin(t)) / 110.57]);
+  }
+  ring.push(ring[0]!);
+  return { type: "Polygon", coordinates: [ring] };
+}
+
+function safe<T>(f: () => T): T | null {
+  try {
+    return f();
+  } catch {
+    return null;
+  }
 }
 
 function makeUrban(p: Province, city: string, at: LngLat, isCapital: boolean) {

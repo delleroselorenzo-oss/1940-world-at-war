@@ -3,6 +3,6 @@
   "ferries": [
     { "a": "FRA_corse", "b": "ITA_sardegna", "name": "Bocche di Bonifacio" },
     { "a": "EST_hiiumaa", "b": "EST_saaremaa", "name": "Soela" },
-    { "a": "EST_saaremaa", "b": "EST_tallinn", "name": "Stretto di Muhu" }
+    { "a": "EST_saaremaa", "b": "EST_estonia_occidentale", "name": "Stretto di Muhu" }
   ]
 }

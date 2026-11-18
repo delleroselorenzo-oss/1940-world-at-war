@@ -442,6 +442,12 @@ Esempio: l'armata di una capitale (3 fanterie + 1 artiglieria) che assalta un'ar
 - **Rivolte**: a ogni cambio giorno una provincia conquistata con il **morale sotto il 30%** e **senza armate dentro** (di nessuno) ha il **5%** di probabilità di ribellarsi e tornare alla nazione d'origine, come se fosse stata riconquistata (morale al 25%, edifici con un livello in meno). L'esito dipende da un seme della partita, così rigiocare lo stesso tempo dà lo stesso risultato.
 - **Province core**: a ogni cambio giorno il morale si avvicina a 100 del 22% della distanza (bonus e malus arriveranno con il morale completo, §4).
 - **Vittoria**: raggiungere una soglia di **punti vittoria** (dalle città possedute) oppure restare l'ultimo. Soglia configurabile per partita.
+- **Città e punti** (deciso il 18/11/2026):
+  - Ogni città vale **10 punti**, capitali comprese. Perdere la capitale pesa sul morale di tutte le province (−20 subito, −40 finché si resta senza, §4), quindi sulla produzione.
+  - Nella mappa Europa ogni nazione giocabile in multiplayer parte con **5 città**. Il Regno Unito riceve Bristol e la Jugoslavia Lubiana; le grandi nazioni ne hanno già 5.
+  - **Nazioni giocabili**: le sceglie chi crea la partita, tra quelle con 5 città (Germania, Regno Unito, Francia, Italia, Unione Sovietica, Polonia, Spagna, Turchia, Romania, Jugoslavia, Svezia, Finlandia, Norvegia). Le nazioni piccole restano ai bot e si giocano solo nella partita storica.
+  - **Soglia di default** (proposta): il **35%** dei punti di tutta la mappa (con 86 città: 300 punti, cioè 30 città), regolabile nella lobby. In percentuale vale per ogni mappa.
+  - **Altre mappe**: il numero di città per nazione si decide mappa per mappa. L'idea è che sia in proporzione alla grandezza, magari con tipi di campagna nuovi.
 
 ## 11. Diplomazia (deciso il 25/10/2026)
 
@@ -638,6 +644,5 @@ Regola generale, non legata a una data: una nazione che perde la capitale ma ha 
 
 - Includere unità speciali/atomiche?
 - Mercato tra giocatori nella prima versione?
-- Soglia di punti vittoria di default.
 - Valori numerici di ogni unità (prossimo passo: `/shared/data/units.ts`).
 - **Ostacoli naturali** (idea del 25/10/2026, da riprendere dopo il combattimento): oggi la marcia conosce strade, ferrovie e grandi fiumi, ma non i rilievi. Milano–Rimini è pianura, Milano–Berna attraversa le Alpi: fatto (25/10/2026) il terreno per provincia con effetti su velocità e forza (vedi §9, "Terreno"); restano da decidere i valichi come passaggi obbligati.

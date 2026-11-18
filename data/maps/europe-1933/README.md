@@ -23,6 +23,11 @@ Lo script è [`data/scripts/build-europe-1933.ts`](../../scripts/build-europe-19
 3. **Griglia** di ~2 km su cui vengono "dipinti" i pezzi, per capire chi confina con chi e chi tocca il mare.
 4. **Accorpamento**: i pezzi più piccoli della soglia si uniscono ai vicini della stessa nazione. I pezzi troppo grandi (nord della Russia) vengono tagliati a metà.
 5. **Città**: la capitale e le città più popolose (popolazione 1950) diventano province urbane, fino a 5 per nazione.
+   Le città in più di `urban.extra` (Bristol, Lubiana) si aggiungono a mano. Poi ogni città si **ritaglia** dalla sua provincia
+   (`cityProvinces`): una forma irregolare intorno al centro, di raggio legato agli abitanti (12–24 km), diventa la
+   provincia-città; il resto diventa la campagna, con il nome della regione storica e il nodo sul centro abitato scelto
+   (`countryside`). Le province urbane sotto `minAreaKm2` restano tutte città. Confini, coste e popolazione si calcolano
+   dopo il ritaglio; i dati economici scritti per la provincia di prima valgono per città e campagna insieme.
 6. **Risorse principali**: prima i riferimenti storici e i giacimenti di petrolio (`economy.oilFields`), poi le città di ogni nazione prendono risorse diverse tra loro, e circa un terzo delle province rurali riceve una risorsa (mai il petrolio).
 7. **Popolazione e sviluppo** (`economy` in `config.json`): popolazione del 1933, quota urbana e PIL pro capite per nazione; la popolazione si divide tra le province secondo le città (parte urbana) e la superficie (parte rurale, meno a nord e a est), con alcune correzioni a mano; lo sviluppo è quello nazionale con correzioni regionali.
 

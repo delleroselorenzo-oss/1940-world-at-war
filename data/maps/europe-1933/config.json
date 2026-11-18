@@ -14,7 +14,15 @@
   "minProvincesPerNation": 3,
   "urban": {
     "maxPerNation": 5,
-    "areaPerCityKm2": 70000
+    "areaPerCityKm2": 70000,
+    "extra": {
+      "GBR": [
+        "Bristol"
+      ],
+      "YUG": [
+        "Ljubljana"
+      ]
+    }
   },
   "nations": [
     {
@@ -541,11 +549,611 @@
       "SOV_daghestan": 2.6,
       "SOV_territorio_di_krasnodar": 2.3,
       "SOV_baschiria_sud": 1.0,
-      "ROU_bucarest": 4.5,
       "ROU_arges": 2.1,
-      "POL_leopoli": 0.5,
       "GER_bassa_sassonia": 0.55,
-      "ALB_coriza": 0.13
+      "ALB_coriza": 0.13,
+      "ROU_muntenia": 4.5,
+      "POL_galizia_orientale": 0.5
+    }
+  },
+  "cityProvinces": {
+    "_note": "Province-città (docs/province-citta.md): città ritagliate dalla provincia; la campagna prende nome della regione storica e nodo sul centro abitato più grande.",
+    "minAreaKm2": 3000,
+    "radiusKm": {
+      "base": 13,
+      "perDoubling": 3,
+      "min": 12,
+      "max": 24
+    },
+    "countryside": {
+      "ALB_tirana": {
+        "name": "Elbasan",
+        "node": [
+          20.08,
+          41.11
+        ]
+      },
+      "AUT_linz": {
+        "name": "Alta Austria",
+        "node": [
+          13.04,
+          47.8
+        ]
+      },
+      "AUT_vienna": {
+        "name": "Bassa Austria",
+        "node": [
+          16.24,
+          47.81
+        ]
+      },
+      "BEL_bruxelles": {
+        "name": "Fiandre e Brabante",
+        "node": [
+          4.4,
+          51.22
+        ]
+      },
+      "BGR_plovdiv": {
+        "name": "Tracia bulgara",
+        "node": [
+          25.63,
+          42.42
+        ]
+      },
+      "BGR_sofia": {
+        "name": "Šopluk",
+        "node": [
+          23.56,
+          42.34
+        ]
+      },
+      "CHE_berna": {
+        "name": "Mittelland",
+        "node": [
+          8.31,
+          47.05
+        ]
+      },
+      "CZE_ostrava": {
+        "name": "Moravia",
+        "node": [
+          17.25,
+          49.59
+        ]
+      },
+      "CZE_praga": {
+        "name": "Boemia",
+        "node": [
+          14.03,
+          50.66
+        ]
+      },
+      "DNK_copenaghen": {
+        "name": "Selandia",
+        "node": [
+          12.08,
+          55.64
+        ]
+      },
+      "ESP_barcellona": {
+        "name": "Catalogna",
+        "node": [
+          1.83,
+          41.73
+        ]
+      },
+      "ESP_bilbao": {
+        "name": "Paesi Baschi",
+        "node": [
+          -1.98,
+          43.32
+        ]
+      },
+      "ESP_madrid": {
+        "name": "Castiglia",
+        "node": [
+          -4.7,
+          40.66
+        ]
+      },
+      "ESP_saragozza": {
+        "name": "Aragona",
+        "node": [
+          -1.64,
+          41.35
+        ]
+      },
+      "ESP_siviglia": {
+        "name": "Andalusia occidentale",
+        "node": [
+          -5.08,
+          37.54
+        ]
+      },
+      "EST_tallinn": {
+        "name": "Estonia occidentale",
+        "node": [
+          24.5,
+          58.39
+        ]
+      },
+      "FIN_helsinki": {
+        "name": "Uusimaa",
+        "node": [
+          25.66,
+          60.98
+        ]
+      },
+      "FIN_oulu": {
+        "name": "Ostrobotnia settentrionale",
+        "node": [
+          24.48,
+          64.68
+        ]
+      },
+      "FIN_tampere": {
+        "name": "Häme settentrionale",
+        "node": [
+          24.03,
+          61.26
+        ]
+      },
+      "FIN_turku": {
+        "name": "Finlandia Propria",
+        "node": [
+          21.8,
+          61.48
+        ]
+      },
+      "FIN_vyborg": {
+        "name": "Carelia meridionale",
+        "node": [
+          28.19,
+          61.06
+        ]
+      },
+      "FRA_lilla": {
+        "name": "Artois",
+        "node": [
+          1.86,
+          50.95
+        ]
+      },
+      "FRA_lione": {
+        "name": "Lionese",
+        "node": [
+          4.39,
+          45.44
+        ]
+      },
+      "FRA_marsiglia": {
+        "name": "Provenza",
+        "node": [
+          5.918822,
+          43.134186
+        ]
+      },
+      "FRA_parigi": {
+        "name": "Île-de-France",
+        "node": [
+          2.66,
+          48.54
+        ]
+      },
+      "FRA_rouen": {
+        "name": "Alta Normandia",
+        "node": [
+          0.10497,
+          49.504974
+        ]
+      },
+      "GBR_birmingham": {
+        "name": "Midlands occidentali",
+        "node": [
+          -2.18,
+          53.0
+        ]
+      },
+      "GBR_glasgow": {
+        "name": "Lowlands occidentali",
+        "node": [
+          -4.76,
+          55.95
+        ]
+      },
+      "GBR_londra": {
+        "name": "Home Counties",
+        "node": [
+          -0.14,
+          50.83
+        ]
+      },
+      "GBR_manchester": {
+        "name": "Lancashire",
+        "node": [
+          -2.98,
+          53.41
+        ]
+      },
+      "GER_amburgo": {
+        "name": "Schleswig-Holstein",
+        "node": [
+          10.13,
+          54.32
+        ]
+      },
+      "GER_berlino": {
+        "name": "Brandeburgo",
+        "node": [
+          14.33,
+          51.76
+        ]
+      },
+      "GER_essen": {
+        "name": "Renania settentrionale",
+        "node": [
+          6.96,
+          50.94
+        ]
+      },
+      "GER_francoforte": {
+        "name": "Assia",
+        "node": [
+          9.49,
+          51.31
+        ]
+      },
+      "GER_stoccarda": {
+        "name": "Württemberg e Baden",
+        "node": [
+          8.47,
+          49.49
+        ]
+      },
+      "GRC_atene": {
+        "name": "Grecia centrale",
+        "node": [
+          23.612398,
+          38.463995
+        ]
+      },
+      "GRC_salonicco": {
+        "name": "Macedonia greca",
+        "node": [
+          23.55,
+          41.09
+        ]
+      },
+      "HUN_budapest": {
+        "name": "Pest",
+        "node": [
+          20.2,
+          47.18
+        ]
+      },
+      "HUN_miskolc": {
+        "name": "Ungheria nordorientale",
+        "node": [
+          21.63,
+          47.53
+        ]
+      },
+      "IRL_dublino": {
+        "name": "Leinster",
+        "node": [
+          -6.350462,
+          53.708887
+        ]
+      },
+      "ITA_firenze": {
+        "name": "Toscana",
+        "node": [
+          10.4,
+          43.72
+        ]
+      },
+      "ITA_milano": {
+        "name": "Lombardia",
+        "node": [
+          9.09,
+          45.81
+        ]
+      },
+      "ITA_napoli": {
+        "name": "Campania",
+        "node": [
+          14.77,
+          40.68
+        ]
+      },
+      "ITA_roma": {
+        "name": "Lazio",
+        "node": [
+          11.8,
+          42.09
+        ]
+      },
+      "ITA_torino": {
+        "name": "Piemonte",
+        "node": [
+          8.62,
+          45.45
+        ]
+      },
+      "LTU_kaunas": {
+        "name": "Lituania centrale",
+        "node": [
+          23.35,
+          54.56
+        ]
+      },
+      "LVA_riga": {
+        "name": "Zemgale",
+        "node": [
+          23.72,
+          56.65
+        ]
+      },
+      "NLD_amsterdam": {
+        "name": "Olanda",
+        "node": [
+          4.48,
+          51.92
+        ]
+      },
+      "NOR_bergen": {
+        "name": "Hordaland",
+        "node": [
+          6.42,
+          60.63
+        ]
+      },
+      "NOR_drammen": {
+        "name": "Telemark",
+        "node": [
+          9.61,
+          59.21
+        ]
+      },
+      "NOR_oslo": {
+        "name": "Østlandet",
+        "node": [
+          10.66,
+          59.43
+        ]
+      },
+      "NOR_stavanger": {
+        "name": "Sørlandet",
+        "node": [
+          7.99,
+          58.15
+        ]
+      },
+      "NOR_trondheim": {
+        "name": "Møre e Trøndelag",
+        "node": [
+          6.26328,
+          62.459799
+        ]
+      },
+      "POL_katowice": {
+        "name": "Piccola Polonia",
+        "node": [
+          20.63,
+          50.87
+        ]
+      },
+      "POL_leopoli": {
+        "name": "Galizia orientale",
+        "node": [
+          23.5,
+          49.35
+        ]
+      },
+      "POL_odz": {
+        "name": "Polonia centrale",
+        "node": [
+          19.7,
+          51.4
+        ]
+      },
+      "POL_poznan": {
+        "name": "Grande Polonia",
+        "node": [
+          17.6,
+          52.54
+        ]
+      },
+      "POL_varsavia": {
+        "name": "Masovia",
+        "node": [
+          21.15,
+          51.4
+        ]
+      },
+      "PRT_braga": {
+        "name": "Entre-Douro-e-Minho",
+        "node": [
+          -8.61,
+          41.15
+        ]
+      },
+      "PRT_lisbona": {
+        "name": "Ribatejo",
+        "node": [
+          -8.68,
+          39.24
+        ]
+      },
+      "ROU_bucarest": {
+        "name": "Muntenia",
+        "node": [
+          26.02,
+          44.94
+        ]
+      },
+      "ROU_chisinau": {
+        "name": "Bessarabia",
+        "node": [
+          29.48,
+          46.84
+        ]
+      },
+      "ROU_cluj_napoca": {
+        "name": "Transilvania",
+        "node": [
+          24.56,
+          46.54
+        ]
+      },
+      "ROU_iasi": {
+        "name": "Moldavia",
+        "node": [
+          28.05,
+          45.44
+        ]
+      },
+      "ROU_timisoara": {
+        "name": "Banato",
+        "node": [
+          21.886509,
+          45.296962
+        ]
+      },
+      "SOV_baku": {
+        "name": "Azerbaigian orientale",
+        "node": [
+          48.93,
+          39.94
+        ]
+      },
+      "SOV_gor_kij": {
+        "name": "Regione di Gor'kij",
+        "node": [
+          43.46,
+          56.24
+        ]
+      },
+      "SOV_kiev": {
+        "name": "Ucraina di destra",
+        "node": [
+          28.66,
+          50.25
+        ]
+      },
+      "SOV_leningrado": {
+        "name": "Ingria",
+        "node": [
+          30.13,
+          59.57
+        ]
+      },
+      "SOV_mosca": {
+        "name": "Moscovia",
+        "node": [
+          37.55,
+          55.43
+        ]
+      },
+      "SWE_goteborg": {
+        "name": "Västergötland",
+        "node": [
+          12.94,
+          57.72
+        ]
+      },
+      "SWE_jonkoping": {
+        "name": "Småland e Halland",
+        "node": [
+          12.86,
+          56.67
+        ]
+      },
+      "SWE_malmo": {
+        "name": "Scania",
+        "node": [
+          12.69,
+          56.05
+        ]
+      },
+      "SWE_stoccolma": {
+        "name": "Svezia centrale",
+        "node": [
+          16.19,
+          58.59
+        ]
+      },
+      "SWE_uppsala": {
+        "name": "Uppland",
+        "node": [
+          16.55,
+          59.61
+        ]
+      },
+      "TUR_ankara": {
+        "name": "Anatolia centrale",
+        "node": [
+          31.79,
+          41.45
+        ]
+      },
+      "TUR_diyarbak_r": {
+        "name": "Anatolia sudorientale",
+        "node": [
+          38.79,
+          37.16
+        ]
+      },
+      "TUR_istanbul": {
+        "name": "Marmara",
+        "node": [
+          29.06,
+          40.19
+        ]
+      },
+      "TUR_tarso": {
+        "name": "Cilicia",
+        "node": [
+          35.32,
+          37.0
+        ]
+      },
+      "TUR_trebisonda": {
+        "name": "Ponto",
+        "node": [
+          39.49,
+          39.75
+        ]
+      },
+      "YUG_belgrado": {
+        "name": "Šumadija",
+        "node": [
+          20.91,
+          44.01
+        ]
+      },
+      "YUG_sarajevo": {
+        "name": "Bosnia orientale e Montenegro",
+        "node": [
+          19.26,
+          42.44
+        ]
+      },
+      "YUG_skopje": {
+        "name": "Macedonia del Vardar",
+        "node": [
+          21.33,
+          41.03
+        ]
+      },
+      "YUG_zagabria": {
+        "name": "Croazia settentrionale",
+        "node": [
+          15.65,
+          46.56
+        ]
+      }
     }
   }
 }
