@@ -17,6 +17,8 @@ import {
   enemiesOf,
   engagements,
   wouldStartWar,
+  destination,
+  remainingVia,
   MAX_WAYPOINTS,
   type Army,
   type LngLat,
@@ -48,6 +50,7 @@ import { NationPicker } from "./ui/NationPicker.js";
 import { OfflineBanner } from "./ui/OfflineBanner.js";
 import { nationBalance } from "./ui/balance.js";
 import { Dock, type DockItem } from "./ui/Dock.js";
+import { ArmyOrderBar } from "./ui/ArmyOrderBar.js";
 import { ResourceBar } from "./ui/ResourceBar.js";
 import { DayCounter, LeaderCard } from "./ui/TopBar.js";
 
@@ -137,9 +140,6 @@ function Game({ map }: { map: LoadedMap }) {
   // Azione scelta nel pannello dell'armata: il prossimo tocco sulla mappa la esegue.
   const [armyMode, setArmyMode] = useState<ArmyMode>(null);
   const [delayMinutes, setDelayMinutes] = useState(0);
-  // "Aggiungi tappa": punti da toccare prima della meta nel prossimo ordine di marcia; con `addingStop` il prossimo tocco è una tappa.
-  const [stops, setStops] = useState<LngLat[]>([]);
-  const [addingStop, setAddingStop] = useState(false);
   // Scelta del treno: resta impostata finché il giocatore non la cambia.
   const [useRail, setUseRail] = useState(false);
   // Pannello della squadriglia: il prossimo tocco sulla mappa sceglie la base d'arrivo ("Vola") o il bersaglio ("Attacca").
@@ -194,12 +194,6 @@ function Game({ map }: { map: LoadedMap }) {
 
   const selectedArmy = selection?.kind === "army" ? state?.armies[selection.id] : undefined;
 
-  // Le tappe valgono per un ordine: spariscono annullando l'azione o cambiando armata.
-  useEffect(() => {
-    if (armyMode) return;
-    setStops([]);
-    setAddingStop(false);
-  }, [armyMode, selection]);
   const selectedProvince = selection?.kind === "province" ? map.provinces.get(selection.id) : undefined;
   const myArmySelected = !!selectedArmy && selectedArmy.owner === state?.playerNation;
   const selectedSquadron = selection?.kind === "squadron" ? state?.squadrons[selection.id] : undefined;
@@ -284,18 +278,29 @@ function Game({ map }: { map: LoadedMap }) {
   const marchTo = useCallback(
     (at: LngLat, attack: boolean) => {
       if (!state || !selectedArmy) return;
-      // Con "Aggiungi tappa" il tocco segna una tappa, non la meta.
-      if (addingStop) {
-        if (stops.length >= MAX_WAYPOINTS) return setOrderError(`Al massimo ${MAX_WAYPOINTS} tappe.`);
-        setStops([...stops, at]);
-        setAddingStop(false);
-        setOrderError(null);
-        return;
-      }
-      const enemy = [...stops, at].map((p) => wouldStartWar(state, map.nav, state.playerNation, p)).find((n) => n !== null) ?? null;
+      // "Aggiungi tappa": la meta di adesso diventa l'ultima tappa e si prosegue fino al punto toccato,
+      // con le stesse scelte della marcia in corso (assalto, treno, partenza ritardata).
+      const now = game.nowExact();
+      const current = destination(selectedArmy) ?? selectedArmy.departure?.target ?? null;
+      const append = armyMode === "append" && current !== null;
+      const via = append ? [...(selectedArmy.departure ? (selectedArmy.via ?? []) : remainingVia(selectedArmy, now)), current] : [];
+      if (via.length > MAX_WAYPOINTS) return setOrderError(`Al massimo ${MAX_WAYPOINTS} tappe.`);
+      const enemy = wouldStartWar(state, map.nav, state.playerNation, at);
       const name = enemy ? (map.nations.get(enemy)?.name ?? enemy) : "";
       if (enemy && !window.confirm(`${name}: entrare nel suo territorio senza accordi significa entrare in guerra. Vuoi procedere?`)) return;
-      const error = game.order({ type: "move", army: selectedArmy.id, target: at, attack, delayMinutes, rail: useRail, ...(stops.length > 0 ? { via: stops } : {}) });
+      const error = game.order(
+        append
+          ? {
+              type: "move",
+              army: selectedArmy.id,
+              target: at,
+              attack: selectedArmy.assault,
+              delayMinutes: selectedArmy.departure ? Math.max(0, Math.ceil(selectedArmy.departure.at - now)) : 0,
+              rail: selectedArmy.useRail,
+              via,
+            }
+          : { type: "move", army: selectedArmy.id, target: at, attack, delayMinutes, rail: useRail },
+      );
       setOrderError(error);
       // Il pulsante vale per un solo ordine.
       if (!error) {
@@ -303,7 +308,7 @@ function Game({ map }: { map: LoadedMap }) {
         setDelayMinutes(0);
       }
     },
-    [state, selectedArmy, map, game, delayMinutes, useRail, addingStop, stops],
+    [state, selectedArmy, map, game, delayMinutes, useRail, armyMode],
   );
 
   const targeting = myArmySelected && armyMode !== null;
@@ -314,7 +319,9 @@ function Game({ map }: { map: LoadedMap }) {
       // Con la rete il tocco va al centro della provincia (o sul punto della strada toccata); dentro la provincia
       // dove l'armata si trova (o dell'ultima tappa) resta il punto toccato.
       if (targeting && selectedArmy) {
-        const from = stops.at(-1) ?? armyPosition(selectedArmy, game.nowExact());
+        // Per una tappa in fondo si parte dalla meta di adesso.
+        const from =
+          (armyMode === "append" ? (destination(selectedArmy) ?? selectedArmy.departure?.target) : null) ?? armyPosition(selectedArmy, game.nowExact());
         return marchTo(snapToNetwork(map.nav, from, at), armyMode === "attack");
       }
       if (choosingBase) {
@@ -327,7 +334,7 @@ function Game({ map }: { map: LoadedMap }) {
       if (choosingSea) return sailTo((id ? harborOf(map.nav, id) : null) ?? at);
       select(id ? { kind: "province", id } : null);
     },
-    [targeting, selectedArmy, stops, game, armyMode, marchTo, choosingBase, choosingTarget, reachableBases, flyTo, choosingSea, sailTo, map, select],
+    [targeting, selectedArmy, game, armyMode, marchTo, choosingBase, choosingTarget, reachableBases, flyTo, choosingSea, sailTo, map, select],
   );
 
   // Tocco su un'armata: con un'azione scelta diventa il bersaglio (o la meta, se è tua: le armate si uniscono).
@@ -538,7 +545,6 @@ function Game({ map }: { map: LoadedMap }) {
         targeting={targeting || choosingBase || choosingTarget || choosingSea}
         selectedId={selectedProvince?.id ?? null}
         selectedArmyId={selectedArmy?.id ?? null}
-        draftStops={stops}
         showLinks={showLinks}
         selectedSquadronId={selectedSquadron?.id ?? null}
         selectedFleetId={selectedFleet?.id ?? null}
@@ -622,6 +628,19 @@ function Game({ map }: { map: LoadedMap }) {
         />
       )}
 
+      {myArmySelected && selectedArmy && (
+        <ArmyOrderBar
+          mode={armyMode}
+          marching={selectedArmy.move !== null || selectedArmy.halted !== null || selectedArmy.departure !== null}
+          stops={selectedArmy.departure ? (selectedArmy.via ?? []).length : remainingVia(selectedArmy, game.now).length}
+          maxStops={MAX_WAYPOINTS}
+          onMode={(m) => {
+            setArmyMode(m);
+            setOrderError(null);
+          }}
+          onStop={() => setOrderError(game.order({ type: "stop", army: selectedArmy.id }))}
+        />
+      )}
       {state && <Dock active={dockActive} pending={pendingProposals} onOpen={openDock} />}
 
       {selectedProvince && (
@@ -655,25 +674,14 @@ function Game({ map }: { map: LoadedMap }) {
           error={orderError}
           foes={foes}
           known={!vision || knowsComposition(state, vision, selectedArmy, game.now)}
-          mode={armyMode}
-          stops={stops.length}
-          addingStop={addingStop}
-          onAddStop={() => {
-            setAddingStop(!addingStop);
-            setOrderError(null);
-          }}
-          onUndoStop={() => setStops(stops.slice(0, -1))}
           delayMinutes={delayMinutes}
-          onMode={(m) => {
-            setArmyMode(m);
-            setOrderError(null);
-          }}
           onDelay={setDelayMinutes}
           useRail={useRail}
           onUseRail={setUseRail}
           onWork={work}
           onCancelWork={() => setOrderError(game.order({ type: "cancelWork", army: selectedArmy.id }))}
           onStop={() => setOrderError(game.order({ type: "stop", army: selectedArmy.id }))}
+          onRetreat={() => setArmyMode("move")}
           onSplit={(units) => {
             // Il gruppo staccato prende il prossimo id della partita: lo si seleziona per dargli subito un ordine.
             const id = `a${state.nextId}`;

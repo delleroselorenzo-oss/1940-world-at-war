@@ -28,10 +28,12 @@ const HEALTH_H = 3;
 const HIT_RADIUS = 16;
 /** Raggio del cerchietto numerato di una tappa, in pixel. */
 const STOP_R = 8;
-/** Freccia di marcia: lunghezza in pixel lungo il percorso (da vicino; da lontano un po' meno). */
-const ARROW_PX = 72;
-const ARROW_MINE = "#f6c445";
+/** Frecce di marcia: colori (tue, altrui, selezionata), spessore e punta in pixel dello schermo. */
+const ARROW_MINE = "#f2b33d";
 const ARROW_OTHER = "#e2574c";
+const ARROW_SELECTED_CORE = "#fff7dc";
+const ARROW_W = 3.4;
+const ARROW_HEAD = 17;
 /** Pallino col colore della nazione ai piedi della figura. */
 const NATION_DOT_R = 4.2;
 
@@ -149,65 +151,30 @@ export class ArmyLayer {
       badge.fig.setFlip(headingWest(army, x, now));
     }
     this.drawPath(cam, now);
-    this.drawArrows(cam, now, compact);
+    this.drawArrows(cam, now);
   }
 
   /**
-   * Una freccia per ogni armata in marcia, anche non selezionata: dalla sua posizione per un tratto del percorso, così si
-   * vede sempre dove sta andando. Gialla per le tue, rossa per le altre.
+   * Una freccia per ogni armata in marcia, anche non selezionata: dalla sua posizione lungo tutto il percorso che resta,
+   * con la punta sulla meta, così si vede sempre dove sta andando. Gialla per le tue, rossa per le altre; quella
+   * selezionata più spessa e chiara al centro. Più tenue per chi è fermo in battaglia con la marcia sospesa.
    */
-  private drawArrows(cam: Camera, now: number, compact: boolean): void {
+  private drawArrows(cam: Camera, now: number): void {
     const g = this.arrows.clear();
     const px = 1 / cam.scale;
-    const length = (compact ? ARROW_PX * 0.6 : ARROW_PX) * this.size * px;
     for (const army of this.armies) {
-      const move = army.move;
-      if (!move) continue;
       const pts: [number, number][] = [project(armyPosition(army, now))];
-      let left = length;
-      for (let i = 0; i < move.points.length && left > 0; i++) {
-        if (move.times[i]! <= now) continue;
-        const p = project(move.points[i]!);
-        const last = pts[pts.length - 1]!;
-        const d = Math.hypot(p[0] - last[0], p[1] - last[1]);
-        if (d < 1e-9) continue;
-        if (d >= left) {
-          pts.push([last[0] + ((p[0] - last[0]) * left) / d, last[1] + ((p[1] - last[1]) * left) / d]);
-          left = 0;
-        } else {
-          pts.push(p);
-          left -= d;
-        }
-      }
-      if (pts.length < 2) continue;
-      const tip = pts[pts.length - 1]!;
-      const prev = pts[pts.length - 2]!;
-      const angle = Math.atan2(tip[1] - prev[1], tip[0] - prev[0]);
-      const head = 15 * this.size * px;
-      const wing = 0.55;
-      // Il corpo finisce alla base della punta.
-      const base: [number, number] = [tip[0] - Math.cos(angle) * head * 0.7, tip[1] - Math.sin(angle) * head * 0.7];
-      const body = [...pts.slice(0, -1), base];
+      let alpha = 1;
+      if (army.move) {
+        const { points, times } = army.move;
+        for (let i = 0; i < points.length; i++) if (times[i]! > now) pts.push(project(points[i]!));
+      } else if (army.halted) {
+        for (const p of army.halted.points.slice(1)) pts.push(project(p));
+        alpha = 0.55;
+      } else continue;
+      const selected = army.id === this.selected;
       const color = army.owner === this.playerNation ? ARROW_MINE : ARROW_OTHER;
-      const line = () => {
-        g.moveTo(body[0]![0], body[0]![1]);
-        for (const [x, y] of body.slice(1)) g.lineTo(x, y);
-      };
-      line();
-      g.stroke({ width: 7 * this.size * px, color: "#2b1d0e", alpha: 0.85, cap: "round", join: "round" });
-      line();
-      g.stroke({ width: 4.2 * this.size * px, color, cap: "round", join: "round" });
-      const headPts = [
-        tip[0],
-        tip[1],
-        tip[0] - Math.cos(angle - wing) * head,
-        tip[1] - Math.sin(angle - wing) * head,
-        tip[0] - Math.cos(angle) * head * 0.55,
-        tip[1] - Math.sin(angle) * head * 0.55,
-        tip[0] - Math.cos(angle + wing) * head,
-        tip[1] - Math.sin(angle + wing) * head,
-      ];
-      g.poly(headPts).fill(color).stroke({ width: 1.4 * this.size * px, color: "#2b1d0e", alpha: 0.85, join: "round" });
+      drawArrow(g, pts, px, color, selected, alpha);
     }
   }
 
@@ -333,18 +300,58 @@ export class ArmyLayer {
       this.placeStops(this.draft, px);
       return;
     }
+    // Il percorso è la freccia (drawArrows); qui solo le tappe che restano, numerate.
     this.placeStops(army?.move ? remainingVia(army, now) : [], px);
-    if (!army?.move) return;
-    // Dalla posizione attuale ai punti non ancora raggiunti.
-    const { points: route, times } = army.move;
-    const points = [project(armyPosition(army, now))];
-    for (let i = 0; i < route.length; i++) if (times[i]! > now) points.push(project(route[i]!));
-    g.moveTo(points[0]![0], points[0]![1]);
-    for (const [x, y] of points.slice(1)) g.lineTo(x, y);
-    g.stroke({ width: 3 * px, color: SELECT_COLOR, alpha: 0.9, join: "round", cap: "round" });
-    const [ex, ey] = points[points.length - 1]!;
-    g.circle(ex, ey, 6 * px).fill({ color: SELECT_COLOR, alpha: 0.35 }).stroke({ width: 2 * px, color: SELECT_COLOR });
   }
+}
+
+/**
+ * Freccia lungo una linea spezzata (coordinate del mondo, `px` = un pixel dello schermo), con la punta sull'ultimo punto:
+ * bordo scuro sottile, corpo colorato; selezionata più spessa con il centro chiaro.
+ */
+function drawArrow(g: Graphics, pts: [number, number][], px: number, color: string, selected: boolean, alpha: number): void {
+  // Via i punti doppi.
+  const line = pts.filter((p, i) => i === 0 || Math.hypot(p[0] - pts[i - 1]![0], p[1] - pts[i - 1]![1]) > 1e-9);
+  if (line.length < 2) return;
+  const tip = line[line.length - 1]!;
+  const head = (selected ? ARROW_HEAD * 1.25 : ARROW_HEAD) * px;
+  // Direzione della punta: dal punto della linea distante almeno una punta dalla meta (le curve strette non la storcono).
+  let back = line.length - 2;
+  while (back > 0 && Math.hypot(tip[0] - line[back]![0], tip[1] - line[back]![1]) < head) back--;
+  const ref = line[back]!;
+  const total = Math.hypot(tip[0] - ref[0], tip[1] - ref[1]);
+  if (total < 1e-9) return;
+  const angle = Math.atan2(tip[1] - ref[1], tip[0] - ref[0]);
+  // Il corpo si ferma alla base della punta.
+  const baseLen = Math.min(head * 0.75, total);
+  const base: [number, number] = [tip[0] - Math.cos(angle) * baseLen, tip[1] - Math.sin(angle) * baseLen];
+  const body = [...line.slice(0, back + 1), base];
+  const width = (selected ? ARROW_W * 1.5 : ARROW_W) * px;
+  const stroke = () => {
+    g.moveTo(body[0]![0], body[0]![1]);
+    for (const [x, y] of body.slice(1)) g.lineTo(x, y);
+  };
+  stroke();
+  g.stroke({ width: width + 2.4 * px, color: "#2b1d0e", alpha: 0.75 * alpha, cap: "round", join: "round" });
+  stroke();
+  g.stroke({ width, color, alpha, cap: "round", join: "round" });
+  if (selected) {
+    stroke();
+    g.stroke({ width: width * 0.4, color: ARROW_SELECTED_CORE, alpha, cap: "round", join: "round" });
+  }
+  const wing = 0.5;
+  g.poly([
+    tip[0],
+    tip[1],
+    tip[0] - Math.cos(angle - wing) * head,
+    tip[1] - Math.sin(angle - wing) * head,
+    tip[0] - Math.cos(angle) * head * 0.62,
+    tip[1] - Math.sin(angle) * head * 0.62,
+    tip[0] - Math.cos(angle + wing) * head,
+    tip[1] - Math.sin(angle + wing) * head,
+  ])
+    .fill({ color, alpha })
+    .stroke({ width: 1.3 * px, color: "#2b1d0e", alpha: 0.85 * alpha, join: "round" });
 }
 
 /** Cerchietto numerato di una tappa. */

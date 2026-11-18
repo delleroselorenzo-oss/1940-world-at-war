@@ -2229,3 +2229,107 @@ p.effect {
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+
+/* Barra degli ordini dell'armata selezionata (ui/ArmyOrderBar.tsx): sopra la barra in basso, a sinistra. */
+.order-bar-wrap {
+  position: absolute;
+  left: 16px;
+  bottom: 88px;
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.order-hint {
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: rgb(20 18 14 / 0.88);
+  color: #f4f0e6;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--shadow);
+}
+
+.order-bar {
+  display: flex;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 10px;
+  background: var(--bar);
+  box-shadow: var(--shadow);
+  pointer-events: auto;
+}
+
+.order-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 44px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 7px;
+  background: linear-gradient(#3a3832, #24221e);
+  color: #f2c14e;
+  cursor: pointer;
+}
+
+.order-button svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.order-button.move {
+  background: linear-gradient(#5fbf3f, #3b8f25);
+  color: #ffffff;
+}
+
+.order-button.attack {
+  background: linear-gradient(#e2473b, #a8241b);
+  color: #ffffff;
+}
+
+.order-button.attack svg path {
+  fill: currentColor;
+}
+
+.order-button:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.order-button.active {
+  outline: 3px solid #ffd23f;
+  outline-offset: 1px;
+}
+
+.order-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Etichetta scura sopra il pulsante, come un suggerimento (non mentre c'è l'istruzione dell'ordine scelto). */
+.order-bar-wrap:has(.order-hint) .order-button::after {
+  display: none;
+}
+
+.order-button[data-tip]:hover::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: rgb(20 18 14 / 0.92);
+  color: #f4f0e6;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
