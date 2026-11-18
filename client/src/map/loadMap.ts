@@ -14,7 +14,7 @@ export interface LoadedMap {
   data: MapData;
   /** Rete di movimento: griglia, strade, fiumi e ponti. */
   nav: NavData;
-  /** Rete fissa tra le province (proposta, per ora solo disegnata). */
+  /** Rete fissa tra le province: le armate passano da una all'altra lungo questi collegamenti (anche in `nav.links`). */
   links: ProvinceLink[];
   provinces: Map<string, Province>;
   nations: Map<string, Nation>;
@@ -36,7 +36,7 @@ export async function loadMap(): Promise<LoadedMap> {
   const shapes = geo.features.map((f) => projectShape(f.properties.id, f.geometry, project));
   return {
     data,
-    nav: decodeNav(navFile),
+    nav: { ...decodeNav(navFile), links: linkFile.links },
     links: linkFile.links,
     provinces: new Map(data.provinces.map((p) => [p.id, p])),
     nations: new Map(data.nations.map((n) => [n.id, n])),

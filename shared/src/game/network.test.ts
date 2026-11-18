@@ -1,0 +1,99 @@
+import { describe, expect, it } from "vitest";
+import type { LngLat } from "../map/types.js";
+import { flatKm } from "../nav/grid.js";
+import { snapToNetwork } from "../nav/network.js";
+import { createGame } from "./engine.js";
+import { applyOrder } from "./orders.js";
+import { planRoute } from "./routing.js";
+import type { GameState } from "./state.js";
+import { terrainSpeeds } from "./terrain.js";
+import { cell, testWorld } from "./testMaps.js";
+
+// Passo 2 della rete: tra una provincia e l'altra le armate marciano solo lungo i collegamenti tra i centri.
+
+function newGame(world = testWorld({ network: true })): GameState {
+  return { ...createGame(world.map, { playerNation: "AAA", realNowMs: 0, seed: 0 }), armies: {} };
+}
+
+const passes = (points: LngLat[], p: LngLat) => points.some((q) => flatKm(q, p) < 0.5);
+const A1 = cell(2, 2);
+const A2 = cell(7, 2);
+const A3 = cell(12, 2);
+
+describe("rete fissa tra le province", () => {
+  it("la rete collega le province confinanti, con il ponte sul fiume", () => {
+    const { nav } = testWorld({ network: true });
+    expect(nav.links!.map((l) => `${l.a}-${l.b}`)).toEqual(["A1-A2", "A2-A3", "A3-B1"]);
+    expect(nav.links!.find((l) => l.a === "A2")!.bridges).toEqual(["br1"]);
+    expect(nav.links!.every((l) => l.onRoad!.every(Boolean))).toBe(true);
+    expect(testWorld({ network: true, railway: true }).nav.links!.every((l) => l.rail)).toBe(true);
+  });
+
+  it("per andare in un'altra provincia si passa dai centri, anche se la meta è fuori strada", () => {
+    const world = testWorld({ network: true });
+    const target = cell(12, 4); // in A3, due celle sotto la strada
+    const route = planRoute(newGame(world), world.nav, "AAA", cell(2, 0), target)!;
+    expect(route).not.toBeNull();
+    expect(passes(route.points, A1)).toBe(true);
+    expect(passes(route.points, A2)).toBe(true);
+    expect(passes(route.points, A3)).toBe(true);
+    expect(flatKm(route.points.at(-1)!, target)).toBeLessThan(0.01);
+    // Senza la rete si taglia per i campi e non serve passare dal centro di A1.
+    const free = testWorld();
+    expect(passes(planRoute(newGame(free), free.nav, "AAA", cell(2, 0), target)!.points, A1)).toBe(false);
+  });
+
+  it("dentro la stessa provincia ci si muove liberamente", () => {
+    const world = testWorld({ network: true });
+    const route = planRoute(newGame(world), world.nav, "AAA", cell(1, 0), cell(3, 4))!;
+    expect(route.points.length).toBeGreaterThanOrEqual(2);
+    expect(route.km).toBeLessThan(60);
+  });
+
+  it("chi è fermo a metà di un collegamento riparte lungo la strada", () => {
+    const world = testWorld({ network: true });
+    const mid = cell(5, 2);
+    const route = planRoute(newGame(world), world.nav, "AAA", mid, cell(2, 0))!;
+    expect(passes(route.points, A1)).toBe(true);
+    expect(route.onRoad[0]).toBe(true);
+  });
+
+  it("un ponte distrutto interrompe il collegamento; un ponte di barche vicino lo riapre", () => {
+    const world = testWorld({ network: true });
+    const game = newGame(world);
+    const broken = { ...game, destroyedBridges: ["br1"] };
+    expect(planRoute(broken, world.nav, "AAA", A1, A3)).toBeNull();
+    const pontoon = { id: "p1", owner: "AAA", cells: [2 * 23 + 9, 2 * 23 + 10] as [number, number], at: cell(9, 3), river: "Fiume" };
+    const fixed = { ...broken, pontoons: { p1: pontoon } };
+    expect(planRoute(fixed, world.nav, "AAA", A1, A3)).not.toBeNull();
+  });
+
+  it("il treno corre sui collegamenti con la ferrovia", () => {
+    const world = testWorld({ network: true, railway: true });
+    const mover = { speedKmh: 60, boardMinutes: 5, useRail: true, terrain: terrainSpeeds(["infantry"]) };
+    const route = planRoute(newGame(world), world.nav, "AAA", A1, cell(17, 2), mover)!;
+    expect(route.rail.some((k) => k > 0)).toBe(true);
+  });
+
+  it("non si attraversa un paese terzo nemmeno sulla rete", () => {
+    const world = testWorld({ network: true, neutralBetween: true });
+    expect(planRoute(newGame(world), world.nav, "AAA", A1, cell(17, 2))).toBeNull();
+  });
+
+  it("l'ordine di marcia segue la rete", () => {
+    const world = testWorld({ network: true });
+    const game = newGame(world);
+    const army = { id: "a", owner: "AAA", position: cell(2, 0), move: null, attacking: false, halted: null, assault: false, useRail: false, departure: null, task: null, units: [{ id: "u", type: "infantry" as const, hp: 100 }] };
+    const r = applyOrder({ ...game, armies: { a: army } }, world, "AAA", { type: "move", army: "a", target: cell(12, 4) });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(passes(r.state.armies.a!.move!.points, A2)).toBe(true);
+  });
+
+  it("il tocco sulla mappa va al centro della provincia, o resta dov'è nella provincia dell'armata", () => {
+    const { nav } = testWorld({ network: true });
+    expect(snapToNetwork(nav, A1, cell(13, 4))).toEqual(nav.links![1]!.points.at(-1));
+    expect(snapToNetwork(nav, A1, cell(1, 4))).toEqual(cell(1, 4));
+    expect(snapToNetwork(nav, A1, cell(5, 2))).toEqual(snapToNetwork(nav, A1, cell(5, 2)));
+    expect(flatKm(snapToNetwork(nav, cell(1, 4), cell(5, 2)), cell(5, 2))).toBeLessThan(1);
+  });
+});

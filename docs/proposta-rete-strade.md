@@ -1,6 +1,6 @@
 # Proposta: rete di strade fisse e tempi di marcia
 
-*17/11/2026 — da decidere. Fatti: il fattore di velocità ×3 (B), "Aggiungi tappa" e il passo 1 della rete (solo disegno, pulsante "Rete" in alto sulla mappa).*
+*17/11/2026. Fatti: il fattore di velocità ×3 (B), "Aggiungi tappa", il passo 1 della rete (disegno, pulsante "Rete") e il passo 2 (le armate marciano sulla rete, 18/11/2026).*
 
 ## Il problema
 
@@ -101,6 +101,18 @@ Numeri della prima bozza:
 - **36** per passare escono dalle due province (un fiume senza ponte, una costa frastagliata): in arancione.
 - **14 province** non hanno collegamenti perché ci si arriva solo per mare: Copenaghen (Selandia), Baleari, Hiiumaa e Saaremaa, Corsica, Ebridi, Orcadi, Shetland, Creta, Egeo settentrionale e meridionale, Isole Ionie, Sardegna, Gotland. La Sicilia ha il suo collegamento interno (Palermo–Catania) ma non è unita al continente: lo stretto di Messina andrà aggiunto a mano, come gli altri stretti.
 - Confini più corti di due celle (~20 km) non danno un collegamento: due province che si toccano solo in un angolo.
+
+### Passo 2 fatto: le armate marciano sulla rete
+
+- Tra una provincia e l'altra si passa **solo lungo i collegamenti** (`shared/src/nav/network.ts`). Toccando una provincia si va al suo centro; toccando una strada della rete ci si ferma su quel punto.
+- **Fuori rete** ci si muove solo dentro la provincia dove si è e in quella d'arrivo: per raggiungere un ponte, un punto di sbarco, un'armata nemica fuori strada.
+- Chi si ferma a metà collegamento (per "Fermati qui" o per una battaglia) riparte lungo la stessa strada.
+- **Ponti:** 319 collegamenti attraversano un ponte. Se è distrutto il collegamento è interrotto, finché non c'è un ponte di barche entro 15 km.
+- **Treno:** 293 collegamenti hanno la ferrovia. Si sale e si scende nei centri delle province.
+- Le tappe funzionano come prima, ma ogni tappa diventa un centro o un punto della rete.
+- Calcolo veloce: meno di un millisecondo per un percorso (la griglia ne chiede alcuni).
+- Le distanze crescono un po', perché si passa dai centri: Parigi–Lione 583 km invece di 437.
+- Restano per il passo 3: lavori del genio legati ai collegamenti (oggi il ponte di barche va costruito vicino al ponte distrutto), gli stretti e le isole.
 
 ### Una via di mezzo, se la rete sembra troppo
 

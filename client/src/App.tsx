@@ -25,6 +25,7 @@ import {
   type WorkType,
   type GameState,
   type Vision,
+  snapToNetwork,
 } from "@waw/shared";
 import { ArmyPanel, type ArmyMode } from "./ArmyPanel.js";
 import { BuildingsPanel } from "./BuildingsPanel.js";
@@ -310,7 +311,12 @@ function Game({ map }: { map: LoadedMap }) {
   // Tocco sulla mappa: con un'azione scelta (Muovi, Attacca) è l'ordine; altrimenti si seleziona la provincia.
   const onMapProvince = useCallback(
     (id: string | null, at: LngLat) => {
-      if (targeting) return marchTo(at, armyMode === "attack");
+      // Con la rete il tocco va al centro della provincia (o sul punto della strada toccata); dentro la provincia
+      // dove l'armata si trova (o dell'ultima tappa) resta il punto toccato.
+      if (targeting && selectedArmy) {
+        const from = stops.at(-1) ?? armyPosition(selectedArmy, game.nowExact());
+        return marchTo(snapToNetwork(map.nav, from, at), armyMode === "attack");
+      }
       if (choosingBase) {
         if (id && reachableBases.has(id)) flyTo(id);
         else setOrderError("Tocca una delle basi evidenziate.");
@@ -321,7 +327,7 @@ function Game({ map }: { map: LoadedMap }) {
       if (choosingSea) return sailTo((id ? harborOf(map.nav, id) : null) ?? at);
       select(id ? { kind: "province", id } : null);
     },
-    [targeting, armyMode, marchTo, choosingBase, choosingTarget, reachableBases, flyTo, choosingSea, sailTo, map, select],
+    [targeting, selectedArmy, stops, game, armyMode, marchTo, choosingBase, choosingTarget, reachableBases, flyTo, choosingSea, sailTo, map, select],
   );
 
   // Tocco su un'armata: con un'azione scelta diventa il bersaglio (o la meta, se è tua: le armate si uniscono).

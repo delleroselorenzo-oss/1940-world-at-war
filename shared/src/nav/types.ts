@@ -1,4 +1,4 @@
-import type { LngLat, ProvinceId } from "../map/types.js";
+import type { LngLat, ProvinceId, ProvinceLink } from "../map/types.js";
 
 // Rete di movimento: dove si può andare e quanto velocemente.
 //
@@ -102,6 +102,11 @@ export interface NavData {
   /** Solo per il disegno: i grandi fiumi che fanno da ostacolo. */
   rivers: River[];
   sea?: SeaData;
+  /**
+   * Rete fissa tra le province (`links.json`): se c'è, le armate passano da una provincia all'altra solo lungo i suoi
+   * collegamenti (vedi `network.ts`). Assente nelle mappe di prova senza rete: si marcia sulla griglia.
+   */
+  links?: ProvinceLink[];
 }
 
 /** Bit di `blocked`: passaggio dalla cella (c, r) verso… */

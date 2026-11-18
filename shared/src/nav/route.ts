@@ -29,6 +29,8 @@ export interface Route {
   terrain: number[];
   /** Lunghezza totale in km. */
   km: number;
+  /** Ponti attraversati (indici in `nav.bridges`), solo se il percorso li conosce (`findRoute` sì). */
+  bridges?: number[];
 }
 
 export interface RouteOptions {
@@ -145,11 +147,12 @@ export function findRoute(nav: NavData, from: LngLat, to: LngLat, options: Route
   const cameFrom = new Map<number, number>();
   const viaRoad = new Set<number>(); // nodi raggiunti percorrendo un tratto di strada (o con una sosta in stazione)
   const viaRail = new Map<number, number>(); // nodi raggiunti in treno, con la velocità del tratto
+  const viaEdge = new Map<number, number>(); // nodi raggiunti lungo un tratto di strada o ferrovia, con il tratto
   const closed = new Set<number>();
   const heap = new MinHeap();
   heap.push(startCell, heuristic(startCell));
 
-  const relax = (from: number, to: number, step: number, road: boolean, train = 0) => {
+  const relax = (from: number, to: number, step: number, road: boolean, train = 0, edge = -1) => {
     const c = cost.get(from)! + step;
     if (c >= (cost.get(to) ?? Infinity)) return;
     cost.set(to, c);
@@ -158,6 +161,8 @@ export function findRoute(nav: NavData, from: LngLat, to: LngLat, options: Route
     else viaRoad.delete(to);
     if (train) viaRail.set(to, train);
     else viaRail.delete(to);
+    if (edge >= 0) viaEdge.set(to, edge);
+    else viaEdge.delete(to);
     heap.push(to, c + heuristic(to));
   };
 
@@ -211,7 +216,7 @@ export function findRoute(nav: NavData, from: LngLat, to: LngLat, options: Route
         // In treno il tratto va alla velocità più bassa tra i suoi due estremi.
         const train = onTrain ? Math.min(rail!.speedAt(hereCell), rail!.speedAt(cell)) : 0;
         if (onTrain && train <= 0) continue;
-        relax(current, node, minutes(flatKm(here, pos), train || roadKmh(cell)), true, train);
+        relax(current, node, minutes(flatKm(here, pos), train || roadKmh(cell)), true, train, edge);
       }
       // Salita sul treno o discesa, restando nello stesso punto.
       if (rail && rail.speedAt(hereCell) > 0) {
@@ -236,7 +241,38 @@ export function findRoute(nav: NavData, from: LngLat, to: LngLat, options: Route
   points[points.length - 1] = to;
   const route = smooth(nav, { points, onRoad, rail: train, terrain: [], km: 0 }, land, options.openPassages);
   route.terrain = route.onRoad.map((road, i) => (route.rail[i] ? 1 : legTerrain(nav, route.points[i]!, route.points[i + 1]!, road, terrain)));
+  const bridges = new Set<number>();
+  for (const id of ids) {
+    const edge = viaEdge.get(id);
+    const bridge = edge === undefined ? -1 : nav.roads.edgeBridge[edge]!;
+    if (bridge >= 0) bridges.add(bridge);
+  }
+  route.bridges = [...bridges];
   return route;
+}
+
+/** Unisce i tratti di un percorso in uno solo. */
+export function joinRoutes(legs: Route[]): Route {
+  const first = legs[0]!;
+  const out: Route = { points: [...first.points], onRoad: [...first.onRoad], rail: [...first.rail], terrain: [...first.terrain], km: first.km };
+  for (const leg of legs.slice(1)) {
+    const end = out.points[out.points.length - 1]!;
+    const start = leg.points[0]!;
+    if (start[0] !== end[0] || start[1] !== end[1]) {
+      // Raccordo (di solito non serve: ogni tratto parte dal punto dove finisce il precedente).
+      out.points.push(start);
+      out.onRoad.push(false);
+      out.rail.push(0);
+      out.terrain.push(1);
+      out.km += flatKm(end, start);
+    }
+    out.points.push(...leg.points.slice(1));
+    out.onRoad.push(...leg.onRoad);
+    out.rail.push(...leg.rail);
+    out.terrain.push(...leg.terrain);
+    out.km += leg.km;
+  }
+  return out;
 }
 
 /**

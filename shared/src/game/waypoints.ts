@@ -1,6 +1,6 @@
 import type { LngLat, NationId } from "../map/types.js";
 import { flatKm } from "../nav/grid.js";
-import type { Route } from "../nav/route.js";
+import { joinRoutes, type Route } from "../nav/route.js";
 import type { NavData } from "../nav/types.js";
 import { marchPlan } from "./amphibious.js";
 import type { Mover } from "./movement.js";
@@ -17,30 +17,6 @@ import type { Army, GameState, SeaPlan } from "./state.js";
 export const MAX_WAYPOINTS = 8;
 /** Una tappa è raggiunta (o coincide con un punto del percorso) entro questa distanza. */
 const AT_KM = 0.5;
-
-/** Unisce i tratti di un percorso in uno solo. */
-export function joinRoutes(legs: Route[]): Route {
-  const first = legs[0]!;
-  const out: Route = { points: [...first.points], onRoad: [...first.onRoad], rail: [...first.rail], terrain: [...first.terrain], km: first.km };
-  for (const leg of legs.slice(1)) {
-    const end = out.points[out.points.length - 1]!;
-    const start = leg.points[0]!;
-    if (start[0] !== end[0] || start[1] !== end[1]) {
-      // Raccordo (di solito non serve: ogni tratto parte dal punto dove finisce il precedente).
-      out.points.push(start);
-      out.onRoad.push(false);
-      out.rail.push(0);
-      out.terrain.push(1);
-      out.km += flatKm(end, start);
-    }
-    out.points.push(...leg.points.slice(1));
-    out.onRoad.push(...leg.onRoad);
-    out.rail.push(...leg.rail);
-    out.terrain.push(...leg.terrain);
-    out.km += leg.km;
-  }
-  return out;
-}
 
 /** Percorso via terra che passa per le tappe in ordine, o il motivo se una non si raggiunge. */
 export function planLandVia(

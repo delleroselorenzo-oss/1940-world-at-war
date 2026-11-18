@@ -1,5 +1,6 @@
 import type { LngLat, NationId } from "../map/types.js";
 import { passageKey, provinceIdAt } from "../nav/grid.js";
+import { findNetworkRoute, hasNetwork } from "../nav/network.js";
 import { findRoute, type Route } from "../nav/route.js";
 import type { NavData } from "../nav/types.js";
 import { MOVEMENT, travelKmh } from "../data/movement.js";
@@ -37,11 +38,16 @@ export function crossings(state: GameState, nav: NavData): { closedBridges: Set<
  * Così il percorso non attraversa per sbaglio un paese terzo, cosa che farebbe scoppiare una guerra.
  */
 export function passableTerritory(state: GameState, nav: NavData, nation: NationId, alsoEnter?: NationId): (cell: number) => boolean {
-  const allowed = nav.provinceIds.map((id) => {
+  const allowed = passableProvinces(state, nav, nation, alsoEnter);
+  return (cell) => allowed[nav.grid.province[cell]! - 1] === true;
+}
+
+/** Come `passableTerritory`, per provincia (nell'ordine di `nav.provinceIds`). */
+function passableProvinces(state: GameState, nav: NavData, nation: NationId, alsoEnter?: NationId): boolean[] {
+  return nav.provinceIds.map((id) => {
     const owner = state.provinces[id]?.owner;
     return owner !== undefined && (owner === alsoEnter || mayEnter(state, nation, owner));
   });
-  return (cell) => allowed[nav.grid.province[cell]! - 1] === true;
 }
 
 /**
@@ -73,14 +79,28 @@ export function planRoute(
   const id = provinceIdAt(nav, target);
   const owner = id ? state.provinces[id]?.owner : undefined;
   if (!owner) return null;
+  const terrainFactor = (cell: number) => mover.terrain[cellTerrain(nav, cell) ?? "plains"];
+  // Senza il treno la ferrovia si percorre a piedi come una strada.
+  const rail = mover.useRail
+    ? { boardMinutes: mover.boardMinutes, speedAt: railSpeeds(state, nav, nation), maxSpeedKmh: travelKmh(MOVEMENT.railHomeSpeedKmh) }
+    : undefined;
+  // Con la rete fissa tra le province si passa da una all'altra solo lungo i collegamenti (nav/network.ts).
+  if (hasNetwork(nav)) {
+    const allowed = passableProvinces(state, nav, nation, owner);
+    return findNetworkRoute(nav, from, target, {
+      canEnterProvince: (index) => allowed[index - 1] === true,
+      ...crossings(state, nav),
+      pontoons: Object.values(state.pontoons).map((p) => p.at),
+      speedKmh: mover.speedKmh,
+      terrainFactor,
+      rail,
+    });
+  }
   return findRoute(nav, from, target, {
     canEnter: passableTerritory(state, nav, nation, owner),
     ...crossings(state, nav),
     speedKmh: mover.speedKmh,
-    terrainFactor: (cell) => mover.terrain[cellTerrain(nav, cell) ?? "plains"],
-    // Senza il treno la ferrovia si percorre a piedi come una strada.
-    rail: mover.useRail
-      ? { boardMinutes: mover.boardMinutes, speedAt: railSpeeds(state, nav, nation), maxSpeedKmh: travelKmh(MOVEMENT.railHomeSpeedKmh) }
-      : undefined,
+    terrainFactor,
+    rail,
   });
 }

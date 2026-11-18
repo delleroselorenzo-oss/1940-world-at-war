@@ -1,4 +1,5 @@
 import type { MapData, Province } from "../map/types.js";
+import { buildProvinceLinks } from "../nav/links.js";
 import { BLOCK_EAST, BLOCK_SOUTH_EAST, BLOCK_SOUTH_WEST, type NavData } from "../nav/types.js";
 import type { World } from "./orders.js";
 
@@ -15,6 +16,7 @@ import type { World } from "./orders.js";
 // Con `neutralBetween` la provincia A3 appartiene invece a una terza nazione, CCC.
 // Con `railway` la strada è invece una ferrovia.
 // Con `gates` c'è una porta dei convogli in fondo al mare (colonna 20, riga 4).
+// Con `network` c'è la rete fissa tra le province (A1–A2–A3–B1 lungo la strada, i centri sulla riga 2).
 
 export const STEP = 0.1;
 const WIDTH = 23;
@@ -29,7 +31,7 @@ export function cell(col: number, row: number): [number, number] {
   return [(col + 0.5) * STEP, (HEIGHT - row - 0.5) * STEP];
 }
 
-export function testWorld(options: { withBridge?: boolean; neutralBetween?: boolean; railway?: boolean; gates?: boolean } = {}): World {
+export function testWorld(options: { withBridge?: boolean; neutralBetween?: boolean; railway?: boolean; gates?: boolean; network?: boolean } = {}): World {
   const ids = Object.keys(columns);
   const provinces: Province[] = ids.map((id) => {
     const [c0, c1] = columns[id]!;
@@ -118,5 +120,6 @@ export function testWorld(options: { withBridge?: boolean; neutralBetween?: bool
       ...(options.gates ? { gates: [{ id: "ocean", name: "Oceano", at: cell(20, 4) }] } : {}),
     },
   };
+  if (options.network) nav.links = buildProvinceLinks(nav, new Map(provinces.map((p) => [p.id, p.center]))).links;
   return { map, nav };
 }

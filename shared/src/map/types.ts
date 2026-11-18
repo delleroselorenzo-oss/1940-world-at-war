@@ -73,8 +73,14 @@ export interface ProvinceLink {
   road: number;
   /** Il percorso esce dalle due province: tra loro non c'è un passaggio diretto. */
   detour: boolean;
-  /** Punti della linea [lng, lat]. */
+  /** Punti della linea [lng, lat], dal centro di `a` a quello di `b`. */
   points: LngLat[];
+  /** Per ogni tratto (points[i] → points[i+1]): true se è su strada o ferrovia, false se è sterrato. */
+  onRoad?: boolean[];
+  /** Ponti attraversati (id di `nav.bridges`): se uno è distrutto il collegamento è interrotto. */
+  bridges?: string[];
+  /** C'è una ferrovia tra le due province: si può prendere il treno. */
+  rail?: boolean;
 }
 
 export interface MapData {
