@@ -157,7 +157,7 @@ export class MapRenderer {
     this.world.addChild(this.relief, this.sea.container);
     void this.loadRelief();
     this.drawProvinces();
-    this.world.addChild(this.cities.blocks, this.terrain.container, this.fog, this.nationBorders, this.links.container, this.overlay, this.cities.emblems, this.markers, this.fleetLayer.path, this.squadronLayer.path, this.armyLayer.path, this.armyLayer.stops, this.fleetLayer.container, this.armyLayer.container, this.squadronLayer.container);
+    this.world.addChild(this.cities.blocks, this.terrain.container, this.fog, this.nationBorders, this.links.container, this.overlay, this.cities.emblems, this.markers, this.fleetLayer.path, this.squadronLayer.path, this.armyLayer.arrows, this.armyLayer.path, this.armyLayer.stops, this.fleetLayer.container, this.armyLayer.container, this.squadronLayer.container);
     this.drawMarkersAndLabels();
     this.app.stage.addChild(this.world);
 
@@ -216,7 +216,9 @@ export class MapRenderer {
 
   /** Mostra la rete fissa tra le province (proposta). */
   setShowLinks(show: boolean): void {
-    this.links.setVisible(show, this.cam);
+    this.terrain.networkShown = show;
+    this.terrain.update(this.cam);
+    this.links.setVisible(show, this.cam, this.view, this.cam.scale / this.fitScale);
   }
 
   /** Tappe scelte per il prossimo ordine dell'armata selezionata. */
@@ -408,7 +410,7 @@ export class MapRenderer {
   private updateScaleDependent(): void {
     const scale = this.cam.scale;
     this.terrain.update(this.cam);
-    this.links.update(this.cam);
+    this.links.update(this.cam, this.view, this.cam.scale / this.fitScale);
     this.sea.update(this.cam);
     if (Math.abs(scale - this.nationBorderScale) / scale > 0.05) this.drawNationBorders();
     for (const m of this.markers.children) m.scale.set(1 / scale);

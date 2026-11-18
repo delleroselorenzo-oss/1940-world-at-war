@@ -4,7 +4,7 @@ import type { Camera } from "./camera.js";
 import type { LoadedMap } from "./loadMap.js";
 import { project } from "./projection.js";
 import { cityClearance } from "./CityLayer.js";
-import { armyTagRows, COMPACT_ZOOM, CompactMarker, Figure, leadUnit, placeTag, tagBorder, tagIconsReady, tokenScale, tokenTexture, tokenUrl, UnitTag, unitTagIcon } from "./tokens.js";
+import { armyTagRows, COMPACT_ZOOM, CompactMarker, Figure, hitsToken, leadUnit, placeTag, tagBorder, tagIconsReady, tokenScale, tokenTexture, tokenUrl, UnitTag, unitTagIcon } from "./tokens.js";
 
 // Armate sulla mappa: una pedina dipinta (la figura dell'unità principale, con la sua stazza, voltata nel senso di marcia)
 // con l'ombra morbida e, accanto, il cartellino (truppe per tipo, salute, colore della nazione), che scorre lungo il percorso
@@ -19,7 +19,7 @@ const BADGE_H = 18;
 /** Segnalino della vista da lontano: spostamento verso l'alto, per non coprire la città. */
 const BADGE_OFFSET_Y = -16;
 /** Distanza orizzontale tra più armate ferme nello stesso punto (figura e cartellino). */
-const STACK_GAP = 84;
+const STACK_GAP = 80;
 /** Distanza tra i segnalini piccoli impilati (vista da lontano). */
 const COMPACT_GAP = 22;
 const SELECT_COLOR = "#ffd23f";
@@ -28,6 +28,12 @@ const HEALTH_H = 3;
 const HIT_RADIUS = 16;
 /** Raggio del cerchietto numerato di una tappa, in pixel. */
 const STOP_R = 8;
+/** Freccia di marcia: lunghezza in pixel lungo il percorso (da vicino; da lontano un po' meno). */
+const ARROW_PX = 72;
+const ARROW_MINE = "#f6c445";
+const ARROW_OTHER = "#e2574c";
+/** Pallino col colore della nazione ai piedi della figura. */
+const NATION_DOT_R = 4.2;
 
 interface StopMarker {
   container: Container;
@@ -61,6 +67,8 @@ interface Badge {
 export class ArmyLayer {
   readonly container = new Container();
   readonly path = new Graphics();
+  /** Frecce di marcia di tutte le armate in movimento (sotto le pedine). */
+  readonly arrows = new Graphics();
   /** Tappe dell'armata selezionata: cerchietti numerati sul percorso (anche quelle che si stanno scegliendo). */
   readonly stops = new Container();
   private readonly stopMarkers: StopMarker[] = [];
@@ -141,6 +149,66 @@ export class ArmyLayer {
       badge.fig.setFlip(headingWest(army, x, now));
     }
     this.drawPath(cam, now);
+    this.drawArrows(cam, now, compact);
+  }
+
+  /**
+   * Una freccia per ogni armata in marcia, anche non selezionata: dalla sua posizione per un tratto del percorso, così si
+   * vede sempre dove sta andando. Gialla per le tue, rossa per le altre.
+   */
+  private drawArrows(cam: Camera, now: number, compact: boolean): void {
+    const g = this.arrows.clear();
+    const px = 1 / cam.scale;
+    const length = (compact ? ARROW_PX * 0.6 : ARROW_PX) * this.size * px;
+    for (const army of this.armies) {
+      const move = army.move;
+      if (!move) continue;
+      const pts: [number, number][] = [project(armyPosition(army, now))];
+      let left = length;
+      for (let i = 0; i < move.points.length && left > 0; i++) {
+        if (move.times[i]! <= now) continue;
+        const p = project(move.points[i]!);
+        const last = pts[pts.length - 1]!;
+        const d = Math.hypot(p[0] - last[0], p[1] - last[1]);
+        if (d < 1e-9) continue;
+        if (d >= left) {
+          pts.push([last[0] + ((p[0] - last[0]) * left) / d, last[1] + ((p[1] - last[1]) * left) / d]);
+          left = 0;
+        } else {
+          pts.push(p);
+          left -= d;
+        }
+      }
+      if (pts.length < 2) continue;
+      const tip = pts[pts.length - 1]!;
+      const prev = pts[pts.length - 2]!;
+      const angle = Math.atan2(tip[1] - prev[1], tip[0] - prev[0]);
+      const head = 15 * this.size * px;
+      const wing = 0.55;
+      // Il corpo finisce alla base della punta.
+      const base: [number, number] = [tip[0] - Math.cos(angle) * head * 0.7, tip[1] - Math.sin(angle) * head * 0.7];
+      const body = [...pts.slice(0, -1), base];
+      const color = army.owner === this.playerNation ? ARROW_MINE : ARROW_OTHER;
+      const line = () => {
+        g.moveTo(body[0]![0], body[0]![1]);
+        for (const [x, y] of body.slice(1)) g.lineTo(x, y);
+      };
+      line();
+      g.stroke({ width: 7 * this.size * px, color: "#2b1d0e", alpha: 0.85, cap: "round", join: "round" });
+      line();
+      g.stroke({ width: 4.2 * this.size * px, color, cap: "round", join: "round" });
+      const headPts = [
+        tip[0],
+        tip[1],
+        tip[0] - Math.cos(angle - wing) * head,
+        tip[1] - Math.sin(angle - wing) * head,
+        tip[0] - Math.cos(angle) * head * 0.55,
+        tip[1] - Math.sin(angle) * head * 0.55,
+        tip[0] - Math.cos(angle + wing) * head,
+        tip[1] - Math.sin(angle + wing) * head,
+      ];
+      g.poly(headPts).fill(color).stroke({ width: 1.4 * this.size * px, color: "#2b1d0e", alpha: 0.85, join: "round" });
+    }
   }
 
   /** Mette i cerchietti numerati sulle tappe (in pixel dello schermo). */
@@ -160,12 +228,21 @@ export class ArmyLayer {
     });
   }
 
-  /** Armata sotto il punto dello schermo (sx, sy), la più vicina. */
+  /** Armata sotto il punto dello schermo (sx, sy): quella di cui si tocca la figura o il cartellino, o la più vicina. */
   armyAt(cam: Camera, sx: number, sy: number): string | null {
     let best: string | null = null;
     let bestDist = HIT_RADIUS * this.size;
+    let bestZ = -1;
     for (const [id, b] of this.badges) {
-      const d = Math.hypot(b.x * cam.scale + cam.x - sx, b.y * cam.scale + cam.y + (b.small ? 0 : b.hitDy) * this.size - sy);
+      const bx = b.x * cam.scale + cam.x;
+      const by = b.y * cam.scale + cam.y;
+      // Figura e cartellino: si tocca direttamente (in cima quella disegnata sopra le altre).
+      if (!b.small && b.hasFigure && hitsToken(b.tag, b.fig, (sx - bx) / this.size, (sy - by) / this.size)) {
+        if (b.container.zIndex > bestZ || best === null || bestDist > 0) [best, bestDist, bestZ] = [id, 0, b.container.zIndex];
+        continue;
+      }
+      if (bestDist === 0) continue;
+      const d = Math.hypot(bx - sx, by + (b.small ? 0 : b.hitDy) * this.size - sy);
       if (d < bestDist) [best, bestDist] = [id, d];
     }
     return best;
@@ -213,6 +290,10 @@ export class ArmyLayer {
         badge.tag.container.visible = true;
         badge.label.visible = false;
         badge.hitDy = -badge.fig.height / 2;
+        // Colore della nazione: un pallino ai piedi, a sinistra della figura (bordo bianco se è tua).
+        g.circle(-badge.fig.width / 2 - 1, -3, NATION_DOT_R)
+          .fill(color)
+          .stroke({ width: 1.5, color: mine ? "#ffffff" : "#1b1b1b" });
       } else {
         const border = selected ? SELECT_COLOR : fighting ? COMBAT_COLOR : mine ? "#ffffff" : "#1b1b1b";
         g.roundRect(-BADGE_W / 2, -BADGE_H / 2, BADGE_W, BADGE_H, 5)

@@ -6,7 +6,7 @@
     {
       "id": "GBR",
       "name": "Regno Unito",
-      "color": "#c97b6b",
+      "color": "#c0504a",
       "oilReserve": 40000,
       "oilConcessionPerDay": 8000,
       "capitalProvince": "GBR_londra"
@@ -14,14 +14,14 @@
     {
       "id": "IRL",
       "name": "Irlanda",
-      "color": "#7fb27a",
+      "color": "#4f9b52",
       "oilReserve": 3000,
       "capitalProvince": "IRL_dublino"
     },
     {
       "id": "NLD",
       "name": "Paesi Bassi",
-      "color": "#e0a458",
+      "color": "#e2862e",
       "oilReserve": 10000,
       "oilConcessionPerDay": 3000,
       "capitalProvince": "NLD_amsterdam"
@@ -29,21 +29,21 @@
     {
       "id": "BEL",
       "name": "Belgio",
-      "color": "#d8c46a",
+      "color": "#d6b23a",
       "oilReserve": 6000,
       "capitalProvince": "BEL_bruxelles"
     },
     {
       "id": "LUX",
       "name": "Lussemburgo",
-      "color": "#9fb6c9",
+      "color": "#5f8fb8",
       "oilReserve": 1000,
       "capitalProvince": "LUX_lussemburgo"
     },
     {
       "id": "FRA",
       "name": "Francia",
-      "color": "#6f8fc9",
+      "color": "#4a6fc0",
       "oilReserve": 30000,
       "oilConcessionPerDay": 2500,
       "capitalProvince": "FRA_parigi"
@@ -51,165 +51,165 @@
     {
       "id": "CHE",
       "name": "Svizzera",
-      "color": "#d98f8f",
+      "color": "#c95a6c",
       "oilReserve": 5000,
       "capitalProvince": "CHE_berna"
     },
     {
       "id": "ESP",
       "name": "Spagna",
-      "color": "#e3c27d",
+      "color": "#d8a23c",
       "oilReserve": 8000,
       "capitalProvince": "ESP_madrid"
     },
     {
       "id": "PRT",
       "name": "Portogallo",
-      "color": "#8fbf8a",
+      "color": "#3f9563",
       "oilReserve": 4000,
       "capitalProvince": "PRT_lisbona"
     },
     {
       "id": "GER",
       "name": "Germania",
-      "color": "#8a8a8a",
+      "color": "#5f6770",
       "oilReserve": 30000,
       "capitalProvince": "GER_berlino"
     },
     {
       "id": "POL",
       "name": "Polonia",
-      "color": "#d47f9b",
+      "color": "#c8507a",
       "oilReserve": 8000,
       "capitalProvince": "POL_varsavia"
     },
     {
       "id": "DAN",
       "name": "Città Libera di Danzica",
-      "color": "#c9b38f",
+      "color": "#b88a50",
       "oilReserve": 1000,
       "capitalProvince": "DAN_danzica"
     },
     {
       "id": "AUT",
       "name": "Austria",
-      "color": "#e6e1d3",
+      "color": "#cdb06a",
       "oilReserve": 4000,
       "capitalProvince": "AUT_vienna"
     },
     {
       "id": "HUN",
       "name": "Ungheria",
-      "color": "#a7c48a",
+      "color": "#86a84c",
       "oilReserve": 4000,
       "capitalProvince": "HUN_budapest"
     },
     {
       "id": "CZE",
       "name": "Cecoslovacchia",
-      "color": "#8fb0b8",
+      "color": "#4b98a8",
       "oilReserve": 6000,
       "capitalProvince": "CZE_praga"
     },
     {
       "id": "ITA",
       "name": "Italia",
-      "color": "#6fae6b",
+      "color": "#4b9a44",
       "oilReserve": 20000,
       "capitalProvince": "ITA_roma"
     },
     {
       "id": "ALB",
       "name": "Albania",
-      "color": "#b9876f",
+      "color": "#a4583a",
       "capitalProvince": "ALB_tirana"
     },
     {
       "id": "YUG",
       "name": "Jugoslavia",
-      "color": "#a58fc4",
+      "color": "#8667bd",
       "oilReserve": 4000,
       "capitalProvince": "YUG_belgrado"
     },
     {
       "id": "GRC",
       "name": "Grecia",
-      "color": "#7fb6d9",
+      "color": "#45a0d0",
       "oilReserve": 4000,
       "capitalProvince": "GRC_atene"
     },
     {
       "id": "BGR",
       "name": "Bulgaria",
-      "color": "#9fc29f",
+      "color": "#63a865",
       "oilReserve": 3000,
       "capitalProvince": "BGR_sofia"
     },
     {
       "id": "ROU",
       "name": "Romania",
-      "color": "#d9c27f",
+      "color": "#dcbc34",
       "capitalProvince": "ROU_bucarest"
     },
     {
       "id": "SOV",
       "name": "Unione Sovietica",
-      "color": "#b85c5c",
+      "color": "#a83a3a",
       "capitalProvince": "SOV_mosca"
     },
     {
       "id": "EST",
       "name": "Estonia",
-      "color": "#7f9fc9",
+      "color": "#4a78bc",
       "oilReserve": 2000,
       "capitalProvince": "EST_tallinn"
     },
     {
       "id": "LVA",
       "name": "Lettonia",
-      "color": "#b07f7f",
+      "color": "#9a4652",
       "oilReserve": 2000,
       "capitalProvince": "LVA_riga"
     },
     {
       "id": "LTU",
       "name": "Lituania",
-      "color": "#c9c27f",
+      "color": "#c0ad36",
       "oilReserve": 2000,
       "capitalProvince": "LTU_kaunas"
     },
     {
       "id": "FIN",
       "name": "Finlandia",
-      "color": "#e8e8f0",
+      "color": "#dfe4ec",
       "oilReserve": 4000,
       "capitalProvince": "FIN_helsinki"
     },
     {
       "id": "SWE",
       "name": "Svezia",
-      "color": "#6f9fd0",
+      "color": "#3a80c4",
       "oilReserve": 8000,
       "capitalProvince": "SWE_stoccolma"
     },
     {
       "id": "NOR",
       "name": "Norvegia",
-      "color": "#c98f6b",
+      "color": "#c2643a",
       "oilReserve": 4000,
       "capitalProvince": "NOR_oslo"
     },
     {
       "id": "DNK",
       "name": "Danimarca",
-      "color": "#d97f7f",
+      "color": "#d2554f",
       "oilReserve": 4000,
       "capitalProvince": "DNK_copenaghen"
     },
     {
       "id": "TUR",
       "name": "Turchia",
-      "color": "#c9a46f",
+      "color": "#c4934a",
       "oilReserve": 5000,
       "capitalProvince": "TUR_ankara"
     }

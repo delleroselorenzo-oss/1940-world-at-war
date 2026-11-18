@@ -1,73 +1,125 @@
 import { Graphics } from "pixi.js";
 import type { ProvinceLink } from "@waw/shared";
-import type { Camera } from "./camera.js";
+import type { Camera, Viewport } from "./camera.js";
 import { project } from "./projection.js";
 
-// Rete fissa tra le province (proposta, passo 1: si guarda e basta, il movimento non la usa ancora; vedi
-// docs/proposta-rete-strade.md). Un collegamento per ogni coppia di province confinanti, lungo la strada vera tra i centri:
-// scuro se è per lo più su strada, chiaro e più sottile se è per lo più fuori strada (sterrato), arancione se per passare
-// esce dalle due province (deviazione). Un pallino su ogni centro. Spessori in pixel: si ridisegna cambiando zoom.
+// Strade della rete fissa tra le province (docs/proposta-rete-strade.md): le armate passano da una provincia all'altra
+// solo lungo questi collegamenti, quindi si vedono sempre, tratteggiate e in contrasto con ogni colore di nazione.
+// Strada vera: trattini lunghi; sterrato: trattini più corti e sottili; traghetto: trattini blu sul mare.
+// Trattini e spessori sono in pixel dello schermo: si ridisegna cambiando zoom, e solo la parte inquadrata (con un margine)
+// perché da vicino i trattini sono tantissimi.
 
-const ROAD_COLOR = "#5a3a1a";
-const DIRT_COLOR = "#a8875c";
-const DETOUR_COLOR = "#e07b1a";
-const NODE_COLOR = "#2b1d0e";
-const FERRY_COLOR = "#1f5f8b";
+const ROAD_COLOR = "#dcaa36";
+const HALO_COLOR = "#2b1d0e";
+const FERRY_COLOR = "#2f78b0";
+/** Trattino e spazio in pixel. */
+const ROAD_DASH = [12, 7] as const;
+const DIRT_DASH = [7, 6] as const;
+const FERRY_DASH = [6, 6] as const;
+/** Zoom (1 = Europa intera) da cui le strade cominciano a comparire, e da cui si vedono del tutto. */
+const FADE_FROM = 1.7;
+const FADE_TO = 2.6;
+/** Margine intorno alla vista disegnata, in frazioni della vista: spostandosi un po' non serve ridisegnare. */
+const MARGIN = 0.6;
+
+interface Projected {
+  link: ProvinceLink;
+  pts: [number, number][];
+  box: [number, number, number, number];
+}
 
 export class LinkLayer {
   readonly container = new Graphics();
+  private readonly projected: Projected[];
   private drawnScale = 0;
+  /** Parte del mondo disegnata (km). */
+  private drawn: [number, number, number, number] = [0, 0, 0, 0];
 
-  constructor(private readonly links: ProvinceLink[]) {
-    this.container.visible = false;
+  constructor(links: ProvinceLink[]) {
+    this.projected = links.map((link) => {
+      const pts = link.points.map(project);
+      const xs = pts.map((p) => p[0]);
+      const ys = pts.map((p) => p[1]);
+      return { link, pts, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
+    });
   }
 
-  setVisible(visible: boolean, cam: Camera): void {
+  setVisible(visible: boolean, cam: Camera, view: Viewport, zoom: number): void {
     this.container.visible = visible;
-    if (visible) this.update(cam);
+    this.drawnScale = 0;
+    this.drawn = [0, 0, 0, 0];
+    if (visible) this.update(cam, view, zoom);
   }
 
-  update(cam: Camera): void {
+  update(cam: Camera, view: Viewport, zoom: number): void {
     if (!this.container.visible) return;
-    if (Math.abs(cam.scale - this.drawnScale) / cam.scale <= 0.1) return;
+    // Da lontano niente strade: la mappa resta leggibile (come le pedine, che diventano segnalini).
+    const alpha = Math.max(0, Math.min(1, (zoom - FADE_FROM) / (FADE_TO - FADE_FROM)));
+    this.container.alpha = alpha;
+    if (alpha === 0) {
+      if (this.drawnScale !== 0) this.container.clear();
+      this.drawnScale = 0;
+      this.drawn = [0, 0, 0, 0];
+      return;
+    }
+    const [x0, y0] = [-cam.x / cam.scale, -cam.y / cam.scale];
+    const [x1, y1] = [(view.width - cam.x) / cam.scale, (view.height - cam.y) / cam.scale];
+    const [dx0, dy0, dx1, dy1] = this.drawn;
+    const inside = x0 >= dx0 && y0 >= dy0 && x1 <= dx1 && y1 <= dy1;
+    if (inside && Math.abs(cam.scale - this.drawnScale) / cam.scale <= 0.1) return;
     this.drawnScale = cam.scale;
+    const mx = (x1 - x0) * MARGIN;
+    const my = (y1 - y0) * MARGIN;
+    this.drawn = [x0 - mx, y0 - my, x1 + mx, y1 + my];
+    const [vx0, vy0, vx1, vy1] = this.drawn;
     const px = 1 / cam.scale;
     const g = this.container.clear();
-    const nodes = new Map<string, [number, number]>();
-    for (const l of this.links) {
-      const pts = l.points.map(project);
-      nodes.set(l.a, pts[0]!);
-      nodes.set(l.b, pts[pts.length - 1]!);
-      const dirt = l.road < 0.5;
-      // Tratti di terra (in un traghetto sono due, prima e dopo il mare), poi il mare tratteggiato.
-      const runs: [number, number][][] = [];
-      pts.forEach((p, i) => {
-        const sea = i > 0 && l.sea?.[i - 1];
-        if (i === 0 || sea) runs.push([p]);
-        else runs[runs.length - 1]!.push(p);
-      });
-      for (const run of runs.filter((r) => r.length > 1)) {
-        // Bordo chiaro sotto, così la linea si legge su ogni colore di provincia.
-        g.moveTo(run[0]![0], run[0]![1]);
-        for (const [x, y] of run.slice(1)) g.lineTo(x, y);
-        g.stroke({ width: (dirt ? 3 : 4) * px, color: "#f4f0e6", alpha: 0.7, join: "round", cap: "round" });
-        g.moveTo(run[0]![0], run[0]![1]);
-        for (const [x, y] of run.slice(1)) g.lineTo(x, y);
-        g.stroke({ width: (dirt ? 1.5 : 2.2) * px, color: l.detour ? DETOUR_COLOR : dirt ? DIRT_COLOR : ROAD_COLOR, join: "round", cap: "round" });
-      }
-      l.sea?.forEach((sea, i) => {
-        if (!sea) return;
-        const [a, b] = [pts[i]!, pts[i + 1]!];
-        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        const dash = 6 * px;
-        for (let d = 0; d < len; d += dash * 2) {
-          const t0 = d / len;
-          const t1 = Math.min(1, (d + dash) / len);
-          g.moveTo(a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0).lineTo(a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1);
+    const visible = this.projected.filter(({ box }) => box[2] >= vx0 && box[0] <= vx1 && box[3] >= vy0 && box[1] <= vy1);
+
+    // Prima un alone scuro sotto i trattini, poi i trattini: si leggono sia sui colori chiari sia su quelli scuri.
+    for (const pass of ["halo", "dash"] as const) {
+      for (const { link, pts } of visible) {
+        const dirt = link.road < 0.5;
+        const [dash, gap] = dirt ? DIRT_DASH : ROAD_DASH;
+        // Il tratteggio continua da un tratto all'altro della linea (i tratti sono spesso più corti di un trattino).
+        let phase = 0;
+        for (let i = 1; i < pts.length; i++) {
+          if (link.sea?.[i - 1]) {
+            phase = 0;
+            continue;
+          }
+          phase = dashed(g, pts[i - 1]!, pts[i]!, dash * px, gap * px, phase);
         }
-        g.stroke({ width: 2.4 * px, color: FERRY_COLOR, cap: "round" });
-      });
+        const width = (dirt ? 2.2 : 2.8) * px;
+        if (pass === "halo") g.stroke({ width: width + 1.8 * px, color: HALO_COLOR, alpha: 0.6, cap: "butt" });
+        else g.stroke({ width, color: ROAD_COLOR, alpha: 0.95, cap: "butt" });
+      }
     }
-    for (const [x, y] of nodes.values()) g.circle(x, y, 3 * px).fill(NODE_COLOR).stroke({ width: 1 * px, color: "#f4f0e6" });
+    for (const { link, pts } of visible) {
+      if (!link.sea?.some(Boolean)) continue;
+      link.sea.forEach((sea, i) => {
+        if (sea) dashed(g, pts[i]!, pts[i + 1]!, FERRY_DASH[0] * px, FERRY_DASH[1] * px, 0);
+      });
+      g.stroke({ width: 2.4 * px, color: FERRY_COLOR, cap: "butt" });
+    }
   }
+}
+
+/**
+ * Linea tratteggiata da a a b. `phase` è quanto del ciclo trattino + spazio è già passato all'inizio (si continua dal tratto
+ * precedente); restituisce la fase alla fine.
+ */
+function dashed(g: Graphics, a: [number, number], b: [number, number], dash: number, gap: number, phase: number): number {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const cycle = dash + gap;
+  if (len === 0) return phase;
+  const ux = (b[0] - a[0]) / len;
+  const uy = (b[1] - a[1]) / len;
+  // d: posizione lungo il tratto dell'inizio del ciclo in corso (può essere prima di a).
+  for (let d = -phase; d < len; d += cycle) {
+    const s0 = Math.max(0, d);
+    const e = Math.min(len, d + dash);
+    if (e > s0) g.moveTo(a[0] + ux * s0, a[1] + uy * s0).lineTo(a[0] + ux * e, a[1] + uy * e);
+  }
+  return (phase + len) % cycle;
 }

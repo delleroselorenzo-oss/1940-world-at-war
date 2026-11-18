@@ -27,33 +27,13 @@ export function MapModeSwitch({ mode, onChange, showLinks, onShowLinks }: MapMod
           <button
             aria-pressed={showLinks}
             className={showLinks ? "active" : ""}
-            title="La rete fissa tra le province: le armate passano da una provincia all'altra lungo questi collegamenti"
+            title="Strade tra le province: le armate passano da una provincia all'altra solo lungo queste (trattini lunghi: strada; corti: sterrato; blu: traghetto)"
             onClick={() => onShowLinks(!showLinks)}
           >
-            Rete
+            Strade
           </button>
         </div>
       </div>
-      {showLinks && (
-        <ul className="map-legend">
-          <li>
-            <span className="link-swatch" style={{ background: "#5a3a1a" }} />
-            Strada
-          </li>
-          <li>
-            <span className="link-swatch thin" style={{ background: "#a8875c" }} />
-            Per lo più fuori strada
-          </li>
-          <li>
-            <span className="link-swatch" style={{ background: "#e07b1a" }} />
-            Passa da altre province
-          </li>
-          <li>
-            <span className="link-swatch" style={{ background: "repeating-linear-gradient(90deg, #1f5f8b 0 5px, transparent 5px 9px)" }} />
-            Traghetto
-          </li>
-        </ul>
-      )}
       {mode === "morale" && (
         <div className="map-legend">
           <span className="morale-scale" style={{ background: `linear-gradient(to right, ${moraleColor(0)}, ${moraleColor(50)}, ${moraleColor(100)})` }} />

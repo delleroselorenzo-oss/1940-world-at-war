@@ -47,8 +47,11 @@ export class TerrainLayer {
     this.drawRoads();
   }
 
+  /** Con le strade della rete accese, le strade e le ferrovie vere non si disegnano (si vedono solo quelle percorribili). */
+  networkShown = false;
+
   update(cam: Camera): void {
-    const showRoads = cam.scale >= ROADS_SCALE;
+    const showRoads = cam.scale >= ROADS_SCALE && !this.networkShown;
     this.roads.visible = showRoads;
     this.rails.visible = showRoads;
     const band = Math.round(Math.log2(cam.scale) * 2) / 2;

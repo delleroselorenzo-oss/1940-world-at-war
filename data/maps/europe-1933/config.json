@@ -21,133 +21,133 @@
       "gwcode": 200,
       "id": "GBR",
       "name": "Regno Unito",
-      "color": "#c97b6b"
+      "color": "#c0504a"
     },
     {
       "gwcode": 205,
       "id": "IRL",
       "name": "Irlanda",
-      "color": "#7fb27a"
+      "color": "#4f9b52"
     },
     {
       "gwcode": 210,
       "id": "NLD",
       "name": "Paesi Bassi",
-      "color": "#e0a458"
+      "color": "#e2862e"
     },
     {
       "gwcode": 211,
       "id": "BEL",
       "name": "Belgio",
-      "color": "#d8c46a"
+      "color": "#d6b23a"
     },
     {
       "gwcode": 212,
       "id": "LUX",
       "name": "Lussemburgo",
-      "color": "#9fb6c9"
+      "color": "#5f8fb8"
     },
     {
       "gwcode": 220,
       "id": "FRA",
       "name": "Francia",
-      "color": "#6f8fc9"
+      "color": "#4a6fc0"
     },
     {
       "gwcode": 225,
       "id": "CHE",
       "name": "Svizzera",
-      "color": "#d98f8f"
+      "color": "#c95a6c"
     },
     {
       "gwcode": 230,
       "id": "ESP",
       "name": "Spagna",
-      "color": "#e3c27d"
+      "color": "#d8a23c"
     },
     {
       "gwcode": 235,
       "id": "PRT",
       "name": "Portogallo",
-      "color": "#8fbf8a"
+      "color": "#3f9563"
     },
     {
       "gwcode": 255,
       "id": "GER",
       "name": "Germania",
-      "color": "#8a8a8a"
+      "color": "#5f6770"
     },
     {
       "gwcode": 290,
       "id": "POL",
       "name": "Polonia",
-      "color": "#d47f9b"
+      "color": "#c8507a"
     },
     {
       "gwcode": 291,
       "id": "DAN",
       "name": "Città Libera di Danzica",
-      "color": "#c9b38f"
+      "color": "#b88a50"
     },
     {
       "gwcode": 305,
       "id": "AUT",
       "name": "Austria",
-      "color": "#e6e1d3"
+      "color": "#cdb06a"
     },
     {
       "gwcode": 310,
       "id": "HUN",
       "name": "Ungheria",
-      "color": "#a7c48a"
+      "color": "#86a84c"
     },
     {
       "gwcode": 315,
       "id": "CZE",
       "name": "Cecoslovacchia",
-      "color": "#8fb0b8"
+      "color": "#4b98a8"
     },
     {
       "gwcode": 325,
       "id": "ITA",
       "name": "Italia",
-      "color": "#6fae6b"
+      "color": "#4b9a44"
     },
     {
       "gwcode": 339,
       "id": "ALB",
       "name": "Albania",
-      "color": "#b9876f"
+      "color": "#a4583a"
     },
     {
       "gwcode": 345,
       "id": "YUG",
       "name": "Jugoslavia",
-      "color": "#a58fc4"
+      "color": "#8667bd"
     },
     {
       "gwcode": 350,
       "id": "GRC",
       "name": "Grecia",
-      "color": "#7fb6d9"
+      "color": "#45a0d0"
     },
     {
       "gwcode": 355,
       "id": "BGR",
       "name": "Bulgaria",
-      "color": "#9fc29f"
+      "color": "#63a865"
     },
     {
       "gwcode": 360,
       "id": "ROU",
       "name": "Romania",
-      "color": "#d9c27f"
+      "color": "#dcbc34"
     },
     {
       "gwcode": 365,
       "id": "SOV",
       "name": "Unione Sovietica",
-      "color": "#b85c5c",
+      "color": "#a83a3a",
       "minProvinceAreaKm2": 40000,
       "maxProvinceAreaKm2": 110000,
       "excludeModernCountries": [
@@ -160,39 +160,39 @@
       "gwcode": 366,
       "id": "EST",
       "name": "Estonia",
-      "color": "#7f9fc9"
+      "color": "#4a78bc"
     },
     {
       "gwcode": 367,
       "id": "LVA",
       "name": "Lettonia",
-      "color": "#b07f7f"
+      "color": "#9a4652"
     },
     {
       "gwcode": 368,
       "id": "LTU",
       "name": "Lituania",
-      "color": "#c9c27f"
+      "color": "#c0ad36"
     },
     {
       "gwcode": 375,
       "id": "FIN",
       "name": "Finlandia",
-      "color": "#e8e8f0",
+      "color": "#dfe4ec",
       "maxProvinceAreaKm2": 80000
     },
     {
       "gwcode": 380,
       "id": "SWE",
       "name": "Svezia",
-      "color": "#6f9fd0",
+      "color": "#3a80c4",
       "maxProvinceAreaKm2": 80000
     },
     {
       "gwcode": 385,
       "id": "NOR",
       "name": "Norvegia",
-      "color": "#c98f6b",
+      "color": "#c2643a",
       "minProvinceAreaKm2": 25000,
       "maxProvinceAreaKm2": 80000
     },
@@ -200,13 +200,13 @@
       "gwcode": 390,
       "id": "DNK",
       "name": "Danimarca",
-      "color": "#d97f7f"
+      "color": "#d2554f"
     },
     {
       "gwcode": 640,
       "id": "TUR",
       "name": "Turchia",
-      "color": "#c9a46f",
+      "color": "#c4934a",
       "minProvinceAreaKm2": 25000
     }
   ],

@@ -68,7 +68,7 @@ type Selection =
 
 const NO_HIGHLIGHT: ReadonlySet<string> = new Set();
 const MAP_MODE_KEY = "waw.mapMode";
-const SHOW_LINKS_KEY = "waw.showLinks";
+const SHOW_LINKS_KEY = "waw.showRoads";
 
 /** Rapporto di ogni nazione con il giocatore, per la mappa della diplomazia. */
 function standingsOf(state: GameState, nations: string[]): Record<string, Standing> {
@@ -415,12 +415,12 @@ function Game({ map }: { map: LoadedMap }) {
   const works = useMemo(() => (state && vision ? visibleWorks(state, vision, map) : null), [state?.destroyedBridges, state?.pontoons, state?.hospitals, visibleProvinces]);
 
   // Modalità della mappa, ricordata nel browser.
-  // Rete fissa tra le province (proposta): accesa o spenta, ricordata nel browser.
+  // Strade della rete tra le province: accese (di partenza) o spente, ricordato nel browser.
   const [showLinks, setShowLinks] = useState(() => {
     try {
-      return localStorage.getItem(SHOW_LINKS_KEY) === "1";
+      return localStorage.getItem(SHOW_LINKS_KEY) !== "0";
     } catch {
-      return false;
+      return true;
     }
   });
   const changeShowLinks = useCallback((show: boolean) => {

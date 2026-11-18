@@ -120,7 +120,18 @@ function leadType<T extends string>(types: T[], money: (t: T) => number): T | un
   return best;
 }
 
-export const leadUnit = (units: Unit[]) => leadType(units.map((u) => u.type), (t) => UNIT_TYPES[t].cost.money ?? 0);
+/**
+ * Unità della pedina di un'armata: quella con più vita (salute attuale); a parità, il tipo più numeroso tra quelle e poi
+ * il più costoso.
+ */
+export function leadUnit(units: Unit[]): UnitTypeId | undefined {
+  if (units.length === 0) return undefined;
+  const top = Math.max(...units.map((u) => u.hp));
+  return leadType(
+    units.filter((u) => u.hp === top).map((u) => u.type),
+    (t) => UNIT_TYPES[t].cost.money ?? 0,
+  );
+}
 /** Nave della pedina: la più grande della flotta (la più costosa), anche se è una sola. */
 export function leadShip(ships: Ship[]): ShipTypeId | undefined {
   const money = (t: ShipTypeId) => SHIP_TYPES[t].cost.money ?? 0;
@@ -159,9 +170,13 @@ const TOKEN_SIZE: Record<string, number> = {
   battleship: 84,
 };
 
-/** Ingrandimento delle pedine con lo zoom della mappa (`zoom` = 1 con l'Europa intera): più grandi da vicino (fino al doppio), per vedere i dettagli; 0,8 appena le figure prendono il posto dei segnalini (`COMPACT_ZOOM`). */
+/**
+ * Ingrandimento delle pedine con lo zoom della mappa (`zoom` = 1 con l'Europa intera): 0,7 appena le figure prendono il
+ * posto dei segnalini (`COMPACT_ZOOM`), poi crescono poco a poco fino a 1,05 (un fante alto circa 40 pixel): restano piccole
+ * rispetto alle province, così la mappa si legge anche con tante armate.
+ */
 export function tokenScale(zoom: number): number {
-  return Math.min(2, Math.max(0.8, 0.8 + 0.4 * Math.log2(Math.max(zoom, 1e-3) / COMPACT_ZOOM)));
+  return Math.min(1.05, Math.max(0.7, 0.7 + 0.25 * Math.log2(Math.max(zoom, 1e-3) / COMPACT_ZOOM)));
 }
 
 /** Dove sta la figura: un aereo in volo ha l'ombra a terra, lontana da lui. */
@@ -328,7 +343,14 @@ export function tagBorder(selected: boolean, fighting: boolean, mine: boolean): 
 
 /** Mette il cartellino a destra della figura, all'altezza del suo centro. */
 export function placeTag(tag: UnitTag, figure: Figure): void {
-  tag.container.position.set(figure.width / 2 + 1, -figure.height / 2 - tag.height / 2);
+  tag.container.position.set(figure.width / 2 + 2, -figure.height / 2 - tag.height / 2);
+}
+
+/** Il punto (x, y), nelle coordinate del contenitore della pedina, cade sul cartellino o sulla figura? */
+export function hitsToken(tag: UnitTag, figure: Figure, x: number, y: number, pad = 3): boolean {
+  const { x: tx, y: ty } = tag.container.position;
+  if (x >= tx - pad && x <= tx + tag.width + pad && y >= ty - pad && y <= ty + tag.height + pad) return true;
+  return Math.abs(x) <= figure.width / 2 + pad && y <= pad && y >= -figure.height - pad;
 }
 
 /**
@@ -409,16 +431,20 @@ export function armyTagRows(units: Unit[]): TagRow[] {
   return order.filter((i) => count.has(i)).map((i) => ({ icon: i, count: count.get(i)! }));
 }
 
-const TAG_ROW_H = 14;
-const TAG_W = 34;
-const TAG_STRIPE = 3;
-const TAG_BAR = 4;
+const TAG_ROW_H = 13;
+const TAG_W = 32;
 const TAG_INK = "#2b2a26";
+/** Colonna della salute a destra: tacche impilate, tre per riga. */
+const BAR_W = 4;
+const SEGMENTS_PER_ROW = 3;
+const SEGMENT_GAP = 1.2;
+/** Rombo bianco dell'icona. */
+const DIAMOND_R = 5.5;
 
 /**
- * Cartellino accanto alla figura: una riga per tipo di truppa (icona e numero), a sinistra una striscia col colore
- * della nazione, a destra la salute in verticale (verde, gialla, rossa). Bordo giallo se selezionata, rosso in battaglia,
- * bianco se è tua. Si mette con l'angolo in alto a sinistra sul punto `(x, y)` del contenitore.
+ * Cartellino accanto alla figura: una riga per tipo di truppa (l'icona in un rombo bianco e il numero), a destra la salute
+ * dell'armata a tacche (tre per riga: si contano quelle piene). Bordo giallo se selezionata, rosso in battaglia.
+ * Si mette con l'angolo in alto a sinistra sul punto `(x, y)` del contenitore.
  */
 export class UnitTag {
   readonly container = new Container();
@@ -426,36 +452,53 @@ export class UnitTag {
   private readonly icons: Sprite[] = [];
   private readonly labels: Text[] = [];
   height = 0;
+  readonly width = TAG_W;
 
   constructor() {
     this.container.addChild(this.bg);
   }
 
-  draw(rows: TagRow[], color: string, health: number, border: { color: string; width: number }): void {
-    const h = Math.max(1, rows.length) * TAG_ROW_H + 2;
+  draw(rows: TagRow[], _color: string, health: number, border: { color: string; width: number }): void {
+    const n = Math.max(1, rows.length);
+    const h = n * TAG_ROW_H + 3;
     this.height = h;
     const g = this.bg.clear();
-    g.roundRect(0, 0, TAG_W, h, 3).fill({ color: "#f4f0e6", alpha: 0.94 }).stroke({ width: border.width, color: border.color });
-    g.rect(0.5, 0.5, TAG_STRIPE, h - 1).fill(color);
-    const barX = TAG_W - TAG_BAR - 1;
-    g.rect(barX, 1.5, TAG_BAR, h - 3).fill("#3b3a36");
-    const filled = (h - 3) * Math.max(0, Math.min(1, health));
-    g.rect(barX, 1.5 + (h - 3) - filled, TAG_BAR, filled).fill(health > 0.6 ? "#5fbf4a" : health > 0.3 ? "#e8b730" : "#e5322d");
+    // Ombra leggera, poi il cartoncino chiaro.
+    g.roundRect(1, 1.5, TAG_W, h, 2).fill({ color: "#000000", alpha: 0.28 });
+    g.roundRect(0, 0, TAG_W, h, 2).fill({ color: "#f7f5ef", alpha: 0.97 });
+    if (border.width > 2) g.roundRect(0, 0, TAG_W, h, 2).stroke({ width: border.width, color: border.color });
+    else g.roundRect(0, 0, TAG_W, h, 2).stroke({ width: 0.8, color: TAG_INK, alpha: 0.45 });
+
+    // Salute: tacche dal basso in alto, piene quante ne restano.
+    const segments = n * SEGMENTS_PER_ROW;
+    const barX = TAG_W - BAR_W - 2;
+    const top = 2;
+    const segH = (h - 2 * top - (segments - 1) * SEGMENT_GAP) / segments;
+    const full = health <= 0 ? 0 : Math.max(1, Math.round(health * segments));
+    const fill = health > 0.5 ? "#62b336" : health > 0.25 ? "#e3b326" : "#d93a2b";
+    g.rect(barX - 1, top - 1, BAR_W + 2, h - 2 * top + 2).fill({ color: TAG_INK, alpha: 0.75 });
+    for (let k = 0; k < segments; k++) {
+      const y = h - top - (k + 1) * segH - k * SEGMENT_GAP;
+      g.rect(barX, y, BAR_W, segH).fill(k < full ? fill : "#8d897f");
+    }
+
     rows.forEach((row, i) => {
-      const cy = 1 + i * TAG_ROW_H + TAG_ROW_H / 2;
+      const cy = 1.5 + i * TAG_ROW_H + TAG_ROW_H / 2;
+      const cx = 3 + DIAMOND_R;
+      g.poly([cx, cy - DIAMOND_R, cx + DIAMOND_R, cy, cx, cy + DIAMOND_R, cx - DIAMOND_R, cy]).fill("#ffffff").stroke({ width: 0.9, color: TAG_INK, alpha: 0.7 });
       const icon = this.icons[i] ?? this.addIcon();
       const tex = tagIconTexture(row.icon);
       icon.visible = tex !== null;
       if (tex) {
         icon.texture = tex;
-        icon.width = icon.height = 11;
+        icon.width = icon.height = 7.5;
       }
-      icon.position.set(TAG_STRIPE + 7.5, cy);
+      icon.position.set(cx, cy);
       const label = this.labels[i] ?? this.addLabel();
       label.visible = row.count !== null;
       label.text = row.count === null ? "" : String(row.count);
-      label.position.set(barX - 2, cy);
-      if (i > 0) g.moveTo(TAG_STRIPE + 2, cy - TAG_ROW_H / 2).lineTo(barX - 2, cy - TAG_ROW_H / 2).stroke({ width: 0.6, color: TAG_INK, alpha: 0.25 });
+      label.position.set(barX - 3, cy + 0.5);
+      if (i > 0) g.moveTo(2, cy - TAG_ROW_H / 2).lineTo(barX - 2, cy - TAG_ROW_H / 2).stroke({ width: 0.6, color: TAG_INK, alpha: 0.2 });
     });
     for (let i = rows.length; i < this.icons.length; i++) this.icons[i]!.visible = false;
     for (let i = rows.length; i < this.labels.length; i++) this.labels[i]!.visible = false;
@@ -473,7 +516,7 @@ export class UnitTag {
     const t = new Text({
       text: "",
       resolution: (window.devicePixelRatio || 1) * 2,
-      style: { fontFamily: "system-ui, -apple-system, Segoe UI, sans-serif", fontSize: 10, fontWeight: "700", fill: TAG_INK },
+      style: { fontFamily: "system-ui, -apple-system, Segoe UI, sans-serif", fontSize: 9.5, fontWeight: "800", fill: TAG_INK },
     });
     t.anchor.set(1, 0.5);
     this.labels.push(t);

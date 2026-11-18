@@ -14,7 +14,7 @@ export const MAP_MODES: { id: MapMode; name: string }[] = [
  * il rilievo si intuisce anche nelle altre modalità; in quella del rilievo non ci sono colori.
  */
 export const FILL_ALPHA: Record<MapMode, number> = {
-  political: 0.62,
+  political: 0.8,
   terrain: 0,
   morale: 0.66,
   diplomacy: 0.66,
