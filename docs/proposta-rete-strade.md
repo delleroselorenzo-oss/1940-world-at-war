@@ -123,6 +123,13 @@ Numeri della prima bozza:
 - **Sbarchi:** non serve cambiare niente. Dal punto di sbarco l'armata raggiunge fuori rete il centro della provincia e da lì prosegue sulla rete.
 - Restano senza collegamenti, raggiungibili solo con i trasporti: Baleari, Creta, Egeo, Isole Ionie, Gotland, Orcadi, Shetland, Ebridi. La Manica non ha traghetti: per la Gran Bretagna serve uno sbarco.
 
+### Linee dritte e approdi (18/11/2026)
+
+- Come nel gioco di riferimento le strade sono **linee dritte** tra i centri, sottili e tratteggiate, con un pallino su ogni centro. Dal percorso vero restano solo i **ponti** (un gomito sul ponte) e i gomiti che servono a non uscire dalle due province o a non passare per il mare (`straighten` in `shared/src/nav/links.ts`). 363 collegamenti su 839 sono una linea sola; in media 4 punti per collegamento.
+- I **tempi** restano quelli della strada vera: ogni collegamento ha il suo `stretch` (km veri / km della linea).
+- Ogni provincia sulla costa ha il suo **approdo** (167): una linea dal centro alla costa e un puntino in mare. Sulla rete si sbarca solo lì.
+- Le cose ancora da fare sono in `docs/da-fare.md`.
+
 ### Una via di mezzo, se la rete sembra troppo
 
 Si tiene il motore di oggi, ma:

@@ -1,3 +1,5 @@
+import { hasNetwork } from "../nav/network.js";
+import { shorePoint } from "../nav/sea.js";
 import { travelKmh } from "../data/movement.js";
 import { NAVAL } from "../data/naval.js";
 import type { LngLat, NationId, ProvinceId } from "../map/types.js";
@@ -116,18 +118,7 @@ export function planAmphibious(state: GameState, nav: NavData, nation: NationId,
 
 /** Punto a terra accanto all'approdo (dove l'armata sale a bordo): la cella della provincia vicina alla cella di mare. */
 export function shoreOf(nav: NavData, seaCell: number, province: ProvinceId): LngLat | null {
-  const index = nav.provinceIds.indexOf(province) + 1;
-  const { width, height } = nav.grid;
-  const c0 = seaCell % width;
-  const r0 = Math.floor(seaCell / width);
-  for (let dr = -1; dr <= 1; dr++)
-    for (let dc = -1; dc <= 1; dc++) {
-      const c = c0 + dc;
-      const r = r0 + dr;
-      if (c < 0 || r < 0 || c >= width || r >= height) continue;
-      if (nav.grid.province[r * width + c] === index) return cellCenter(nav, r * width + c);
-    }
-  return null;
+  return shorePoint(nav, seaCell, nav.provinceIds.indexOf(province) + 1);
 }
 
 /**
@@ -135,6 +126,20 @@ export function shoreOf(nav: NavData, seaCell: number, province: ProvinceId): Ln
  * Si cercano ad anelli quadrati intorno alla meta, fino a `NAVAL.landingSearchCells`.
  */
 export function landingPoints(nav: NavData, target: LngLat, count = LANDING_CANDIDATES): { landAt: LngLat; landPoint: LngLat }[] {
+  // Con la rete fissa tra le province si sbarca solo negli approdi delle province sulla costa (i punti disegnati).
+  if (hasNetwork(nav) && nav.sea) {
+    const out: { landAt: LngLat; landPoint: LngLat; km: number }[] = [];
+    nav.provinceIds.forEach((_, i) => {
+      const cell = nav.sea!.harbor[i]!;
+      if (cell < 0) return;
+      const landPoint = shorePoint(nav, cell, i + 1);
+      if (landPoint) out.push({ landAt: cellCenter(nav, cell), landPoint, km: flatKm(landPoint, target) });
+    });
+    return out
+      .sort((a, b) => a.km - b.km)
+      .slice(0, count)
+      .map(({ landAt, landPoint }) => ({ landAt, landPoint }));
+  }
   const { width, height } = nav.grid;
   const home = cellAt(nav, target);
   if (home < 0) return [];

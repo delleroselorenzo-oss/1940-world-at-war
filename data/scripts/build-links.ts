@@ -31,13 +31,15 @@ const ferries = [...straitFerries.filter((f) => !linked.has([f.a, f.b].sort().jo
 const { links, skipped } = buildProvinceLinks(nav, centers, terrain, ferries);
 writeFileSync(join(OUT, "links.json"), JSON.stringify({ mapId: nav.mapId, links }) + "\n");
 
+const roads = links.filter((l) => !l.harbor);
 const degree = new Map<string, number>();
-for (const l of links) for (const id of [l.a, l.b]) degree.set(id, (degree.get(id) ?? 0) + 1);
+for (const l of roads) for (const id of [l.a, l.b]) degree.set(id, (degree.get(id) ?? 0) + 1);
 const lonely = nav.provinceIds.filter((id) => !degree.has(id));
 console.log(
-  `${links.length} collegamenti tra ${degree.size} province (media ${((2 * links.length) / Math.max(degree.size, 1)).toFixed(1)} vicini), ` +
-    `${links.filter((l) => l.detour).length} con deviazione, ${links.filter((l) => l.road < 0.5).length} per lo più fuori strada, ` +
-    `${links.filter((l) => l.rail).length} con la ferrovia, ${links.filter((l) => (l.bridges ?? []).length > 0).length} con ponti, ${skipped} confini senza passaggio.`,
+  `${roads.length} collegamenti tra ${degree.size} province (media ${((2 * roads.length) / Math.max(degree.size, 1)).toFixed(1)} vicini), ` +
+    `${roads.filter((l) => l.detour).length} con deviazione, ${roads.filter((l) => l.road < 0.5).length} per lo più fuori strada, ` +
+    `${roads.filter((l) => l.rail).length} con la ferrovia, ${roads.filter((l) => (l.bridges ?? []).length > 0).length} con ponti, ${skipped} confini senza passaggio; ${links.length - roads.length} approdi sulla costa; ` +
+    `linee dritte ${roads.filter((l) => l.points.length === 2).length}, media dei punti ${(roads.reduce((n, l) => n + l.points.length, 0) / roads.length).toFixed(1)}.`,
 );
 for (const l of links.filter((l) => l.ferry)) {
   const crossing = l.points.slice(1).reduce((km, p, i) => km + (l.sea![i] ? flatKm(l.points[i]!, p) : 0), 0);

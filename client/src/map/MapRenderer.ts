@@ -384,7 +384,8 @@ export class MapRenderer {
           fill: kind === "rural" ? "#333333" : "#111111",
         },
       });
-      text.anchor.set(0.5, kind === "rural" ? 0.5 : -CITY_LABEL_GAP);
+      // Il nome delle province rurali sta appena sotto il centro, dove c'è il pallino della rete.
+      text.anchor.set(0.5, kind === "rural" ? -0.45 : -CITY_LABEL_GAP);
       text.position.set(x, y);
       this.markers.addChild(text);
       this.labels.push({ text, shape, kind });

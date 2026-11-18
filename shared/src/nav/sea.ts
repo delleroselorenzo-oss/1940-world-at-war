@@ -152,3 +152,21 @@ export function seaLineClear(nav: NavData, a: LngLat, b: LngLat, open: (cell: nu
   }
   return true;
 }
+
+/**
+ * Punto a terra accanto all'approdo `seaCell` della provincia (indice in `nav.provinceIds` + 1): la cella della provincia
+ * vicina alla cella di mare. È dove le armate si imbarcano e sbarcano.
+ */
+export function shorePoint(nav: NavData, seaCell: number, provinceIndex: number): LngLat | null {
+  const { width, height } = nav.grid;
+  const c0 = seaCell % width;
+  const r0 = Math.floor(seaCell / width);
+  for (let dr = -1; dr <= 1; dr++)
+    for (let dc = -1; dc <= 1; dc++) {
+      const c = c0 + dc;
+      const r = r0 + dr;
+      if (c < 0 || r < 0 || c >= width || r >= height) continue;
+      if (nav.grid.province[r * width + c] === provinceIndex) return cellCenter(nav, r * width + c);
+    }
+  return null;
+}

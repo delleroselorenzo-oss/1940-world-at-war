@@ -1,6 +1,7 @@
 import type { LngLat, ProvinceLink } from "../map/types.js";
 import { cellAt, cellCenter, flatKm } from "./grid.js";
-import { findRoute } from "./route.js";
+import { findRoute, type Route } from "./route.js";
+import { shorePoint } from "./sea.js";
 import type { NavData } from "./types.js";
 
 // Costruzione della rete fissa tra le province (usata da `data/scripts/build-links.ts` e dai test).
@@ -9,11 +10,21 @@ import type { NavData } from "./types.js";
 // (`findRoute`, a piedi, senza treno), restando dentro le due province. Se lì dentro non c'è passaggio (un fiume senza
 // ponte, una lingua di terra) si riprova passando anche dalle province vicine e lo si segna come "deviazione".
 // Province confinanti solo per mare (stretti) non hanno collegamento: vanno decise a mano.
+//
+// Come nel gioco di riferimento le linee sono dritte e pulite: dal percorso vero si tengono solo i ponti (un gomito sul
+// ponte, che resta un passaggio da difendere) e i gomiti che servono a non uscire dalle due province e a non passare per
+// il mare (`straighten`). I tempi restano quelli della strada vera: ogni collegamento ha il suo `stretch` (km veri / km
+// della linea). Ogni provincia sulla costa ha anche il suo approdo (`harbor`): una linea dal centro alla costa e poi al
+// punto in mare dove le armate si imbarcano e sbarcano.
 
 /** Confini più corti di così (in lati di cella) non bastano per un collegamento: solo un angolo che si tocca. */
 const MIN_BORDER_CELLS = 2;
 /** Tolleranza della semplificazione della linea, in gradi (~1 km). */
 const SIMPLIFY_DEG = 0.01;
+/** Tolleranze provate per raddrizzare (gradi): prima la linea dritta, poi gomiti sempre più fitti. */
+const STRAIGHTEN_TOLERANCES = [Infinity, 0.35, 0.2, 0.12, 0.07, 0.04, 0.02];
+/** Passo del controllo che una linea resti dove deve (km). */
+const CHECK_KM = 1;
 /** C'è una ferrovia se in treno si fa almeno questa parte del collegamento. */
 const RAIL_SHARE = 0.6;
 
@@ -107,9 +118,12 @@ export function buildProvinceLinks(
       flags.push(route.onRoad[s - 1]!);
     }
     if (pts.length < 2) continue;
-    const keep = simplify(pts, flags.map(String), SIMPLIFY_DEG);
-    const points = keep.map((p) => pts[p]!);
-    const onRoad = keep.slice(1).map((p) => flags[p - 1]!);
+    // Le province che il percorso vero attraversa (per le deviazioni anche altre): la linea dritta non esce da lì.
+    const allowed = new Set<number>([i, j]);
+    if (detour) for (const p of pts) allowed.add(province[cellAt(nav, p)]!);
+    allowed.delete(0);
+    const straight = straighten(nav, pts, flags, (c) => allowed.has(province[c]!), (route.bridges ?? []).map((n) => nav.bridges[n]!.at));
+    const { points, onRoad } = straight;
     links.push({
       a,
       b,
@@ -120,8 +134,10 @@ export function buildProvinceLinks(
       onRoad,
       bridges: (route.bridges ?? []).map((n) => nav.bridges[n]!.id),
       rail: train !== null && railKm >= RAIL_SHARE * train.km,
+      stretch: straight.stretch,
     });
   }
+  links.push(...harborLinks(nav, center, terrainFactor));
   for (const f of ferries) {
     const link = ferryLink(nav, center, f, terrainFactor);
     if (link) links.push(link);
@@ -129,6 +145,151 @@ export function buildProvinceLinks(
   }
   links.sort((p, q) => p.a.localeCompare(q.a) || p.b.localeCompare(q.b));
   return { links, skipped };
+}
+
+/**
+ * Raddrizza una linea (`points`, con `onRoad` per tratto) tra i suoi due estremi: tiene come gomiti fissi i ponti
+ * (`bridges`, nel punto del ponte) e, tra un punto fisso e l'altro, la linea più semplice (Douglas–Peucker con la
+ * tolleranza più grande) i cui tratti restano tutti su celle `allowed`. Dà anche `onRoad` per i tratti nuovi (per lo più
+ * su strada o no) e `stretch`, quanto è più lunga la linea vera di quella dritta.
+ */
+export function straighten(
+  nav: NavData,
+  points: LngLat[],
+  onRoad: boolean[],
+  allowed: (cell: number) => boolean,
+  bridges: LngLat[] = [],
+): { points: LngLat[]; onRoad: boolean[]; stretch: number } {
+  const trueKm = points.slice(1).reduce((km, p, i) => km + flatKm(points[i]!, p), 0);
+  // I ponti entrano nella linea come punti (sul tratto più vicino), e restano fissi.
+  points = [...points];
+  onRoad = [...onRoad];
+  const bridgePoints: LngLat[] = [];
+  for (const b of bridges) {
+    let best = -1;
+    let bestKm = Infinity;
+    for (let k = 1; k < points.length; k++) {
+      const km = segmentKm(b, points[k - 1]!, points[k]!);
+      if (km < bestKm) [best, bestKm] = [k, km];
+    }
+    if (best < 0 || bestKm > 3) continue;
+    points.splice(best, 0, b);
+    onRoad.splice(best, 0, onRoad[best - 1]!);
+    bridgePoints.push(b);
+  }
+  const n = points.length;
+  const segKm = points.slice(1).map((p, i) => flatKm(points[i]!, p));
+  const fixed = new Map<number, LngLat>([
+    [0, points[0]!],
+    [n - 1, points[n - 1]!],
+  ]);
+  points.forEach((p, k) => {
+    if (bridgePoints.includes(p)) fixed.set(k, p);
+  });
+  const at = (k: number) => fixed.get(k) ?? points[k]!;
+  const clear = (a: LngLat, b: LngLat) => {
+    const steps = Math.max(1, Math.ceil(flatKm(a, b) / CHECK_KM));
+    for (let t = 0; t <= steps; t++) {
+      const c = cellAt(nav, [a[0] + ((b[0] - a[0]) * t) / steps, a[1] + ((b[1] - a[1]) * t) / steps]);
+      if (c < 0 || nav.grid.province[c] === 0 || !allowed(c)) return false;
+    }
+    return true;
+  };
+  const order = [...fixed.keys()].sort((x, y) => x - y);
+  const kept: number[] = [0];
+  for (let f = 1; f < order.length; f++) {
+    const s0 = order[f - 1]!;
+    const e0 = order[f]!;
+    let piece: number[] | null = null;
+    for (const tol of STRAIGHTEN_TOLERANCES) {
+      const idx = dpIndexes(points, s0, e0, tol, at);
+      if (idx.slice(1).every((k, i) => clear(at(idx[i]!), at(k)))) {
+        piece = idx;
+        break;
+      }
+    }
+    // Nessuna linea semplice resta dentro: si tiene il percorso vero (appena semplificato).
+    piece ??= dpIndexes(points, s0, e0, SIMPLIFY_DEG, at);
+    kept.push(...piece.slice(1));
+  }
+  let lineKm = 0;
+  const road = kept.slice(1).map((k, i) => {
+    const from = kept[i]!;
+    let km = 0;
+    let onKm = 0;
+    for (let s = from; s < k; s++) {
+      km += segKm[s]!;
+      if (onRoad[s]) onKm += segKm[s]!;
+    }
+    lineKm += flatKm(at(from), at(k));
+    return onKm >= km / 2;
+  });
+  return {
+    points: kept.map((k) => at(k)).map(([x, y]) => [round(x), round(y)]),
+    onRoad: road,
+    stretch: Math.round(Math.max(1, trueKm / Math.max(lineKm, 1e-6)) * 1000) / 1000,
+  };
+}
+
+/** Douglas–Peucker tra gli indici `s` ed `e` (inclusi) con la tolleranza data: gli indici tenuti, in ordine. */
+function dpIndexes(points: LngLat[], s: number, e: number, tolerance: number, at: (k: number) => LngLat): number[] {
+  const keep = new Set([s, e]);
+  const stack: [number, number][] = [[s, e]];
+  while (stack.length) {
+    const [a, b] = stack.pop()!;
+    let best = -1;
+    let dmax = tolerance;
+    for (let i = a + 1; i < b; i++) {
+      const d = segmentDistance(points[i]!, at(a), at(b));
+      if (d > dmax) [dmax, best] = [d, i];
+    }
+    if (best < 0) continue;
+    keep.add(best);
+    stack.push([a, best], [best, b]);
+  }
+  return [...keep].sort((x, y) => x - y);
+}
+
+/**
+ * Approdi: per ogni provincia sulla costa una linea dal centro alla costa (dritta dove si può) e poi al punto in mare
+ * (`nav.sea.harbor`) dove le armate si imbarcano e sbarcano. `b` è vuoto: l'approdo non porta a un'altra provincia.
+ */
+function harborLinks(nav: NavData, center: Map<string, LngLat>, terrainFactor?: (cell: number) => number): ProvinceLink[] {
+  const out: ProvinceLink[] = [];
+  const harbor = nav.sea?.harbor;
+  if (!harbor) return out;
+  nav.provinceIds.forEach((id, i) => {
+    const cell = harbor[i]!;
+    const from = center.get(id);
+    if (cell < 0 || !from) return;
+    const index = i + 1;
+    const shore = shorePoint(nav, cell, index);
+    if (!shore) return;
+    const sea = cellCenter(nav, cell);
+    const inside = (c: number) => nav.grid.province[c] === index;
+    const walk: Route =
+      flatKm(from, shore) < 0.01
+        ? { points: [from, shore], onRoad: [false], rail: [0], terrain: [1], km: 0 }
+        : (findRoute(nav, from, shore, { canEnter: inside, terrainFactor }) ?? { points: [from, shore], onRoad: [false], rail: [0], terrain: [1], km: flatKm(from, shore) });
+    const land = walk.km > 0.01 ? straighten(nav, walk.points, walk.onRoad, inside) : { points: [from, shore] as LngLat[], onRoad: [true], stretch: 1 };
+    const points = [...land.points, [round(sea[0]), round(sea[1])] as LngLat];
+    const km = walk.km + flatKm(shore, sea);
+    out.push({
+      a: id,
+      b: "",
+      km: Math.round(km * 10) / 10,
+      road: 1,
+      detour: false,
+      points,
+      onRoad: [...land.onRoad, false],
+      sea: [...land.onRoad.map(() => false), true],
+      bridges: [],
+      rail: false,
+      harbor: true,
+      stretch: land.stretch,
+    });
+  });
+  return out;
 }
 
 /**
@@ -167,18 +328,25 @@ function ferryLink(nav: NavData, center: Map<string, LngLat>, f: FerrySpec, terr
     }
     pts.push(p);
   };
-  legA.points.forEach((p, i) => add(p, i > 0 && legA.onRoad[i - 1]!, false));
-  legB.points.forEach((p, i) => add(p, i > 0 && legB.onRoad[i - 1]!, i === 0));
+  const straightA = legA.points.length > 1 && legA.km > 0.01 ? straighten(nav, legA.points, legA.onRoad, (c) => nav.grid.province[c] === ia) : { points: legA.points, onRoad: legA.onRoad, stretch: 1 };
+  const straightB = legB.points.length > 1 && legB.km > 0.01 ? straighten(nav, legB.points, legB.onRoad, (c) => nav.grid.province[c] === ib) : { points: legB.points, onRoad: legB.onRoad, stretch: 1 };
+  straightA.points.forEach((p, i) => add(p, i > 0 && straightA.onRoad[i - 1]!, false));
+  straightB.points.forEach((p, i) => add(p, i > 0 && straightB.onRoad[i - 1]!, i === 0));
   if (pts.length < 2) return null;
   const keep = simplify(pts, road.map((r, i) => `${r}|${sea[i]}`), SIMPLIFY_DEG);
   let km = 0;
   let roadKm = 0;
+  let landKm = 0;
   for (let i = 1; i < pts.length; i++) {
     const d = flatKm(pts[i - 1]!, pts[i]!);
     km += d;
     if (road[i - 1]) roadKm += d;
+    if (!sea[i - 1]) landKm += d;
   }
+  // I tratti a terra durano quanto il percorso vero (che è più lungo delle linee dritte).
+  const stretch = Math.round(Math.max(1, (legA.km + legB.km) / Math.max(landKm, 1e-6)) * 1000) / 1000;
   return {
+    stretch,
     a: f.a,
     b: f.b,
     km: Math.round(km * 10) / 10,
@@ -257,6 +425,15 @@ function simplify(points: LngLat[], kind: string[], tolerance: number): number[]
     stack.push([s, best], [best, e]);
   }
   return [...keep.keys()].filter((i) => keep[i]);
+}
+
+/** Distanza in km dal punto al tratto a–b (in gradi, poi in km: va bene per tratti corti). */
+function segmentKm(p: LngLat, a: LngLat, b: LngLat): number {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const len = dx * dx + dy * dy;
+  const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len));
+  return flatKm(p, [a[0] + t * dx, a[1] + t * dy]);
 }
 
 function segmentDistance(p: LngLat, a: LngLat, b: LngLat): number {

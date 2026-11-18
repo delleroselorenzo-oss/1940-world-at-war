@@ -1,0 +1,53 @@
+# Cose da fare
+
+*Lista nata il 18/11/2026 confrontando il gioco con quello di riferimento. Prima finiamo l'aspetto grafico della mappa, poi
+si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si scrive nel game design o nel CLAUDE.md).*
+
+## 1. Aspetto della mappa (adesso)
+
+- [ ] **Confini delle province e degli stati.** Da vicino ci sono spazi vuoti e triangoli sbagliati lungo i confini. Forme più
+  semplici (si può rinunciare a un po' di precisione geografica) con i lati in comune tra province vicine; confini tra
+  stati spessi e scuri, quelli tra province sottili e scuri, visibili anche nella mappa del rilievo.
+- [ ] **Nomi delle nazioni** in grande quando si guarda da lontano (come nel gioco di riferimento).
+- [ ] **Colori.** Decidere se la mappa di partenza colora per nazione o per rapporto con te (tu chiaro, nemici rossi, gli
+  altri verdi, come nell'originale; da noi è la modalità Diplomazia).
+- [ ] **Strade:** controllare a occhio le linee dritte su tutta la mappa (gomiti strani, linee che si incrociano, approdi in
+  posti scomodi) e correggerle a mano dove serve.
+
+## 2. Mare
+
+- [ ] **Rete del mare**, come le strade a terra: punti fissi e rotte tra i punti, invece di navigare ovunque. I combattimenti
+  in mare avvengono sulle rotte e nei punti, così si capisce dove difendersi. Gli approdi delle province (già disegnati)
+  diventano i punti dove la rete del mare tocca la costa.
+- [ ] **Imbarco e sbarco** solo negli approdi: lo sbarco già (sulla rete); l'imbarco avviene già all'approdo del porto, da
+  legare alla rete del mare.
+- [ ] **Convogli mercantili** da rifare (lo avevi chiesto il 17/11). Difetto noto: col fattore ×3 un convoglio fa circa 30 km
+  tra un turno di combattimento e l'altro, quindi su rotte brevi può sfuggire alle navi nemiche. Prima mi dici cosa non ti
+  piace.
+- [ ] **Traghetti:** una flotta nemica che arriva mentre un'armata attraversa oggi non la ferma (si controlla solo all'ordine).
+- [ ] **Manica senza traghetto** (per la Gran Bretagna serve uno sbarco) e **isole lontane** (Baleari, Creta, Egeo, Ionie,
+  Gotland, Orcadi, Shetland, Ebridi) raggiungibili solo con i trasporti: confermare.
+
+## 3. Strade e marcia
+
+- [ ] **Sterrati:** un quarto dei collegamenti è per lo più fuori strada (Spagna, Francia del sud, Finlandia, Unione
+  Sovietica). Tenerli più lenti o aggiungere a mano le strade principali che mancano.
+- [ ] **Valichi** alpini e dei Pirenei come passaggi obbligati.
+- [ ] **Fuori rete dentro la provincia:** oggi un'armata può muoversi liberamente nella provincia dove si trova e in quella
+  d'arrivo. Decidere se tenerlo.
+- [ ] **Passo 4 della rete:** togliere la griglia del fuori strada per le armate (resta solo per il terreno).
+- [ ] **Togliere una tappa** già aggiunta (oggi si può solo dare un ordine nuovo).
+- [ ] **Fattore di velocità ×3:** valutarlo giocando (×2, ×4?).
+
+## 4. Armate e interfaccia
+
+- [ ] **Frecce delle armate altrui:** oggi rosse per tutte quelle che vedi. Tenerle o mostrare solo le tue?
+- [ ] **Inseguimento** di un'armata nemica in movimento.
+- [ ] **Generali** (l'unica casualità ammessa in battaglia).
+
+## 5. Più avanti (dalla roadmap)
+
+- [ ] Server multiplayer, login, partite condivise.
+- [ ] Ricerca.
+- [ ] Bot per le nazioni senza giocatore.
+- [ ] Partite storiche con eventi e scenari.

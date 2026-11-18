@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { LngLat } from "../map/types.js";
 import { flatKm } from "../nav/grid.js";
+import { straighten } from "../nav/links.js";
 import { snapToNetwork } from "../nav/network.js";
+import { landingPoints, shoreOf } from "./amphibious.js";
 import { createGame } from "./engine.js";
 import { pairKey } from "./diplomacy.js";
 import { availableWorks } from "./works.js";
@@ -28,10 +30,13 @@ const A3 = cell(12, 2);
 describe("rete fissa tra le province", () => {
   it("la rete collega le province confinanti, con il ponte sul fiume", () => {
     const { nav } = testWorld({ network: true });
-    expect(nav.links!.map((l) => `${l.a}-${l.b}`)).toEqual(["A1-A2", "A2-A3", "A3-B1", "B1-A9"]);
+    expect(nav.links!.filter((l) => !l.harbor).map((l) => `${l.a}-${l.b}`)).toEqual(["A1-A2", "A2-A3", "A3-B1", "B1-A9"]);
+    // Gli approdi delle province sulla costa: dal centro alla costa, poi in mare.
+    expect(nav.links!.filter((l) => l.harbor).map((l) => l.a)).toEqual(["A9", "B1"]);
+    expect(nav.links!.filter((l) => l.harbor).every((l) => l.sea!.at(-1) === true)).toBe(true);
     expect(nav.links!.find((l) => l.a === "A2")!.bridges).toEqual(["br1"]);
-    expect(nav.links!.filter((l) => !l.ferry).every((l) => l.onRoad!.every(Boolean))).toBe(true);
-    expect(testWorld({ network: true, railway: true }).nav.links!.every((l) => l.rail === !l.ferry)).toBe(true);
+    expect(nav.links!.filter((l) => !l.ferry && !l.harbor).every((l) => l.onRoad!.every(Boolean))).toBe(true);
+    expect(testWorld({ network: true, railway: true }).nav.links!.every((l) => l.rail === !(l.ferry || l.harbor))).toBe(true);
   });
 
   it("per andare in un'altra provincia si passa dai centri, anche se la meta è fuori strada", () => {
@@ -136,5 +141,32 @@ describe("rete fissa tra le province", () => {
     expect(flatKm(at, world.nav.bridges[0]!.at)).toBeLessThan(15);
     const fixed = { ...game, pontoons: { p: { id: "p", owner: "AAA", cells: (option.target as { cells: [number, number] }).cells, at, river: "Fiume" } } };
     expect(planRoute(fixed, world.nav, "AAA", A1, A3)).not.toBeNull();
+  });
+
+  it("le strade sono dritte, con un gomito sul ponte, e durano quanto la strada vera", () => {
+    const world = testWorld({ network: true });
+    const link = world.nav.links!.find((l) => l.a === "A2" && l.b === "A3")!;
+    // Centro, ponte, centro.
+    expect(link.points).toHaveLength(3);
+    expect(flatKm(link.points[1]!, world.nav.bridges[0]!.at)).toBeLessThan(0.5);
+  });
+
+  it("raddrizzando si tiene un gomito solo dove la linea dritta uscirebbe dalle province permesse", () => {
+    const { nav } = testWorld();
+    // Una curva a U dentro A1–A2: dritta va bene; se la riga 0 è vietata il gomito resta.
+    const path: LngLat[] = [cell(1, 0), cell(1, 2), cell(5, 2), cell(8, 2), cell(8, 0)];
+    const flags = path.slice(1).map(() => true);
+    const free = straighten(nav, path, flags, () => true);
+    expect(free.points).toHaveLength(2);
+    expect(free.stretch).toBeGreaterThan(1);
+    const row0 = (c: number) => Math.floor(c / 23) !== 0 || c % 23 === 1 || c % 23 === 8;
+    const bent = straighten(nav, path, flags, row0);
+    expect(bent.points.length).toBeGreaterThan(2);
+  });
+
+  it("sulla rete si sbarca negli approdi delle province sulla costa", () => {
+    const { nav } = testWorld({ network: true });
+    const landings = landingPoints(nav, cell(17, 2));
+    expect(landings[0]!.landPoint).toEqual(shoreOf(nav, nav.sea!.harbor[3]!, "B1"));
   });
 });

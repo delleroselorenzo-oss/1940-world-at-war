@@ -4,21 +4,25 @@ import type { Camera, Viewport } from "./camera.js";
 import { project } from "./projection.js";
 
 // Strade della rete fissa tra le province (docs/proposta-rete-strade.md): le armate passano da una provincia all'altra
-// solo lungo questi collegamenti, quindi si vedono sempre, tratteggiate e in contrasto con ogni colore di nazione.
-// Strada vera: trattini lunghi; sterrato: trattini più corti e sottili; traghetto: trattini blu sul mare.
+// solo lungo questi collegamenti. Come nel gioco di riferimento: linee dritte, sottili e tratteggiate color sabbia scuro,
+// un pallino grigio su ogni centro di provincia; dalle province sulla costa l'approdo arriva a un puntino chiaro in mare
+// (dove si imbarca e si sbarca). Sterrato: trattini più corti; traghetto: trattini blu sul mare.
 // Trattini e spessori sono in pixel dello schermo: si ridisegna cambiando zoom, e solo la parte inquadrata (con un margine)
 // perché da vicino i trattini sono tantissimi.
 
-const ROAD_COLOR = "#dcaa36";
-const HALO_COLOR = "#2b1d0e";
+const ROAD_COLOR = "#5e4519";
+const HALO_COLOR = "#f1e6c8";
+const NODE_FILL = "#d8d2c2";
+const NODE_EDGE = "#3a2f1c";
+const SEA_DOT = "#eef0ea";
 const FERRY_COLOR = "#2f78b0";
 /** Trattino e spazio in pixel. */
-const ROAD_DASH = [12, 7] as const;
-const DIRT_DASH = [7, 6] as const;
+const ROAD_DASH = [10, 6] as const;
+const DIRT_DASH = [5, 5] as const;
 const FERRY_DASH = [6, 6] as const;
 /** Zoom (1 = Europa intera) da cui le strade cominciano a comparire, e da cui si vedono del tutto. */
-const FADE_FROM = 1.7;
-const FADE_TO = 2.6;
+const FADE_FROM = 1.3;
+const FADE_TO = 2.1;
 /** Margine intorno alla vista disegnata, in frazioni della vista: spostandosi un po' non serve ridisegnare. */
 const MARGIN = 0.6;
 
@@ -90,9 +94,10 @@ export class LinkLayer {
           }
           phase = dashed(g, pts[i - 1]!, pts[i]!, dash * px, gap * px, phase);
         }
-        const width = (dirt ? 2.2 : 2.8) * px;
-        if (pass === "halo") g.stroke({ width: width + 1.8 * px, color: HALO_COLOR, alpha: 0.6, cap: "butt" });
-        else g.stroke({ width, color: ROAD_COLOR, alpha: 0.95, cap: "butt" });
+        const width = (dirt ? 1.4 : 1.8) * px;
+        // Un filo chiaro appena sotto: la linea resta leggibile anche sui colori scuri.
+        if (pass === "halo") g.stroke({ width: width + 1.2 * px, color: HALO_COLOR, alpha: 0.35, cap: "butt" });
+        else g.stroke({ width, color: ROAD_COLOR, alpha: 0.9, cap: "butt" });
       }
     }
     for (const { link, pts } of visible) {
@@ -100,8 +105,16 @@ export class LinkLayer {
       link.sea.forEach((sea, i) => {
         if (sea) dashed(g, pts[i]!, pts[i + 1]!, FERRY_DASH[0] * px, FERRY_DASH[1] * px, 0);
       });
-      g.stroke({ width: 2.4 * px, color: FERRY_COLOR, cap: "butt" });
+      g.stroke({ width: (link.harbor ? 1.8 : 2.2) * px, color: link.harbor ? ROAD_COLOR : FERRY_COLOR, alpha: 0.9, cap: "butt" });
     }
+    // Pallini: i centri delle province e, in fondo agli approdi, il punto in mare.
+    const centers = new Map<string, [number, number]>();
+    for (const { link, pts } of visible) {
+      centers.set(link.a, pts[0]!);
+      if (link.harbor) g.circle(pts[pts.length - 1]![0], pts[pts.length - 1]![1], 2.6 * px).fill(SEA_DOT).stroke({ width: 0.9 * px, color: NODE_EDGE, alpha: 0.8 });
+      else centers.set(link.b, pts[pts.length - 1]!);
+    }
+    for (const [x, y] of centers.values()) g.circle(x, y, 4 * px).fill({ color: NODE_FILL, alpha: 0.95 }).stroke({ width: 1.2 * px, color: NODE_EDGE });
   }
 }
 
