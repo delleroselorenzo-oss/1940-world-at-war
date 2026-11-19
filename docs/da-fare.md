@@ -89,6 +89,12 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 - [ ] **Aviazione da finire:** pattuglia con intercettazione tra caccia (combattimento aria-aria), spostamento oltre la
   portata come convoglio a terra, riparazione degli aerei, controllo del fuoco per gli aerei.
 - [ ] **Morale dell'armata** (legato ai generali).
+- [ ] **Valori mancanti nelle schede** (controllo del 19/11): contro le navi solo l'artiglieria tra le unità di terra;
+  danno agli edifici assente per anticarro, contraerea, sanità e per tutte le navi; contro i sottomarini nulla per caccia e
+  bombardiere strategico; costa nulla per sottomarino e portaerei (giusto, ma da scrivere come 0).
+- [ ] **Danni agli edifici** (bombardamenti di aerei, artiglieria e navi): i valori `vsBuilding` ci sono ma il motore non
+  li usa ancora (la roadmap li dava per fatti).
+- [ ] **Combattimento aria-aria:** i valori `vsAir` ci sono ma non si usano (serve la pattuglia).
 - [ ] **Bonus di difesa in casa** (wiki: +15% di danno e −15% di danno subito nelle province core) e **difensori sommati**
   nella stessa zona (limite di 10 unità per classe sul gruppo intero).
 - [x] **Barra dei comandi**: Aggiungi tappa, Muovi, Attacca, Treno, Distruggi i ponti, Dividi e Ritarda in finestrelle a
