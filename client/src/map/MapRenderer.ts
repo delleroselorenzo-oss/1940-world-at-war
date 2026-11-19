@@ -2,7 +2,7 @@ import { Application, Assets, Container, Graphics, Sprite, Text, type Texture, t
 import type { Army, Fleet, Squadron } from "@waw/shared";
 import type { LngLat } from "@waw/shared";
 import { LinkLayer } from "./LinkLayer.js";
-import { ArmyLayer } from "./ArmyLayer.js";
+import { ArmyLayer, type RouteChoice } from "./ArmyLayer.js";
 import { CityLayer } from "./CityLayer.js";
 import { FleetLayer } from "./FleetLayer.js";
 import { SeaLayer } from "./SeaLayer.js";
@@ -232,6 +232,10 @@ export class MapRenderer {
   }
 
   /** Tappe scelte per il prossimo ordine dell'armata selezionata. */
+  setRouteChoices(choices: RouteChoice[]): void {
+    this.armyLayer.setRouteChoices(choices);
+  }
+
   setDraftStops(points: LngLat[]): void {
     this.armyLayer.setDraftStops(points);
   }

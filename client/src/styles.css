@@ -2333,3 +2333,58 @@ p.effect {
   white-space: nowrap;
   pointer-events: none;
 }
+
+/* Scelta tra guado e giro intorno quando il percorso più rapido passa un fiume senza ponte (sopra la barra degli ordini). */
+.ford-choice {
+  position: absolute;
+  left: 16px;
+  bottom: 152px;
+  max-width: calc(100% - 32px);
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bar);
+  color: #f4f0e6;
+  box-shadow: var(--shadow);
+}
+
+.ford-choice p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ford-choice-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ford-choice button {
+  display: grid;
+  gap: 2px;
+  padding: 7px 12px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 7px;
+  background: linear-gradient(#3a3832, #24221e);
+  color: #f4f0e6;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ford-choice button small {
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.ford-choice button.ford {
+  border-color: #5aa9e6;
+}
+
+.ford-choice button.around {
+  border-color: #f2c14e;
+}
+
+.ford-choice button:hover {
+  filter: brightness(1.12);
+}

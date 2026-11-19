@@ -26,6 +26,11 @@ export const MOVEMENT = {
    * come le soste del treno), poi la traversata alla velocità dei trasporti (`NAVAL.transportKmh`).
    */
   ferryBoardMinutes: 60,
+  /**
+   * Guado: passare un fiume dove non c'è un ponte (né storico né di barche) costa questa sosta (accorciata dal fattore di
+   * velocità come le altre soste). Il percorso a guado si sceglie con l'ordine di marcia (`ford`).
+   */
+  fordMinutes: 360,
   /** Due armate della stessa nazione ferme entro questa distanza si uniscono. */
   mergeRadiusKm: 3,
 } as const;

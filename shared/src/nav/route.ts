@@ -33,6 +33,8 @@ export interface Route {
   sea?: boolean[];
   /** Ponti attraversati (indici in `nav.bridges`), solo se il percorso li conosce (`findRoute` sì). */
   bridges?: number[];
+  /** Per ogni tratto: minuti di sosta prima di percorrerlo (un guado sulla rete; assente = nessuna). */
+  waits?: number[];
 }
 
 export interface RouteOptions {
@@ -259,6 +261,8 @@ export function joinRoutes(legs: Route[]): Route {
   const out: Route = { points: [...first.points], onRoad: [...first.onRoad], rail: [...first.rail], terrain: [...first.terrain], km: first.km };
   const anySea = legs.some((l) => l.sea?.some(Boolean));
   const sea: boolean[] = anySea ? [...(first.sea ?? first.onRoad.map(() => false))] : [];
+  const anyWait = legs.some((l) => l.waits?.some((w) => w > 0));
+  const waits: number[] = anyWait ? [...(first.waits ?? first.onRoad.map(() => 0))] : [];
   for (const leg of legs.slice(1)) {
     const end = out.points[out.points.length - 1]!;
     const start = leg.points[0]!;
@@ -269,6 +273,7 @@ export function joinRoutes(legs: Route[]): Route {
       out.rail.push(0);
       out.terrain.push(1);
       if (anySea) sea.push(false);
+      if (anyWait) waits.push(0);
       out.km += flatKm(end, start);
     }
     out.points.push(...leg.points.slice(1));
@@ -276,9 +281,11 @@ export function joinRoutes(legs: Route[]): Route {
     out.rail.push(...leg.rail);
     out.terrain.push(...leg.terrain);
     if (anySea) sea.push(...(leg.sea ?? leg.onRoad.map(() => false)));
+    if (anyWait) waits.push(...(leg.waits ?? leg.onRoad.map(() => 0)));
     out.km += leg.km;
   }
   if (anySea) out.sea = sea;
+  if (anyWait) out.waits = waits;
   return out;
 }
 

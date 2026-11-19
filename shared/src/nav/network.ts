@@ -33,8 +33,13 @@ export interface NetworkOptions {
   closedBridges?: ReadonlySet<number>;
   /** Passaggi aperti dai ponti di barche (per i tratti fuori rete, come in `findRoute`). */
   openPassages?: ReadonlySet<number>;
-  /** Dove sono i ponti di barche: uno vicino a un ponte distrutto riapre il collegamento. */
+  /** Dove sono i ponti di barche: uno vicino a un ponte distrutto (o a un fiume senza ponte) riapre il collegamento. */
   pontoons?: readonly LngLat[];
+  /**
+   * Passare a guado i fiumi senza ponte (ponte mai esistito, `Bridge.historic` falso, o distrutto) con una sosta di
+   * `MOVEMENT.fordMinutes`; senza, lì il collegamento è chiuso e si gira intorno.
+   */
+  ford?: boolean;
   speedKmh: number;
   /** Moltiplicatore della velocità fuori strada nella cella (il terreno). */
   terrainFactor?(cell: number): number;
@@ -244,6 +249,40 @@ export function snapToNetwork(nav: NavData, from: LngLat, at: LngLat): LngLat {
   return node ?? nearestLink(net, at, 1000, true)?.at ?? at;
 }
 
+/**
+ * Il pezzo di collegamento `c` (da `from` a `to` lungo `l`) spezzato nei punti dei guadi (distanze dall'inizio del
+ * collegamento): `fordAfter` dice quali tratti cominciano su un guado.
+ */
+function splitAt(c: { points: LngLat[]; onRoad: boolean[]; seg: number[] }, l: NetLink, from: number, to: number, fords: number[]) {
+  const out = { points: [c.points[0]!], onRoad: [] as boolean[], seg: [] as number[], fordAfter: [] as number[] };
+  if (!fords.length) return { ...c, fordAfter: [] as number[] };
+  const dir = to >= from ? 1 : -1;
+  // Distanza lungo il collegamento di ogni punto del pezzo.
+  let along = from;
+  const pending = [...fords].sort((x, y) => (x - y) * dir);
+  for (let i = 1; i < c.points.length; i++) {
+    const p = c.points[i - 1]!;
+    const q = c.points[i]!;
+    const len = flatKm(p, q);
+    const end = along + dir * len;
+    while (pending.length && (pending[0]! - along) * dir >= 0 && (end - pending[0]!) * dir > 0) {
+      const d = pending.shift()!;
+      const t = len === 0 ? 0 : Math.abs(d - along) / len;
+      const at: LngLat = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+      out.points.push(at);
+      out.onRoad.push(c.onRoad[i - 1]!);
+      out.seg.push(c.seg[i - 1]!);
+      out.fordAfter.push(out.seg.length);
+    }
+    out.points.push(q);
+    out.onRoad.push(c.onRoad[i - 1]!);
+    out.seg.push(c.seg[i - 1]!);
+    along = end;
+  }
+  void l;
+  return out;
+}
+
 /** Pezzo di collegamento tra due distanze dall'inizio (al contrario se `from` > `to`). */
 function cut(l: NetLink, from: number, to: number): { points: LngLat[]; onRoad: boolean[]; seg: number[] } {
   const reverse = from > to;
@@ -319,11 +358,15 @@ export function findNetworkRoute(nav: NavData, from: LngLat, to: LngLat, options
   const ferryBoard = MOVEMENT.ferryBoardMinutes / MOVEMENT.speedFactor;
 
   /** Il collegamento si può percorrere tra le due distanze (territorio e ponti)? */
-  const bridgeOpen = (b: { index: number }) => {
-    if (!options.closedBridges?.has(b.index)) return true;
-    const at = nav.bridges[b.index]!.at;
-    return (options.pontoons ?? []).some((p) => flatKm(p, at) <= PONTOON_KM);
+  /** Si passa il fiume: sul ponte ("open"), a guado ("ford") o no ("closed"). */
+  const crossingOf = (b: { index: number }): "open" | "ford" | "closed" => {
+    const bridge = nav.bridges[b.index]!;
+    if (bridge.historic !== false && !options.closedBridges?.has(b.index)) return "open";
+    if ((options.pontoons ?? []).some((p) => flatKm(p, bridge.at) <= PONTOON_KM)) return "open";
+    return options.ford ? "ford" : "closed";
   };
+  const bridgeOpen = (b: { index: number }) => crossingOf(b) !== "closed";
+  const fordMinutes = MOVEMENT.fordMinutes / MOVEMENT.speedFactor;
   const linkOpen = (link: number, lo = 0, hi = Infinity) => {
     const l = net.links[link]!;
     if (!l.provinces.every((p) => options.canEnterProvince(p))) return false;
@@ -336,10 +379,13 @@ export function findNetworkRoute(nav: NavData, from: LngLat, to: LngLat, options
     return Math.min(rail.speedAt(cellAt(nav, l.points[0]!)), rail.speedAt(cellAt(nav, l.points[l.points.length - 1]!)));
   };
 
-  /** Pezzo di collegamento come percorso, a piedi o in treno. */
+  /** Pezzo di collegamento come percorso, a piedi o in treno; i guadi diventano soste sulla riva. */
   const piece = (link: number, a: number, b: number, train = 0): { route: Route; minutes: number } => {
     const l = net.links[link]!;
-    const c = cut(l, a, b);
+    const lo = Math.min(a, b);
+    const hi = Math.max(a, b);
+    const fords = l.bridges.filter((br) => br.along > lo && br.along < hi && crossingOf(br) === "ford").map((br) => br.along);
+    const c = splitAt(cut(l, a, b), l, a, b, fords);
     const terr = segTerrain(link);
     const sea = c.seg.map((s) => l.sea[s] ?? false);
     // Linee dritte, tempi della strada vera: a terra si va più piano di `stretch` (anche in treno), in mare no.
@@ -352,7 +398,8 @@ export function findNetworkRoute(nav: NavData, from: LngLat, to: LngLat, options
       km: 0,
     };
     if (sea.some(Boolean)) route.sea = sea;
-    let time = 0;
+    if (c.fordAfter.length) route.waits = c.seg.map((_, i) => (c.fordAfter.includes(i) ? fordMinutes : 0));
+    let time = c.fordAfter.length * fordMinutes;
     for (let i = 1; i < c.points.length; i++) {
       const km = flatKm(c.points[i - 1]!, c.points[i]!);
       route.km += km;

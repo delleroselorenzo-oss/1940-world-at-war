@@ -3,6 +3,7 @@ import type { Army, Fleet, LngLat, Squadron } from "@waw/shared";
 import type { LoadedMap } from "./loadMap.js";
 import { MapRenderer, type ProvinceStyle } from "./MapRenderer.js";
 import type { MapWorks } from "./TerrainLayer.js";
+import type { RouteChoice } from "./ArmyLayer.js";
 
 export interface MapViewHandle {
   zoomBy(factor: number): void;
@@ -28,6 +29,8 @@ interface MapViewProps {
   selectedArmyId: string | null;
   /** Tappe scelte per il prossimo ordine dell'armata selezionata ("Aggiungi tappa"). */
   draftStops?: LngLat[];
+  /** Percorsi tra cui scegliere (guado o giro intorno), con l'orario d'arrivo. */
+  routeChoices?: RouteChoice[];
   /** Mostra la rete fissa tra le province (proposta). */
   showLinks?: boolean;
   selectedSquadronId: string | null;
@@ -56,6 +59,7 @@ export function MapView({
   targeting,
   selectedArmyId,
   draftStops,
+  routeChoices,
   showLinks,
   selectedSquadronId,
   selectedFleetId,
@@ -169,6 +173,10 @@ export function MapView({
   useEffect(() => {
     rendererRef.current?.setDraftStops(draftStops ?? []);
   }, [draftStops]);
+
+  useEffect(() => {
+    rendererRef.current?.setRouteChoices(routeChoices ?? []);
+  }, [routeChoices]);
 
   const showLinksRef = useRef(!!showLinks);
   showLinksRef.current = !!showLinks;

@@ -28,6 +28,11 @@ import {
   type GameState,
   type Vision,
   snapToNetwork,
+  marchPlanVia,
+  moverOf,
+  scheduleRoute,
+  formatGameTime,
+  type Order,
 } from "@waw/shared";
 import { ArmyPanel, type ArmyMode } from "./ArmyPanel.js";
 import { BuildingsPanel } from "./BuildingsPanel.js";
@@ -142,6 +147,17 @@ function Game({ map }: { map: LoadedMap }) {
   const [delayMinutes, setDelayMinutes] = useState(0);
   // Scelta del treno: resta impostata finché il giocatore non la cambia.
   const [useRail, setUseRail] = useState(false);
+  /** "Distruggi i ponti dopo il passaggio" per il prossimo ordine di marcia. */
+  const [blowBridges, setBlowBridges] = useState(false);
+  /**
+   * Il percorso più rapido passa un fiume senza ponte: si sceglie tra il guado e il giro intorno (due frecce sulla
+   * mappa con l'orario d'arrivo). `around` è null se non c'è un'altra strada.
+   */
+  const [fordChoice, setFordChoice] = useState<{
+    ford: { points: LngLat[]; eta: number };
+    around: { points: LngLat[]; eta: number } | null;
+    send(ford: boolean): void;
+  } | null>(null);
   // Pannello della squadriglia: il prossimo tocco sulla mappa sceglie la base d'arrivo ("Vola") o il bersaglio ("Attacca").
   const [squadronMode, setSquadronMode] = useState<SquadronMode>(null);
   // Pannello della flotta: il prossimo tocco sulla mappa dà la meta ("Naviga").
@@ -288,27 +304,59 @@ function Game({ map }: { map: LoadedMap }) {
       const enemy = wouldStartWar(state, map.nav, state.playerNation, at);
       const name = enemy ? (map.nations.get(enemy)?.name ?? enemy) : "";
       if (enemy && !window.confirm(`${name}: entrare nel suo territorio senza accordi significa entrare in guerra. Vuoi procedere?`)) return;
-      const error = game.order(
+      const delay = append ? (selectedArmy.departure ? Math.max(0, Math.ceil(selectedArmy.departure.at - now)) : 0) : delayMinutes;
+      const rail = append ? selectedArmy.useRail : useRail;
+      const blow = append ? (selectedArmy.blowBridges ?? false) : blowBridges;
+      const orderOf = (ford: boolean): Order =>
         append
-          ? {
-              type: "move",
-              army: selectedArmy.id,
-              target: at,
-              attack: selectedArmy.assault,
-              delayMinutes: selectedArmy.departure ? Math.max(0, Math.ceil(selectedArmy.departure.at - now)) : 0,
-              rail: selectedArmy.useRail,
-              via,
-            }
-          : { type: "move", army: selectedArmy.id, target: at, attack, delayMinutes, rail: useRail },
-      );
-      setOrderError(error);
-      // Il pulsante vale per un solo ordine.
-      if (!error) {
-        setArmyMode(null);
-        setDelayMinutes(0);
+          ? { type: "move", army: selectedArmy.id, target: at, attack: selectedArmy.assault, delayMinutes: delay, rail, via, ford, blow }
+          : { type: "move", army: selectedArmy.id, target: at, attack, delayMinutes: delay, rail, ford, blow };
+      const send = (ford: boolean) => {
+        setFordChoice(null);
+        const error = game.order(orderOf(ford));
+        setOrderError(error);
+        // Il pulsante vale per un solo ordine.
+        if (!error) {
+          setArmyMode(null);
+          setDelayMinutes(0);
+          setBlowBridges(false);
+        }
+      };
+      // Guado o giro: se il percorso più rapido passa un fiume senza ponte, il giocatore sceglie.
+      const from = armyPosition(selectedArmy, now);
+      const plan = (ford: boolean) => marchPlanVia(state, map.nav, state.playerNation, from, via, at, moverOf(selectedArmy, rail, ford));
+      const eta = (route: Parameters<typeof scheduleRoute>[0], ford: boolean) =>
+        scheduleRoute(route, moverOf(selectedArmy, rail, ford), now + delay).times.at(-1)!;
+      const viaFord = plan(true);
+      if (typeof viaFord !== "string" && viaFord.route.waits?.some((w) => w > 0)) {
+        const around = plan(false);
+        const fordEta = eta(viaFord.route, true);
+        const aroundEta = typeof around === "string" ? null : eta(around.route, false);
+        if (aroundEta === null || fordEta < aroundEta) {
+          setFordChoice({
+            ford: { points: viaFord.route.points, eta: fordEta },
+            around: typeof around === "string" || aroundEta === null ? null : { points: around.route.points, eta: aroundEta },
+            send,
+          });
+          return;
+        }
       }
+      send(false);
     },
-    [state, selectedArmy, map, game, delayMinutes, useRail, armyMode],
+    [state, selectedArmy, map, game, delayMinutes, useRail, armyMode, blowBridges],
+  );
+
+  // La scelta tra guado e giro vale per l'armata e l'ordine di adesso.
+  useEffect(() => setFordChoice(null), [selectedArmy?.id, armyMode]);
+  const routeChoices = useMemo(
+    () =>
+      fordChoice
+        ? [
+            ...(fordChoice.around ? [{ points: fordChoice.around.points, label: `Giro · ${formatGameTime(fordChoice.around.eta)}`, color: "#f2c14e" }] : []),
+            { points: fordChoice.ford.points, label: `Guado · ${formatGameTime(fordChoice.ford.eta)}`, color: "#5aa9e6" },
+          ]
+        : [],
+    [fordChoice],
   );
 
   const targeting = myArmySelected && armyMode !== null;
@@ -549,6 +597,7 @@ function Game({ map }: { map: LoadedMap }) {
         selectedSquadronId={selectedSquadron?.id ?? null}
         selectedFleetId={selectedFleet?.id ?? null}
         highlighted={choosingBase ? reachableBases : highlighted}
+        routeChoices={routeChoices}
         now={game.nowExact}
         onSelect={onMapProvince}
         onSelectArmy={onMapArmy}
@@ -639,7 +688,29 @@ function Game({ map }: { map: LoadedMap }) {
             setOrderError(null);
           }}
           onStop={() => setOrderError(game.order({ type: "stop", army: selectedArmy.id }))}
+          blow={blowBridges}
+          onBlow={setBlowBridges}
         />
+      )}
+      {fordChoice && (
+        <div className="ford-choice" role="dialog" aria-label="Fiume senza ponte">
+          <p>Il percorso più rapido passa un fiume senza ponte.</p>
+          <div className="ford-choice-buttons">
+            <button className="ford" onClick={() => fordChoice.send(true)}>
+              Guado
+              <small>arrivo {formatGameTime(fordChoice.ford.eta)}</small>
+            </button>
+            {fordChoice.around && (
+              <button className="around" onClick={() => fordChoice.send(false)}>
+                Giro intorno
+                <small>arrivo {formatGameTime(fordChoice.around.eta)}</small>
+              </button>
+            )}
+            <button className="cancel" onClick={() => setFordChoice(null)}>
+              Annulla
+            </button>
+          </div>
+        </div>
       )}
       {state && <Dock active={dockActive} pending={pendingProposals} onOpen={openDock} />}
 

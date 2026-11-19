@@ -25,6 +25,11 @@ export interface Bridge {
    * solo questi si vedono e si possono distruggere; gli altri servono alla griglia del fuori strada.
    */
   network?: boolean;
+  /**
+   * Ponte della rete che c'era davvero nel 1933 (strada o ferrovia vera vicina). Falso: lì la linea passa il fiume senza
+   * ponte, e si attraversa solo a guado o dopo aver costruito un ponte di barche. Assente = c'era.
+   */
+  historic?: boolean;
 }
 
 /** I ponti che contano per il gioco: quelli della rete se ci sono, altrimenti tutti (mappe di prova). */

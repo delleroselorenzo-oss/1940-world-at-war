@@ -107,6 +107,7 @@ export function planRoute(
       canEnterProvince: (index) => allowed[index - 1] === true,
       ...crossings(state, nav),
       pontoons: Object.values(state.pontoons).map((p) => p.at),
+      ford: mover.ford ?? false,
       speedKmh: mover.speedKmh,
       terrainFactor,
       rail,

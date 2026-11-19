@@ -23,12 +23,14 @@ export interface Mover {
   boardMinutes: number;
   /** Può prendere il treno? (scelta del giocatore) */
   useRail: boolean;
+  /** Passa i fiumi senza ponte a guado? (scelta del giocatore) */
+  ford?: boolean;
   /** Velocità su ogni terreno come frazione di `speedKmh` (fuori strada; su strada il calo è a metà). */
   terrain: Record<Terrain, number>;
 }
 
-export function moverOf(army: Army, useRail = army.useRail): Mover {
-  return { speedKmh: armySpeedKmh(army), boardMinutes: boardMinutes(army.units.length), useRail, terrain: armyTerrainSpeeds(army) };
+export function moverOf(army: Army, useRail = army.useRail, ford = army.ford ?? false): Mover {
+  return { speedKmh: armySpeedKmh(army), boardMinutes: boardMinutes(army.units.length), useRail, ford, terrain: armyTerrainSpeeds(army) };
 }
 
 /**
@@ -38,12 +40,16 @@ export function moverOf(army: Army, useRail = army.useRail): Mover {
  */
 export function scheduleRoute(route: RouteLeg, mover: Mover, start: number): ArmyMove {
   // Le soste di una marcia precedente si tolgono: si ricalcolano qui.
-  const legs: { to: LngLat; onRoad: boolean; rail: number; terrain: number; sea: boolean }[] = [];
+  // Le soste di guado (anche quelle di una marcia precedente, `waits`) passano al tratto che le segue.
+  const legs: { to: LngLat; onRoad: boolean; rail: number; terrain: number; sea: boolean; wait: number }[] = [];
+  let wait = 0;
   for (let i = 1; i < route.points.length; i++) {
     const to = route.points[i]!;
     const prev = route.points[i - 1]!;
+    wait += route.waits?.[i - 1] ?? 0;
     if (to[0] === prev[0] && to[1] === prev[1]) continue;
-    legs.push({ to, onRoad: route.onRoad[i - 1]!, rail: route.rail[i - 1] ?? 0, terrain: route.terrain?.[i - 1] ?? 1, sea: route.sea?.[i - 1] ?? false });
+    legs.push({ to, onRoad: route.onRoad[i - 1]!, rail: route.rail[i - 1] ?? 0, terrain: route.terrain?.[i - 1] ?? 1, sea: route.sea?.[i - 1] ?? false, wait });
+    wait = 0;
   }
   const points = [route.points[0]!];
   const times = [start];
@@ -51,13 +57,15 @@ export function scheduleRoute(route: RouteLeg, mover: Mover, start: number): Arm
   const rail: number[] = [];
   const terrain: number[] = [];
   const sea: boolean[] = [];
-  const pause = (kmh: number, minutes = mover.boardMinutes, ferry = false) => {
+  const waits: number[] = [];
+  const pause = (kmh: number, minutes = mover.boardMinutes, ferry = false, ford = false) => {
     points.push(points[points.length - 1]!);
     times.push(times[times.length - 1]! + minutes);
     onRoad.push(true);
     rail.push(kmh);
     terrain.push(1);
     sea.push(ferry);
+    waits.push(ford ? minutes : 0);
   };
   legs.forEach((leg, i) => {
     const before = i > 0 ? legs[i - 1]!.rail : 0;
@@ -65,6 +73,8 @@ export function scheduleRoute(route: RouteLeg, mover: Mover, start: number): Arm
     if (leg.rail === 0 && before > 0) pause(before); // scende
     // Traghetto: una sosta per imbarcarsi e la traversata alla velocità dei trasporti.
     if (leg.sea && !(i > 0 && legs[i - 1]!.sea)) pause(0, MOVEMENT.ferryBoardMinutes / MOVEMENT.speedFactor, true);
+    // Guado: una sosta sulla riva prima di passare.
+    if (leg.wait > 0) pause(0, leg.wait, false, true);
     const kmh = leg.sea ? travelKmh(NAVAL.transportKmh) : leg.rail || mover.speedKmh * (leg.onRoad ? MOVEMENT.roadFactor : MOVEMENT.offRoadFactor) * leg.terrain;
     times.push(times[times.length - 1]! + (flatKm(points[points.length - 1]!, leg.to) / kmh) * 60);
     points.push(leg.to);
@@ -72,10 +82,11 @@ export function scheduleRoute(route: RouteLeg, mover: Mover, start: number): Arm
     rail.push(leg.rail);
     terrain.push(leg.terrain);
     sea.push(leg.sea);
+    waits.push(0);
   });
   const last = legs.at(-1)?.rail ?? 0;
   if (last > 0) pause(last);
-  return { points, times, onRoad, rail, terrain, ...(sea.some(Boolean) ? { sea } : {}) };
+  return { points, times, onRoad, rail, terrain, ...(sea.some(Boolean) ? { sea } : {}), ...(waits.some((w) => w > 0) ? { waits } : {}) };
 }
 
 /** Posizione dell'armata al minuto `now`. */
@@ -105,7 +116,7 @@ export function armyPosition(army: Army, now: number): LngLat {
  * Null se a quell'ora la marcia era già finita.
  */
 export function remainingRoute(move: ArmyMove, at: number, from: LngLat): RouteLeg | null {
-  const { points, times, onRoad, rail, terrain, sea } = move;
+  const { points, times, onRoad, rail, terrain, sea, waits } = move;
   const next = times.findIndex((t) => t > at);
   if (next <= 0) return null;
   return {
@@ -114,6 +125,7 @@ export function remainingRoute(move: ArmyMove, at: number, from: LngLat): RouteL
     rail: rail.slice(next - 1),
     terrain: terrain?.slice(next - 1),
     ...(sea ? { sea: sea.slice(next - 1) } : {}),
+    ...(waits ? { waits: waits.slice(next - 1) } : {}),
   };
 }
 

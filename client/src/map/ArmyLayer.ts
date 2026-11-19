@@ -66,6 +66,13 @@ interface Badge {
   y: number;
 }
 
+/** Percorso tra cui scegliere prima di dare l'ordine (guado o giro intorno). */
+export interface RouteChoice {
+  points: LngLat[];
+  label: string;
+  color: string;
+}
+
 export class ArmyLayer {
   readonly container = new Container();
   readonly path = new Graphics();
@@ -76,6 +83,9 @@ export class ArmyLayer {
   private readonly stopMarkers: StopMarker[] = [];
   /** Tappe scelte per il prossimo ordine (non ancora date). */
   private draft: LngLat[] = [];
+  /** Percorsi tra cui scegliere (guado o giro): frecce con l'orario d'arrivo. */
+  private choices: RouteChoice[] = [];
+  private readonly choiceLabels: Text[] = [];
   private readonly badges = new Map<string, Badge>();
   private armies: Army[] = [];
   private playerNation: string | null = null;
@@ -118,6 +128,35 @@ export class ArmyLayer {
 
   setDraftStops(points: LngLat[]): void {
     this.draft = points;
+  }
+
+  setRouteChoices(choices: RouteChoice[]): void {
+    this.choices = choices;
+  }
+
+  /** Frecce dei percorsi tra cui scegliere, con l'etichetta (orario d'arrivo) a metà strada. */
+  private drawChoices(g: Graphics, px: number): void {
+    while (this.choiceLabels.length < this.choices.length) {
+      const t = new Text({
+        text: "",
+        resolution: 2,
+        style: { fontFamily: "system-ui, sans-serif", fontSize: 13, fontWeight: "700", fill: "#ffffff", stroke: { color: "#1c1a16", width: 4, join: "round" } },
+      });
+      t.anchor.set(0.5, 1.2);
+      this.choiceLabels.push(t);
+      this.stops.addChild(t);
+    }
+    this.choiceLabels.forEach((t, i) => {
+      const c = this.choices[i];
+      t.visible = !!c;
+      if (!c) return;
+      const pts = c.points.map((p) => project(p));
+      drawArrow(g, pts, px, c.color, true, 0.95);
+      const mid = pts[Math.floor(pts.length / 2)]!;
+      t.text = c.label;
+      t.position.set(mid[0], mid[1]);
+      t.scale.set(px);
+    });
   }
 
   /** Da chiamare a ogni fotogramma: aggiorna posizioni e percorso. */
@@ -291,6 +330,7 @@ export class ArmyLayer {
     const g = this.path.clear();
     const army = this.armies.find((a) => a.id === this.selected);
     const px = 1 / cam.scale;
+    this.drawChoices(g, px);
     // Tappe che si stanno scegliendo: linea sottile dall'armata a una tappa dopo l'altra (il percorso vero si calcola con l'ordine).
     if (army && this.draft.length > 0) {
       const [sx, sy] = project(armyPosition(army, now));

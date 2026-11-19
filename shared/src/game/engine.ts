@@ -8,6 +8,7 @@ import { ARMOR_CLASSES, STARTING_ARMIES, UNIT_TYPES, type UnitTypeId } from "../
 import type { LngLat, MapData, NationId, Province } from "../map/types.js";
 import { flatKm, provinceIdAt } from "../nav/grid.js";
 import { networkPoint } from "../nav/network.js";
+import { gameBridges } from "../nav/types.js";
 import type { NavData } from "../nav/types.js";
 import { airOps, evacuateBases, nextAirEvent } from "./air.js";
 import { CONVOY, isShipType } from "../data/naval.js";
@@ -296,7 +297,7 @@ function sample(s: GameState, world: EngineWorld, t: number): boolean {
     from.set(a.id, armyPosition(a, t0));
     to.set(a.id, armyPosition(a, t));
   }
-  let changed = false;
+  let changed = blowPassedBridges(s, world, t0, t);
 
   if (nav)
     for (const a of armies) {
@@ -530,6 +531,63 @@ function loseHospitals(s: GameState, world: EngineWorld, t: number) {
     delete s.hospitals[h.id];
     logEvent(s, { time: t, type: "works", what: "hospitalLost", by: h.owner, at: h.at, province: world.nav ? provinceIdAt(world.nav, h.at) : null, river: null });
   }
+}
+
+/** Un ponte è "passato" se la marcia gli passa a meno di questa distanza (km). */
+const BLOW_KM = 1;
+
+/**
+ * "Distruggi i ponti dopo il passaggio" (`Army.blowBridges`): i ponti storici intatti e i ponti di barche che la marcia
+ * passa tra `t0` e `t` saltano appena l'armata è dall'altra parte. Lo può fare qualsiasi armata. Dice se è successo.
+ */
+function blowPassedBridges(s: GameState, world: EngineWorld, t0: number, t: number): boolean {
+  const nav = world.nav;
+  if (!nav) return false;
+  let blown = false;
+  for (const a of Object.values(s.armies)) {
+    if (!a.blowBridges || !a.move) continue;
+    const { points, times } = a.move;
+    const passed: { kind: "bridge" | "pontoon"; id: string; at: LngLat; river: string | null }[] = [];
+    for (let i = 1; i < points.length; i++) {
+      if (times[i]! <= t0 || times[i - 1]! > t) continue;
+      const p = points[i - 1]!;
+      const q = points[i]!;
+      if (p[0] === q[0] && p[1] === q[1]) continue;
+      const when = (at: LngLat) => {
+        const k = Math.cos((at[1] * Math.PI) / 180);
+        const dx = (q[0] - p[0]) * k;
+        const dy = q[1] - p[1];
+        const f = Math.max(0, Math.min(1, (((at[0] - p[0]) * k) * dx + (at[1] - p[1]) * dy) / (dx * dx + dy * dy)));
+        return times[i - 1]! + f * (times[i]! - times[i - 1]!);
+      };
+      const down = new Set(s.destroyedBridges);
+      for (const b of gameBridges(nav)) {
+        if (b.historic === false || down.has(b.id) || segmentDistanceKm(p, q, b.at) > BLOW_KM) continue;
+        const tb = when(b.at);
+        if (tb > t0 && tb <= t) passed.push({ kind: "bridge", id: b.id, at: b.at, river: b.river });
+      }
+      for (const pt of Object.values(s.pontoons)) {
+        if (segmentDistanceKm(p, q, pt.at) > BLOW_KM) continue;
+        const tb = when(pt.at);
+        if (tb > t0 && tb <= t) passed.push({ kind: "pontoon", id: pt.id, at: pt.at, river: pt.river });
+      }
+    }
+    for (const x of passed) {
+      const event = { time: t, type: "works" as const, by: a.owner, at: x.at, province: provinceIdAt(nav, x.at), river: x.river };
+      if (x.kind === "bridge") {
+        if (s.destroyedBridges.includes(x.id)) continue;
+        s.destroyedBridges.push(x.id);
+        logEvent(s, { ...event, what: "bridgeDestroyed" });
+      } else {
+        if (!s.pontoons[x.id]) continue;
+        delete s.pontoons[x.id];
+        logEvent(s, { ...event, what: "pontoonDestroyed" });
+      }
+      reroute(s, world, x.at, t);
+      blown = true;
+    }
+  }
+  return blown;
 }
 
 /** Lavori finiti al minuto `t`: si applica il risultato e, se un passaggio si chiude, chi ci passava cambia strada. */

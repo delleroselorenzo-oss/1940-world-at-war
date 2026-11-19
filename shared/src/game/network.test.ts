@@ -4,7 +4,7 @@ import { flatKm } from "../nav/grid.js";
 import { straighten } from "../nav/links.js";
 import { networkPoint, snapToNetwork } from "../nav/network.js";
 import { landingPoints, shoreOf } from "./amphibious.js";
-import { createGame } from "./engine.js";
+import { advance, createGame } from "./engine.js";
 import { pairKey } from "./diplomacy.js";
 import { availableWorks } from "./works.js";
 import { scheduleRoute } from "./movement.js";
@@ -76,6 +76,43 @@ describe("rete fissa tra le province", () => {
     const pontoon = { id: "p1", owner: "AAA", cells: [2 * 23 + 9, 2 * 23 + 10] as [number, number], at: cell(9, 3), river: "Fiume" };
     const fixed = { ...broken, pontoons: { p1: pontoon } };
     expect(planRoute(fixed, world.nav, "AAA", A1, A3)).not.toBeNull();
+  });
+
+  it("dove non c'era un ponte si passa solo a guado, con una sosta sulla riva", () => {
+    const world = testWorld({ network: true });
+    const nav = { ...world.nav, bridges: world.nav.bridges.map((b) => ({ ...b, historic: false })) };
+    const game = newGame({ ...world, nav });
+    const foot = { speedKmh: 20, boardMinutes: 5, useRail: false, terrain: terrainSpeeds(["infantry"]) };
+    expect(planRoute(game, nav, "AAA", A1, A3, foot)).toBeNull();
+    const route = planRoute(game, nav, "AAA", A1, A3, { ...foot, ford: true })!;
+    expect(route).not.toBeNull();
+    const wait = MOVEMENT.fordMinutes / MOVEMENT.speedFactor;
+    expect(route.waits!.filter((w) => w > 0)).toEqual([wait]);
+    // La sosta è sul fiume, non sul centro della provincia.
+    const at = route.points[route.waits!.findIndex((w) => w > 0)]!;
+    expect(flatKm(at, nav.bridges[0]!.at)).toBeLessThan(5);
+    const plain = scheduleRoute(planRoute(newGame(world), world.nav, "AAA", A1, A3, foot)!, foot, 0);
+    const forded = scheduleRoute(route, { ...foot, ford: true }, 0);
+    expect(forded.times.at(-1)! - plain.times.at(-1)!).toBeCloseTo(wait);
+    // Un ponte di barche vicino riapre il passaggio anche senza guado.
+    const pontoon = { id: "p1", owner: "AAA", cells: [2 * 23 + 9, 2 * 23 + 10] as [number, number], at: cell(9, 3), river: "Fiume" };
+    expect(planRoute({ ...game, pontoons: { p1: pontoon } }, nav, "AAA", A1, A3, foot)).not.toBeNull();
+  });
+
+  it("con 'distruggi i ponti dopo il passaggio' il ponte salta appena l'armata l'ha passato", () => {
+    const world = testWorld({ network: true });
+    const game = newGame(world);
+    const army = { id: "a", owner: "AAA", position: A1, move: null, attacking: false, halted: null, assault: false, useRail: false, departure: null, task: null, units: [{ id: "u", type: "infantry" as const, hp: 100 }] };
+    const r = applyOrder({ ...game, armies: { a: army } }, world, "AAA", { type: "move", army: "a", target: A3, blow: true });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const arrival = r.state.armies.a!.move!.times.at(-1)!;
+    const after = advance(r.state, world, arrival + 10);
+    expect(after.destroyedBridges).toEqual(["br1"]);
+    expect(after.events.some((e) => e.type === "works" && e.what === "bridgeDestroyed")).toBe(true);
+    // Senza l'opzione il ponte resta.
+    const plain = applyOrder({ ...game, armies: { a: army } }, world, "AAA", { type: "move", army: "a", target: A3 });
+    if (plain.ok) expect(advance(plain.state, world, arrival + 10).destroyedBridges).toEqual([]);
   });
 
   it("il treno corre sui collegamenti con la ferrovia", () => {

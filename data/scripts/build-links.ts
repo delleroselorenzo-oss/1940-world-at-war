@@ -105,6 +105,11 @@ for (const s of left) console.log(`  ${s}`);
 // Ponti della rete: dove una linea attraversa un fiume (deciso il 19/11/2026). Sono i soli che si vedono e che il genio
 // può distruggere; un collegamento con il ponte distrutto è interrotto finché non c'è un ponte di barche.
 const bridges: Bridge[] = [];
+/** Un attraversamento ha un ponte storico se c'è un ponte vero entro questa distanza (km). */
+const HISTORIC_KM = 6;
+const realBridges = nav.bridges.filter((b) => !b.network);
+const realById = new Map(realBridges.map((b) => [b.id, b]));
+let skippedCrossings = 0;
 const riverSegs = nav.rivers.flatMap((r) =>
   r.lines.flatMap((line) =>
     line.slice(1).map((q, k) => {
@@ -136,14 +141,21 @@ for (let i = 0; i < links.length; i++) {
       if (at && !found.some((f) => f.river === r.river && flatKm(f.at, at) < 3)) found.push({ at, river: r.river });
     }
   }
-  const ids = found.map((f) => {
+  // Ponti veri attraversati dalla strada vera del collegamento (ids di nav.bridges, calcolati da buildProvinceLinks).
+  const onRoute = (l.bridges ?? []).map((id) => realById.get(id)).filter((b): b is Bridge => !!b);
+  // Conta solo se la strada vera tra le due province passava quel fiume (su un ponte: strada o ferrovia del 1933, da
+  // nav.json) o se c'è un ponte vero vicino; altrimenti la linea dritta taglia solo un'ansa mentre la strada vera resta
+  // su una riva, e lì non c'è niente da attraversare.
+  const real = found.filter((f) => onRoute.some((b) => b.river === f.river) || realBridges.some((b) => flatKm(b.at, f.at) <= HISTORIC_KM));
+  skippedCrossings += found.length - real.length;
+  const ids = real.map((f) => {
     const id = `ponte-${bridges.length + 1}`;
-    bridges.push({ id, at: f.at, river: f.river, network: true });
+    bridges.push({ id, at: f.at, river: f.river, network: true, historic: true });
     return id;
   });
   links[i] = { ...l, bridges: ids };
 }
-console.log(`${bridges.length} ponti della rete (dove le linee attraversano i fiumi).`);
+console.log(`${bridges.length} ponti dove le linee attraversano i fiumi (${skippedCrossings} incroci con un fiume tolti: la strada vera restava su una riva).`);
 writeFileSync(join(OUT, "links.json"), JSON.stringify({ mapId: nav.mapId, links, bridges }) + "\n");
 
 const roads = links.filter((l) => !l.harbor);

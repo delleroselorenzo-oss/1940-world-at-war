@@ -49,6 +49,8 @@ export interface ArmyMove {
   terrain?: number[];
   /** Per ogni tratto: true se è in traghetto attraverso uno stretto (assente = mai). */
   sea?: boolean[];
+  /** Per ogni tratto: minuti della sosta se è un guado (un tratto di lunghezza zero), altrimenti 0 (assente = mai). */
+  waits?: number[];
 }
 
 /** Percorso senza orari (una marcia sospesa o da ricalcolare). */
@@ -60,6 +62,8 @@ export interface RouteLeg {
   terrain?: number[];
   /** Per ogni tratto: true se è in traghetto (assente = mai). */
   sea?: boolean[];
+  /** Per ogni tratto: minuti di sosta prima di percorrerlo (un guado; assente = nessuna). */
+  waits?: number[];
 }
 
 export interface Army {
@@ -86,6 +90,10 @@ export interface Army {
   assault: boolean;
   /** Il giocatore ha scelto di usare il treno per questa marcia (dove conviene). */
   useRail: boolean;
+  /** Il giocatore ha scelto di passare i fiumi senza ponte a guado (invece di girare intorno). */
+  ford?: boolean;
+  /** Il giocatore ha scelto di far saltare i ponti (e i ponti di barche) appena passati. */
+  blowBridges?: boolean;
   /** Partenza ritardata ("Ritarda"): l'armata resta ferma e parte all'ora indicata verso `target`. */
   departure: { at: number; target: LngLat } | null;
   /**

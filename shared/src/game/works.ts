@@ -129,9 +129,9 @@ export function availableWorks(state: GameState, world: { map: MapData; nav: Nav
     level: null,
   });
 
-  // Con la rete fissa tra le province un ponte di barche serve a riaprire il collegamento di un ponte distrutto: se ce
-  // n'è uno vicino si costruisce accanto a quello.
-  const brokenNear = hasNetwork(nav) ? nearestBridge(state, nav, at, true, ENGINEERING.riverRadiusKm) : null;
+  // Con la rete fissa tra le province un ponte di barche serve a riaprire un collegamento chiuso da un fiume: un ponte
+  // distrutto o un passaggio senza ponte storico. Se ce n'è uno vicino si costruisce lì.
+  const brokenNear = hasNetwork(nav) ? nearestClosedCrossing(state, nav, at) : null;
   const crossing = (brokenNear && nearestRiverCrossing(state, nav, brokenNear.at)) ?? nearestRiverCrossing(state, nav, at);
   options.push({
     work: "pontoon",
@@ -253,9 +253,22 @@ function nearestBridge(state: GameState, nav: NavData, at: LngLat, destroyed: bo
   const down = new Set(state.destroyedBridges);
   let best: { id: string; at: LngLat; river: string; km: number } | null = null;
   for (const b of gameBridges(nav)) {
-    if (down.has(b.id) !== destroyed) continue;
+    // Dove la linea passa il fiume senza ponte storico non c'è niente da distruggere o riparare.
+    if (b.historic === false || down.has(b.id) !== destroyed) continue;
     const km = flatKm(b.at, at);
     if (km <= radiusKm && (!best || km < best.km)) best = { ...b, km };
+  }
+  return best;
+}
+
+/** Passaggio della rete chiuso (ponte distrutto o fiume senza ponte storico) più vicino entro il raggio dei fiumi. */
+function nearestClosedCrossing(state: GameState, nav: NavData, at: LngLat) {
+  const down = new Set(state.destroyedBridges);
+  let best: { at: LngLat; km: number } | null = null;
+  for (const b of gameBridges(nav)) {
+    if (b.historic !== false && !down.has(b.id)) continue;
+    const km = flatKm(b.at, at);
+    if (km <= ENGINEERING.riverRadiusKm && (!best || km < best.km)) best = { at: b.at, km };
   }
   return best;
 }
