@@ -7,12 +7,9 @@ const LEGEND_STANDINGS: Standing[] = ["self", "shared", "truce", "war", "neutral
 interface MapModeSwitchProps {
   mode: MapMode;
   onChange(mode: MapMode): void;
-  /** Rete fissa tra le province (proposta): si accende sopra qualsiasi modalità. */
-  showLinks: boolean;
-  onShowLinks(show: boolean): void;
 }
 
-export function MapModeSwitch({ mode, onChange, showLinks, onShowLinks }: MapModeSwitchProps) {
+export function MapModeSwitch({ mode, onChange }: MapModeSwitchProps) {
   return (
     <div className="map-modes">
       <div className="map-mode-row">
@@ -22,16 +19,6 @@ export function MapModeSwitch({ mode, onChange, showLinks, onShowLinks }: MapMod
               {m.name}
             </button>
           ))}
-        </div>
-        <div className="map-mode-buttons">
-          <button
-            aria-pressed={showLinks}
-            className={showLinks ? "active" : ""}
-            title="Strade tra le province: le armate passano da una provincia all'altra solo lungo queste (trattini lunghi: strada; corti: sterrato; blu: traghetto)"
-            onClick={() => onShowLinks(!showLinks)}
-          >
-            Strade
-          </button>
         </div>
       </div>
       {mode === "morale" && (

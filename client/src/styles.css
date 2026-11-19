@@ -2393,18 +2393,18 @@ p.effect {
   border-color: #b9874b;
 }
 
-/* --- Pannello dell'armata in basso (come nel gioco di riferimento): barra degli ordini sopra, poi il banner con le foto
-   delle unità, la salute totale e dove va; "i" apre le statistiche, una foto apre la scheda dell'unità. --- */
+/* --- Pannello dell'armata in basso (come nel gioco di riferimento, compatto): barra dei comandi sopra, poi il banner con
+   le foto delle unità, la salute totale e dove va; "i" apre le statistiche, una foto apre la scheda dell'unità. --- */
 .army-dock {
   /* Centrato senza transform: un transform farebbe da contenitore alle finestre fisse (scheda e info). */
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 16px;
+  bottom: 12px;
   margin: 0 auto;
-  width: min(860px, calc(100vw - 32px));
+  width: min(640px, calc(100vw - 24px));
   display: grid;
-  gap: 8px;
+  gap: 6px;
   pointer-events: none;
 }
 
@@ -2415,30 +2415,51 @@ p.effect {
 .army-dock .order-bar-wrap {
   position: static;
   justify-items: center;
+  pointer-events: none;
+}
+
+/* Nel pannello la barra non ha fondo: i pulsanti stanno sulla mappa, come nel gioco di riferimento. */
+.army-dock .order-bar {
+  gap: 4px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.army-dock .order-button {
+  width: 40px;
+  height: 34px;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+}
+
+.army-dock .order-button svg {
+  width: 21px;
+  height: 21px;
 }
 
 .panel.army-banner {
   position: static;
   width: auto;
-  max-height: min(46vh, 380px);
+  max-height: min(40vh, 300px);
   overflow-y: auto;
-  padding: 0 14px 12px;
-  gap: 6px;
+  padding: 0 10px 8px;
+  gap: 4px;
+  border-radius: 8px;
 }
 
 .army-banner-header {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 0 -14px;
-  padding: 8px 14px;
+  gap: 8px;
+  margin: 0 -10px;
+  padding: 4px 6px 4px 10px;
   background: linear-gradient(90deg, color-mix(in srgb, var(--nation) 55%, var(--bar)), var(--bar));
   color: var(--bar-text);
 }
 
 .army-banner-header .flag {
-  width: 36px;
-  height: 24px;
+  width: 27px;
+  height: 18px;
   flex: none;
   border-radius: 2px;
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
@@ -2447,41 +2468,65 @@ p.effect {
 .army-banner-title {
   flex: 1;
   min-width: 0;
+  line-height: 1.15;
 }
 
 .army-banner-title h2 {
   margin: 0;
-  font-size: 16px;
-  letter-spacing: 0.02em;
+  font-size: 13px;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
 }
 
 .army-banner-title p {
   margin: 0;
-  font-size: 12px;
+  font-size: 11px;
   opacity: 0.85;
 }
 
+.army-banner-title .tag {
+  font-size: 10px;
+}
+
 .army-banner-header .icon-button {
+  width: 26px;
+  height: 26px;
   color: var(--bar-text);
   font-weight: 700;
 }
 
+.header-button {
+  padding: 2px 8px;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-radius: 5px;
+  background: rgb(0 0 0 / 0.2);
+  color: var(--bar-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
 .army-banner-status {
-  margin: 4px 0 0;
-  font-size: 13px;
+  margin: 2px 0 0;
+  font-size: 12px;
+}
+
+.army-banner-notes {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
 }
 
 .army-banner-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 150px 190px;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) 110px 170px;
+  gap: 10px;
   align-items: start;
 }
 
 .unit-tiles {
   display: flex;
-  gap: 6px;
+  gap: 4px;
   margin: 0;
   padding: 0 0 2px;
   list-style: none;
@@ -2490,11 +2535,11 @@ p.effect {
 
 .unit-tile {
   display: grid;
-  gap: 3px;
-  width: 96px;
-  padding: 3px;
+  gap: 2px;
+  width: 62px;
+  padding: 2px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 5px;
   background: var(--bg);
   color: var(--text);
   font: inherit;
@@ -2509,11 +2554,11 @@ p.effect {
 .unit-tile-photo {
   display: grid;
   place-items: center;
-  height: 54px;
+  height: 36px;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: 3px;
   background: var(--surface);
-  font-size: 11px;
+  font-size: 9px;
   text-align: center;
 }
 
@@ -2525,14 +2570,16 @@ p.effect {
 
 .unit-tile .progress.mini {
   width: 100%;
+  height: 3px;
 }
 
 .unit-tile-foot {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 4px;
-  font-size: 11px;
+  gap: 2px;
+  font-size: 10px;
+  line-height: 1.1;
 }
 
 .unit-tile-name {
@@ -2543,16 +2590,20 @@ p.effect {
 
 .army-banner-health {
   display: grid;
-  gap: 4px;
-  font-size: 13px;
+  gap: 2px;
+  font-size: 12px;
+}
+
+.army-banner-health .small {
+  font-size: 11px;
 }
 
 .army-banner-facts {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 3px 8px;
+  gap: 1px 6px;
   margin: 0;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .army-banner-facts dt {
@@ -2568,7 +2619,7 @@ p.effect {
 .army-foes {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2578,13 +2629,13 @@ p.effect {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 8px;
+  padding: 2px 8px;
   border: 1px solid var(--danger);
   border-radius: 999px;
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 12px;
+  font-size: 11px;
   cursor: pointer;
 }
 
@@ -2593,9 +2644,7 @@ p.effect {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding-top: 6px;
-  border-top: 1px solid var(--line);
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .army-task {
@@ -2608,6 +2657,10 @@ p.effect {
   width: 80px;
 }
 
+.army-banner .works {
+  font-size: 12px;
+}
+
 @media (max-width: 640px) {
   .army-dock {
     bottom: 0;
@@ -2615,7 +2668,7 @@ p.effect {
   }
 
   .panel.army-banner {
-    border-radius: 12px 12px 0 0;
+    border-radius: 8px 8px 0 0;
   }
 
   .army-banner-body {

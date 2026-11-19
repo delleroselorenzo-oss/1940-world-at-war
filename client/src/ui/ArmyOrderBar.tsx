@@ -1,13 +1,13 @@
 import { useState } from "react";
-import { formatGameTime, MOVEMENT, travelKmh } from "@waw/shared";
+import { formatGameTime } from "@waw/shared";
 import type { ArmyMode } from "../ArmyPanel.js";
 import { formatDelay } from "./format.js";
 import { SplitForm, type SplitItem } from "./SplitForm.js";
 
 // Barra dei comandi dell'armata selezionata, sopra il suo pannello in basso (come nel gioco di riferimento): si sceglie
 // l'ordine, poi si tocca la mappa. Nell'ordine: Aggiungi tappa (bandierina col più: la meta toccata si aggiunge in fondo
-// alla marcia in corso), Muovi (verde), Attacca (rosso), Treno e "Distruggi i ponti dopo il passaggio" (valgono per il
-// prossimo ordine), Dividi e Ritarda (aprono una finestrella sopra la barra), Fermati.
+// alla marcia in corso), Muovi (verde), Attacca (rosso), "Distruggi i ponti dopo il passaggio" (vale per il prossimo
+// ordine; il treno si prende da solo dove conviene), Dividi e Ritarda (aprono una finestrella sopra la barra), Fermati.
 
 interface ArmyOrderBarProps {
   mode: ArmyMode;
@@ -21,9 +21,6 @@ interface ArmyOrderBarProps {
   /** "Distruggi i ponti dopo il passaggio" per il prossimo ordine. */
   blow: boolean;
   onBlow(blow: boolean): void;
-  /** Treno per il prossimo ordine. */
-  rail: boolean;
-  onRail(rail: boolean): void;
   /** Dividi: le unità dell'armata, e perché adesso non si può. */
   splitItems: SplitItem[];
   splitDisabled: string | null;
@@ -49,7 +46,7 @@ const MAX_DELAY = 24 * 60;
 const DELAY_STEP = 15;
 
 export function ArmyOrderBar(props: ArmyOrderBarProps) {
-  const { mode, marching, stops, maxStops, onMode, onStop, blow, onBlow, rail, onRail } = props;
+  const { mode, marching, stops, maxStops, onMode, onStop, blow, onBlow } = props;
   const [open, setOpen] = useState<"split" | "delay" | null>(null);
   const toggle = (m: Exclude<ArmyMode, null>) => {
     setOpen(null);
@@ -124,18 +121,6 @@ export function ArmyOrderBar(props: ArmyOrderBarProps) {
           </svg>
         </button>
         <button
-          className={rail ? "order-button active" : "order-button"}
-          aria-pressed={rail}
-          data-tip={`Treno per il prossimo ordine: ${rail ? "sì" : "no"} (${travelKmh(MOVEMENT.railHomeSpeedKmh)} km/h in casa con morale almeno ${MOVEMENT.railHomeMinMorale}%, altrimenti ${travelKmh(MOVEMENT.railSpeedKmh)})`}
-          aria-label="Treno"
-          onClick={() => onRail(!rail)}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden>
-            <rect x="6" y="3" width="12" height="13" rx="3" />
-            <path d="M6 10h12M9 20l-2 2M15 20l2 2M9 13h.01M15 13h.01" />
-          </svg>
-        </button>
-        <button
           className={blow ? "order-button blow active" : "order-button blow"}
           aria-pressed={blow}
           data-tip={blow ? "Distruggi i ponti dopo il passaggio: sì" : "Distruggi i ponti dopo il passaggio: no"}
@@ -158,8 +143,8 @@ export function ArmyOrderBar(props: ArmyOrderBarProps) {
           onClick={() => toggleOpen("split")}
         >
           <svg viewBox="0 0 24 24" aria-hidden>
-            <path d="M12 21v-7l-6-6M12 14l6-6" />
-            <path d="M3 4h5v5M21 4h-5v5" />
+            <path d="M12 21v-6c0-4-2.5-7-6.5-9.5M12 15c0-4 2.5-7 6.5-9.5" />
+            <path d="M4 10.5L4.6 4.6 10.5 4M20 10.5l-.6-5.9L13.5 4" />
           </svg>
         </button>
         <button
@@ -171,7 +156,8 @@ export function ArmyOrderBar(props: ArmyOrderBarProps) {
         >
           <svg viewBox="0 0 24 24" aria-hidden>
             <path d="M6 3h12M6 21h12" />
-            <path d="M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9" />
+            <path d="M7.5 3v1.5c0 3 4.5 5 4.5 7.5s-4.5 4.5-4.5 7.5V21M16.5 3v1.5c0 3-4.5 5-4.5 7.5s4.5 4.5 4.5 7.5V21" />
+            <path d="M9.5 19.5c.8-1.6 1.6-2.3 2.5-2.6.9.3 1.7 1 2.5 2.6z" />
           </svg>
         </button>
         <button className="order-button" disabled={!marching} data-tip={marching ? "Fermati qui" : "È già ferma"} aria-label="Fermati qui" onClick={onStop}>

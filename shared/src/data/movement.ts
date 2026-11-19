@@ -17,10 +17,13 @@ export const MOVEMENT = {
   /** Nel proprio territorio, dove il morale della provincia è almeno `railHomeMinMorale`, il treno va più veloce. */
   railHomeSpeedKmh: 55,
   railHomeMinMorale: 70,
-  /** Salire o scendere dal treno: tanti minuti per unità, entro questi limiti (vale per ciascuna delle due operazioni). */
-  railBoardMinutesPerUnit: 15,
-  railBoardMinMinutes: 15,
-  railBoardMaxMinutes: 120,
+  /**
+   * Salire o scendere dal treno: tanti minuti per unità, entro questi limiti (vale per ciascuna delle due operazioni).
+   * Dal 19/11/2026 zero: il treno si prende da solo dove conviene e le soste rendevano il gioco poco scorrevole.
+   */
+  railBoardMinutesPerUnit: 0,
+  railBoardMinMinutes: 0,
+  railBoardMaxMinutes: 0,
   /**
    * Traghetto negli stretti della rete (Messina, Øresund…): sosta per imbarcarsi (accorciata dal fattore di velocità
    * come le soste del treno), poi la traversata alla velocità dei trasporti (`NAVAL.transportKmh`).

@@ -32,7 +32,6 @@ interface MapViewProps {
   /** Percorsi tra cui scegliere (guado o giro intorno), con l'orario d'arrivo. */
   routeChoices?: RouteChoice[];
   /** Mostra la rete fissa tra le province (proposta). */
-  showLinks?: boolean;
   selectedSquadronId: string | null;
   selectedFleetId: string | null;
   /** Province da evidenziare (per esempio dove si può costruire quello che si è scelto). */
@@ -62,7 +61,6 @@ export function MapView({
   selectedArmyId,
   draftStops,
   routeChoices,
-  showLinks,
   selectedSquadronId,
   selectedFleetId,
   highlighted,
@@ -143,7 +141,7 @@ export function MapView({
     renderer.setArmies(armiesRef.current.armies, armiesRef.current.playerNation, armiesRef.current.engaged);
     renderer.setSquadrons(squadronsRef.current, armiesRef.current.playerNation, fleetsRef.current);
     renderer.setFleets(fleetsRef.current, armiesRef.current.playerNation);
-    renderer.setShowLinks(showLinksRef.current);
+    renderer.setShowLinks(true);
     void renderer.mount(hostRef.current!);
     return () => {
       renderer.destroy();
@@ -195,11 +193,6 @@ export function MapView({
     rendererRef.current?.setRouteChoices(routeChoices ?? []);
   }, [routeChoices]);
 
-  const showLinksRef = useRef(!!showLinks);
-  showLinksRef.current = !!showLinks;
-  useEffect(() => {
-    rendererRef.current?.setShowLinks(!!showLinks);
-  }, [showLinks]);
 
   useEffect(() => {
     rendererRef.current?.setHighlighted(highlighted ?? new Set());

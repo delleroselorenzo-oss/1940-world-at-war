@@ -80,7 +80,6 @@ type Selection =
 
 const NO_HIGHLIGHT: ReadonlySet<string> = new Set();
 const MAP_MODE_KEY = "waw.mapMode";
-const SHOW_LINKS_KEY = "waw.showRoads";
 
 /** Rapporto di ogni nazione con il giocatore, per la mappa della diplomazia. */
 function standingsOf(state: GameState, nations: string[]): Record<string, Standing> {
@@ -153,7 +152,8 @@ function Game({ map }: { map: LoadedMap }) {
   const [armyMode, setArmyMode] = useState<ArmyMode>(null);
   const [delayMinutes, setDelayMinutes] = useState(0);
   // Scelta del treno: resta impostata finché il giocatore non la cambia.
-  const [useRail, setUseRail] = useState(false);
+  // Il treno si prende da solo dove conviene (dal 19/11/2026 non si sceglie più).
+  const useRail = true;
   /** "Distruggi i ponti dopo il passaggio" per il prossimo ordine di marcia. */
   const [blowBridges, setBlowBridges] = useState(false);
   /**
@@ -316,7 +316,7 @@ function Game({ map }: { map: LoadedMap }) {
       const name = enemy ? (map.nations.get(enemy)?.name ?? enemy) : "";
       if (enemy && !window.confirm(`${name}: entrare nel suo territorio senza accordi significa entrare in guerra. Vuoi procedere?`)) return;
       const delay = append ? (selectedArmy.departure ? Math.max(0, Math.ceil(selectedArmy.departure.at - now)) : 0) : delayMinutes;
-      const rail = append ? selectedArmy.useRail : useRail;
+      const rail = true;
       const blow = append ? (selectedArmy.blowBridges ?? false) : blowBridges;
       const orderOf = (kind: Crossing): Order => {
         const crossing = { ford: kind === "ford", build: kind === "build", blow };
@@ -386,7 +386,7 @@ function Game({ map }: { map: LoadedMap }) {
       previewTarget.current = key;
       const via = append && current ? [...(selectedArmy.departure ? (selectedArmy.via ?? []) : remainingVia(selectedArmy, now)), current] : [];
       const from = armyPosition(selectedArmy, now);
-      const rail = append ? selectedArmy.useRail : useRail;
+      const rail = true;
       const mover = moverOf(selectedArmy, rail, false);
       const plan = marchPlanVia(state, map.nav, state.playerNation, from, via, target, mover);
       if (typeof plan === "string" || plan.route.km < 0.5) return setPreview(null);
@@ -520,22 +520,6 @@ function Game({ map }: { map: LoadedMap }) {
   const works = useMemo(() => (state && vision ? visibleWorks(state, vision, map) : null), [state?.destroyedBridges, state?.pontoons, state?.hospitals, visibleProvinces]);
 
   // Modalità della mappa, ricordata nel browser.
-  // Strade della rete tra le province: accese (di partenza) o spente, ricordato nel browser.
-  const [showLinks, setShowLinks] = useState(() => {
-    try {
-      return localStorage.getItem(SHOW_LINKS_KEY) !== "0";
-    } catch {
-      return true;
-    }
-  });
-  const changeShowLinks = useCallback((show: boolean) => {
-    setShowLinks(show);
-    try {
-      localStorage.setItem(SHOW_LINKS_KEY, show ? "1" : "0");
-    } catch {
-      // Senza memoria del browser vale solo per questa visita.
-    }
-  }, []);
   const [mapMode, setMapMode] = useState<MapMode>(() => {
     try {
       const saved = localStorage.getItem(MAP_MODE_KEY);
@@ -643,7 +627,6 @@ function Game({ map }: { map: LoadedMap }) {
         targeting={targeting || choosingBase || choosingTarget || choosingSea}
         selectedId={selectedProvince?.id ?? null}
         selectedArmyId={selectedArmy?.id ?? null}
-        showLinks={showLinks}
         selectedSquadronId={selectedSquadron?.id ?? null}
         selectedFleetId={selectedFleet?.id ?? null}
         highlighted={choosingBase ? reachableBases : highlighted}
@@ -668,7 +651,7 @@ function Game({ map }: { map: LoadedMap }) {
         </button>
       </div>
 
-      {state && <MapModeSwitch mode={mapMode} onChange={changeMapMode} showLinks={showLinks} onShowLinks={changeShowLinks} />}
+      {state && <MapModeSwitch mode={mapMode} onChange={changeMapMode} />}
 
       {game.offline && <OfflineBanner report={game.offline} onClose={game.dismissOffline} />}
 
@@ -808,8 +791,6 @@ function Game({ map }: { map: LoadedMap }) {
                 onStop={() => setOrderError(game.order({ type: "stop", army: selectedArmy.id }))}
                 blow={blowBridges}
                 onBlow={setBlowBridges}
-                rail={useRail}
-                onRail={setUseRail}
                 splitItems={selectedArmy.units.map((u) => ({ id: u.id, type: u.type, name: UNIT_TYPES[u.type].name }))}
                 splitDisabled={
                   foes.length > 0 ? "In battaglia non si può dividere l'armata." : selectedArmy.task ? "L'armata sta lavorando: prima annulla il lavoro." : null
@@ -841,7 +822,7 @@ function Game({ map }: { map: LoadedMap }) {
                       target,
                       attack: a.assault,
                       delayMinutes: minutes,
-                      rail: a.move ? a.move.rail.some(Boolean) : useRail,
+                      rail: true,
                       via: via.length > 0 ? via : undefined,
                       ford: a.ford,
                       blow: a.blowBridges,

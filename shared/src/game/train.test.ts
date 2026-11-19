@@ -45,12 +45,9 @@ function place(state: GameState, at: LngLat, units: UnitTypeId[]): GameState {
 describe("treno", () => {
   const trip = (game: GameState, target: LngLat, rail: boolean) => order(game, { type: "move", army: "x", target, rail }, railWorld);
 
-  it("salire e scendere dura 15 minuti per unità, al massimo 2 ore (accorciati dal fattore di velocità)", () => {
-    const f = MOVEMENT.speedFactor;
-    expect(boardMinutes(1)).toBe(15 / f);
-    expect(boardMinutes(4)).toBe(60 / f);
-    expect(boardMinutes(8)).toBe(120 / f);
-    expect(boardMinutes(15)).toBe(120 / f);
+  it("salire e scendere non costa tempo (dal 19/11/2026: il treno si prende da solo dove conviene)", () => {
+    expect(boardMinutes(1)).toBe(0);
+    expect(boardMinutes(15)).toBe(0);
   });
 
   it("si prende solo se il giocatore lo sceglie", () => {
@@ -71,11 +68,6 @@ describe("treno", () => {
     game = trip({ ...game, provinces }, cell(14, 2), true);
     const km = flatKm(cell(0, 2), cell(14, 2));
     expect(arrivalTime(game.armies.x!)).toBeCloseTo(2 * boardMinutes(1) + (km / travelKmh(MOVEMENT.railSpeedKmh)) * 60, 3);
-  });
-
-  it("anche se scelto, sui tragitti brevi non conviene salire", () => {
-    const game = trip(place(newGame(railWorld), cell(0, 2), ["infantry"]), cell(1, 2), true);
-    expect(game.armies.x!.move!.rail.some((k) => k > 0)).toBe(false);
   });
 
   it("un'armata numerosa ci mette di più a salire e scendere", () => {

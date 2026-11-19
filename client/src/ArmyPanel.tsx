@@ -129,6 +129,16 @@ export function ArmyPanel(props: ArmyPanelProps) {
               {mine && <span className="tag">la tua armata</span>}
             </p>
           </div>
+          {mine && fighting && (
+            <button className="header-button" onClick={onRetreat} title="Ritirata: tocca un punto lontano dal nemico">
+              Ritirati
+            </button>
+          )}
+          {mine && !army.task && works.length > 0 && (
+            <button className="header-button" aria-expanded={showWorks} onClick={() => setShowWorks(!showWorks)} title="Lavori sul campo">
+              Lavori {showWorks ? "▴" : "▾"}
+            </button>
+          )}
           {known && (
             <button className="icon-button" onClick={() => setInfo(true)} aria-label="Info armata" title="Info armata: forza contro ogni bersaglio">
               i
@@ -195,9 +205,7 @@ export function ArmyPanel(props: ArmyPanelProps) {
             {eta !== null && (
               <>
                 <dt>Arrivo</dt>
-                <dd>
-                  {formatGameTime(eta)} <span className="muted">(tra {countdown(eta)})</span>
-                </dd>
+                <dd>{formatGameTime(eta)}</dd>
               </>
             )}
           </dl>
@@ -216,52 +224,34 @@ export function ArmyPanel(props: ArmyPanelProps) {
           </ul>
         )}
 
-        {known && range > 0 && (
-          <p className="muted small">
-            {army.move
-              ? `Artiglieria in marcia: sparerà da ferma, dopo ${COMBAT.setupMinutes} minuti di messa in batteria.`
-              : canFireAtRange(army, now)
-                ? `Artiglieria in batteria: colpisce il nemico più vicino entro ${range} km, se non è a contatto.`
-                : `Artiglieria in messa in batteria: pronta tra ${countdown(army.settledAt! + COMBAT.setupMinutes)}.`}
-          </p>
-        )}
-        {mine && army.move && remainingVia(army, now).length > 0 && (
-          <p className="small muted">
-            Passa ancora per {remainingVia(army, now).length === 1 ? "una tappa" : `${remainingVia(army, now).length} tappe`} (i numeri sulla mappa).
-          </p>
-        )}
-        {army.seaPlan && (
-          <p className="small muted">
-            Oltre il mare: va al porto di {map.provinces.get(army.seaPlan.embark)?.name ?? army.seaPlan.embark}, si imbarca e sbarca sulla costa più vicina
-            alla meta.
-          </p>
-        )}
-
-        {/* Azioni che non stanno nella barra dei comandi: ritirata e lavori. */}
-        {mine && (fighting || army.task || works.length > 0) && (
+        {(() => {
+          // Note brevi in una riga sola: artiglieria, tappe, viaggio per mare.
+          const notes: string[] = [];
+          if (known && range > 0)
+            notes.push(
+              army.move
+                ? `artiglieria in marcia: spara da ferma dopo ${COMBAT.setupMinutes} min`
+                : canFireAtRange(army, now)
+                  ? `artiglieria in batteria (${range} km)`
+                  : `artiglieria pronta tra ${countdown(army.settledAt! + COMBAT.setupMinutes)}`,
+            );
+          const stops = mine && army.move ? remainingVia(army, now).length : 0;
+          if (stops > 0) notes.push(stops === 1 ? "ancora una tappa" : `ancora ${stops} tappe`);
+          if (army.seaPlan) notes.push(`si imbarca a ${map.provinces.get(army.seaPlan.embark)?.name ?? army.seaPlan.embark}`);
+          return notes.length > 0 ? <p className="army-banner-notes">{notes.join(" · ")}</p> : null;
+        })()}
+        {/* Lavoro in corso (gli altri comandi stanno nella barra sopra e nell'intestazione). */}
+        {mine && army.task && (
           <div className="army-banner-actions">
-            {fighting && (
-              <button className="button small" onClick={onRetreat} title="Scegli un punto lontano dal nemico">
-                Ritirati
-              </button>
-            )}
-            {army.task ? (
-              <span className="army-task">
-                {WORK_NAMES[army.task.work]} · finisce tra {countdown(army.task.finishesAt)}
-                <span className="progress" aria-hidden>
-                  <span style={{ width: `${Math.min(100, ((now - army.task.startedAt) / (army.task.finishesAt - army.task.startedAt)) * 100)}%` }} />
-                </span>
-                <button className="button small" onClick={onCancelWork}>
-                  Interrompi
-                </button>
+            <span className="army-task">
+              {WORK_NAMES[army.task.work]} · finisce tra {countdown(army.task.finishesAt)}
+              <span className="progress" aria-hidden>
+                <span style={{ width: `${Math.min(100, ((now - army.task.startedAt) / (army.task.finishesAt - army.task.startedAt)) * 100)}%` }} />
               </span>
-            ) : (
-              works.length > 0 && (
-                <button className="button small" aria-expanded={showWorks} onClick={() => setShowWorks(!showWorks)}>
-                  Lavori {showWorks ? "▴" : "▾"}
-                </button>
-              )
-            )}
+              <button className="button small" onClick={onCancelWork}>
+                Interrompi
+              </button>
+            </span>
           </div>
         )}
         {mine && !army.task && showWorks && (
@@ -437,9 +427,10 @@ function statusLine(
               : leg === "ferry"
                 ? "In traghetto"
                 : "In marcia";
+    // Meta e orario stanno accanto (Dove, Meta, Arrivo): qui solo cosa fa e quanto manca, come nel gioco di riferimento.
     return (
       <>
-        {how} verso {place(target)}, arrivo {formatGameTime(eta)} (tra {countdown(eta)}).
+        {how} · arrivo tra {countdown(eta)}
       </>
     );
   }

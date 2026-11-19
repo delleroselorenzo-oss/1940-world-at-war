@@ -44,6 +44,8 @@ interface StopMarker {
 interface Badge {
   container: Container;
   bg: Graphics;
+  /** Pallino col colore della nazione sul punto esatto (sulla strada). */
+  dot: Graphics;
   /** Cartellino accanto alla figura: tipi di truppa, numeri, salute. */
   tag: UnitTag;
   label: Text;
@@ -170,6 +172,7 @@ export class ArmyLayer {
       badge.y = y + dy * inv;
       badge.container.position.set(badge.x, badge.y);
       badge.container.scale.set(inv * size);
+      badge.dot.position.set(-dx / size, -dy / size);
       badge.fig.setFlip(headingWest(army, x, now));
     }
     this.drawPath(cam, now);
@@ -251,11 +254,12 @@ export class ArmyLayer {
       const fig = new Figure();
       const tag = new UnitTag();
       const full = new Container();
-      full.addChild(fig.shadow, fig.outline, fig.sprite, tag.container);
+      const dot = new Graphics();
+      full.addChild(fig.shadow, fig.outline, fig.sprite, tag.container, dot);
       const marker = new CompactMarker();
       container.addChild(bg, full, marker.container, label);
       this.container.addChild(container);
-      badge = { container, bg, tag, label, fig, full, marker, hasFigure: false, small: false, hitDy: 0, look: "", x: 0, y: 0 };
+      badge = { container, bg, dot, tag, label, fig, full, marker, hasFigure: false, small: false, hitDy: 0, look: "", x: 0, y: 0 };
       this.badges.set(army.id, badge);
     }
     const color = this.map.nations.get(army.owner)?.color ?? "#888888";
@@ -279,8 +283,11 @@ export class ArmyLayer {
         badge.tag.container.visible = true;
         badge.label.visible = false;
         badge.hitDy = -badge.fig.height / 2;
-        // Colore della nazione: un pallino ai piedi, a sinistra della figura (bordo bianco se è tua).
-        g.circle(-badge.fig.width / 2 - 1, -3, NATION_DOT_R)
+        // Colore della nazione: un pallino esattamente sul punto dove si trova l'armata, cioè sulla strada (bordo bianco se
+        // è tua), sopra la figura; con più armate in fila resta sul punto.
+        badge.dot
+          .clear()
+          .circle(0, 0, NATION_DOT_R)
           .fill(color)
           .stroke({ width: 1.5, color: mine ? "#ffffff" : "#1b1b1b" });
       } else {
