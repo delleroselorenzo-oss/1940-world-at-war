@@ -33,7 +33,7 @@ export interface Mover {
 
 export function moverOf(army: Army, useRail = army.useRail, ford = army.ford ?? false, build = army.buildPontoons): Mover {
   return {
-    speedKmh: armySpeedKmh(army),
+    speedKmh: armySpeedKmh(army) * (army.forced ? MOVEMENT.forcedMarchSpeed : 1),
     boardMinutes: boardMinutes(army.units.length),
     useRail,
     ford,

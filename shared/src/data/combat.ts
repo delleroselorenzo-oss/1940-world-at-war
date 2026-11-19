@@ -31,6 +31,8 @@ export const COMBAT = {
   medicHealPerTick: 0.06,
   /** Entro il raggio di un proprio ospedale da campo. */
   hospitalHealPerTick: 0.1,
+  /** "Rispondi al fuoco": l'artiglieria spara da lontano se è stata colpita negli ultimi tanti minuti. */
+  returnFireMinutes: 60,
   /** Messa in batteria: minuti da fermo prima che le unità con gittata (artiglieria) possano sparare da lontano. */
   setupMinutes: 30,
   /** Artiglieria e aerei da soli non portano il morale di una provincia sotto questa soglia: il resto lo fanno conquista e accerchiamento. */

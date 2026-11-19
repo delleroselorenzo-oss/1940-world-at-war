@@ -288,4 +288,25 @@ describe("artiglieria: tiro a distanza", () => {
     game = advance({ ...near, provinces: { ...near.provinces, B1: { owner: "BBB", morale: 15 } } }, world, 30);
     expect(game.provinces.B1!.morale).toBe(15);
   });
+
+  it("controllo del fuoco: \"non sparare\" non spara, \"rispondi al fuoco\" solo dopo essere stata colpita", () => {
+    expect(foeHp(advance(duel(10, { fire: "hold" }), world, 30))).toBe(UNIT_TYPES.infantry.hp);
+    expect(foeHp(advance(duel(10, { fire: "return" }), world, 30))).toBe(UNIT_TYPES.infantry.hp);
+    expect(foeHp(advance(duel(10, { fire: "return", lastHitAt: 0 }), world, 30))).toBeLessThan(UNIT_TYPES.infantry.hp);
+  });
+
+  it("controllo del fuoco: \"offensiva\" ferma la marcia quando un nemico entra a portata, poi spara", () => {
+    let game = duel(30, { fire: "offensive" });
+    game = order(game, { type: "move", army: "g", target: [foeAt[0] - 6 * km, foeAt[1]] });
+    game = advance(game, world, 90);
+    const g = game.armies.g!;
+    expect(g.move).toBeNull();
+    expect(g.halted).not.toBeNull();
+    expect(foeHp(game)).toBeLessThan(UNIT_TYPES.infantry.hp);
+    // Distrutto il nemico, riprende la marcia e arriva.
+    game = advance(game, world, 600);
+    expect(game.armies.f).toBeUndefined();
+    expect(game.armies.g!.halted).toBeNull();
+  });
 });
+

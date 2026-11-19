@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import {
   airBases,
   arrivalTime,
+  armyRangeKm,
   UNIT_TYPES,
   armyPosition,
   atWar,
@@ -791,6 +792,12 @@ function Game({ map }: { map: LoadedMap }) {
                 onStop={() => setOrderError(game.order({ type: "stop", army: selectedArmy.id }))}
                 blow={blowBridges}
                 onBlow={setBlowBridges}
+                guns={armyRangeKm(selectedArmy) > 0}
+                fire={selectedArmy.fire ?? "free"}
+                onFire={(mode) => setOrderError(game.order({ type: "fireMode", army: selectedArmy.id, mode }))}
+                forced={selectedArmy.forced ?? false}
+                moving={selectedArmy.move !== null || selectedArmy.halted !== null}
+                onForced={(on) => setOrderError(game.order({ type: "forcedMarch", army: selectedArmy.id, on }))}
                 splitItems={selectedArmy.units.map((u) => ({ id: u.id, type: u.type, name: UNIT_TYPES[u.type].name }))}
                 splitDisabled={
                   foes.length > 0 ? "In battaglia non si può dividere l'armata." : selectedArmy.task ? "L'armata sta lavorando: prima annulla il lavoro." : null

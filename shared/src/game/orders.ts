@@ -28,14 +28,14 @@ import { canAfford, pay, refund } from "./economy.js";
 import { mapIndex } from "./mapIndex.js";
 import { cancelMarketOrder, marketOrderMissing, placeMarketOrder, roundPrice } from "./market.js";
 import { armyPosition, moverOf, scheduleRoute } from "./movement.js";
-import type { AgreementKind, Army, ArmyId, Fleet, FleetId, GameState, ProposalKind, Squadron, SquadronId, WorkType } from "./state.js";
+import type { AgreementKind, Army, ArmyId, FireMode, Fleet, FleetId, GameState, ProposalKind, Squadron, SquadronId, WorkType } from "./state.js";
 import { importCapacityPerDay } from "./trade.js";
 import { availableWorks, countRole, workMinutes } from "./works.js";
 import { marchPlan } from "./amphibious.js";
 import { MAX_WAYPOINTS, marchPlanVia, remainingVia, validWaypoints } from "./waypoints.js";
 import { fleetPosition, haltFleet, planVoyage, startVoyage } from "./navy.js";
 import { fleetInBattle } from "./navalCombat.js";
-import { engagements } from "./combat.js";
+import { armyRangeKm, engagements } from "./combat.js";
 
 // Ordini dei giocatori. Ogni ordine viene validato qui: oggi lo usa il browser,
 // domani il server, che non dovrà mai fidarsi del client.
@@ -71,6 +71,10 @@ export type Order =
       build?: boolean;
     }
   | { type: "stop"; army: ArmyId }
+  /** Controllo del fuoco delle unità con gittata. */
+  | { type: "fireMode"; army: ArmyId; mode: FireMode }
+  /** Marcia forzata (solo in marcia): più veloce, ma le unità perdono vita. */
+  | { type: "forcedMarch"; army: ArmyId; on: boolean }
   /** Naviga verso un punto di mare (o l'approdo di una provincia: lì la flotta si ormeggia se il porto è amico). */
   | { type: "sail"; fleet: FleetId; target: LngLat }
   | { type: "stopFleet"; fleet: FleetId }
@@ -137,6 +141,15 @@ export function applyOrder(state: GameState, world: World, nation: NationId, ord
       return sail(state, world.nav, nation, order.fleet, order.target);
     case "stopFleet":
       return stopFleet(state, nation, order.fleet);
+    case "fireMode": {
+      const army = state.armies[order.army];
+      if (!army || army.owner !== nation) return fail("Armata non tua.");
+      if (!["hold", "return", "free", "offensive"].includes(order.mode)) return fail("Modalità di fuoco non valida.");
+      if (armyRangeKm(army) <= 0) return fail("L'armata non ha unità che sparano da lontano.");
+      return ok({ ...state, armies: { ...state.armies, [order.army]: { ...army, fire: order.mode } } });
+    }
+    case "forcedMarch":
+      return forcedMarch(state, world.nav, nation, order.army, order.on);
     case "splitArmy":
       return splitArmy(state, world.nav, nation, order.army, order.units);
     case "splitFleet":
@@ -417,6 +430,25 @@ function declareWar(state: GameState, map: MapData, nation: NationId, against: N
   return ok(next);
 }
 
+/** Accende o spegne la marcia forzata: la marcia in corso riparte da qui alla nuova velocità, verso la stessa meta. */
+function forcedMarch(state: GameState, nav: NavData, nation: NationId, armyId: ArmyId, on: boolean): OrderResult {
+  const army = state.armies[armyId];
+  if (!army || army.owner !== nation) return fail("Armata non tua.");
+  if (!army.move && !army.halted) return fail("La marcia forzata si ordina a un'armata in marcia.");
+  if ((army.forced ?? false) === on) return ok(state);
+  const flagged: Army = { ...army, forced: on };
+  const next = { ...state, armies: { ...state.armies, [armyId]: flagged } };
+  // Fermata dal combattimento: la velocità nuova vale quando riprende (il resto della marcia si ricalcola allora).
+  if (!army.move) return ok(next);
+  const target = army.seaPlan?.target ?? army.move.points[army.move.points.length - 1]!;
+  const replanned = move(next, nav, nation, armyId, target, army.assault, 0, army.useRail, remainingVia(army, state.time), {
+    ford: army.ford ?? false,
+    blow: army.blowBridges ?? false,
+    build: (army.buildPontoons ?? 0) > 0,
+  });
+  return replanned.ok ? replanned : ok(next);
+}
+
 function stop(state: GameState, nation: NationId, armyId: ArmyId): OrderResult {
   const army = state.armies[armyId];
   if (!army || army.owner !== nation) return fail("Armata non tua.");
@@ -435,6 +467,7 @@ function stop(state: GameState, nation: NationId, armyId: ArmyId): OrderResult {
         departure: null,
         seaPlan: null,
         via: null,
+        forced: false,
         settledAt: army.move ? state.time : army.settledAt,
       },
     },

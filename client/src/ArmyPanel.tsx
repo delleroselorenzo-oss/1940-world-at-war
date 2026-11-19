@@ -227,7 +227,10 @@ export function ArmyPanel(props: ArmyPanelProps) {
         {(() => {
           // Note brevi in una riga sola: artiglieria, tappe, viaggio per mare.
           const notes: string[] = [];
-          if (known && range > 0)
+          const fire = army.fire ?? "free";
+          if (mine && known && range > 0 && fire !== "free")
+            notes.push(fire === "hold" ? "artiglieria: non spara" : fire === "return" ? "artiglieria: risponde al fuoco" : "artiglieria: offensiva");
+          if (known && range > 0 && fire !== "hold")
             notes.push(
               army.move
                 ? `artiglieria in marcia: spara da ferma dopo ${COMBAT.setupMinutes} min`
@@ -235,6 +238,7 @@ export function ArmyPanel(props: ArmyPanelProps) {
                   ? `artiglieria in batteria (${range} km)`
                   : `artiglieria pronta tra ${countdown(army.settledAt! + COMBAT.setupMinutes)}`,
             );
+          if (army.forced) notes.push("marcia forzata: +50% di velocità, −5% di vita all'ora");
           const stops = mine && army.move ? remainingVia(army, now).length : 0;
           if (stops > 0) notes.push(stops === 1 ? "ancora una tappa" : `ancora ${stops} tappe`);
           if (army.seaPlan) notes.push(`si imbarca a ${map.provinces.get(army.seaPlan.embark)?.name ?? army.seaPlan.embark}`);

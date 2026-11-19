@@ -98,6 +98,16 @@ export interface Army {
   blowBridges?: boolean;
   /** Il genio costruisce un ponte di barche dove il fiume non ha ponte: minuti per ognuno (scelta del giocatore). */
   buildPontoons?: number;
+  /**
+   * Controllo del fuoco delle unità con gittata (artiglieria), come nel gioco di riferimento: "hold" non spara da
+   * lontano, "return" solo se nell'ultima ora è stata colpita, "free" (di partenza) al nemico più vicino a portata,
+   * "offensive" anche fermando la marcia quando un nemico entra a portata (poi la riprende).
+   */
+  fire?: FireMode;
+  /** Ultimo minuto in cui è stata colpita (combattimento o tiro a distanza): serve a "rispondi al fuoco". */
+  lastHitAt?: number;
+  /** Marcia forzata: più veloce, ma le unità perdono vita mentre marciano (`MOVEMENT.forcedMarch*`). */
+  forced?: boolean;
   /** Partenza ritardata ("Ritarda"): l'armata resta ferma e parte all'ora indicata verso `target`. */
   departure: { at: number; target: LngLat } | null;
   /**
@@ -112,6 +122,9 @@ export interface Army {
   /** Marcia oltre il mare: arrivata al porto d'imbarco l'armata diventa un trasporto (vedi `Transport`). */
   seaPlan?: SeaPlan | null;
 }
+
+/** Controllo del fuoco: non sparare, rispondi al fuoco, fuoco a volontà, offensiva. */
+export type FireMode = "hold" | "return" | "free" | "offensive";
 
 /** Piano di un viaggio per mare di un'armata. */
 export interface SeaPlan {

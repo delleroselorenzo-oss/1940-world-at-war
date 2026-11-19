@@ -93,6 +93,9 @@ export function armyRangeKm(army: Army): number {
 
 /** L'armata può sparare da lontano al minuto `t`: ha unità con gittata ed è ferma da almeno la messa in batteria. */
 export function canFireAtRange(army: Army, t: number): boolean {
+  const mode = army.fire ?? "free";
+  if (mode === "hold") return false;
+  if (mode === "return" && !(t - (army.lastHitAt ?? -Infinity) <= COMBAT.returnFireMinutes)) return false;
   return army.move === null && armyRangeKm(army) > 0 && t - (army.settledAt ?? -Infinity) >= COMBAT.setupMinutes;
 }
 

@@ -1,13 +1,15 @@
 import { useState } from "react";
-import { formatGameTime } from "@waw/shared";
+import { formatGameTime, type FireMode } from "@waw/shared";
 import type { ArmyMode } from "../ArmyPanel.js";
 import { formatDelay } from "./format.js";
 import { SplitForm, type SplitItem } from "./SplitForm.js";
 
 // Barra dei comandi dell'armata selezionata, sopra il suo pannello in basso (come nel gioco di riferimento): si sceglie
 // l'ordine, poi si tocca la mappa. Nell'ordine: Aggiungi tappa (bandierina col più: la meta toccata si aggiunge in fondo
-// alla marcia in corso), Muovi (verde), Attacca (rosso), "Distruggi i ponti dopo il passaggio" (vale per il prossimo
-// ordine; il treno si prende da solo dove conviene), Dividi e Ritarda (aprono una finestrella sopra la barra), Fermati.
+// alla marcia in corso), Muovi (verde), Attacca (rosso), Marcia forzata, "Distruggi i ponti dopo il passaggio" (vale per
+// il prossimo ordine; il treno si prende da solo dove conviene), Dividi e Ritarda (aprono una finestrella sopra la barra),
+// Fermati. Aggiungi tappa, Marcia forzata, Ritarda e Fermati compaiono solo con l'armata in marcia; Controllo del fuoco
+// solo con l'artiglieria.
 
 interface ArmyOrderBarProps {
   mode: ArmyMode;
@@ -18,6 +20,15 @@ interface ArmyOrderBarProps {
   maxStops: number;
   onMode(mode: ArmyMode): void;
   onStop(): void;
+  /** Controllo del fuoco: solo per armate con unità che sparano da lontano (`guns`). */
+  guns: boolean;
+  fire: FireMode;
+  onFire(mode: FireMode): void;
+  /** Marcia forzata accesa (solo in marcia: `moving`). */
+  forced: boolean;
+  /** In marcia adesso (non in partenza ritardata): si può forzare la marcia. */
+  moving: boolean;
+  onForced(on: boolean): void;
   /** "Distruggi i ponti dopo il passaggio" per il prossimo ordine. */
   blow: boolean;
   onBlow(blow: boolean): void;
@@ -41,18 +52,26 @@ const HINTS: Record<Exclude<ArmyMode, null>, string> = {
   append: "Tocca la mappa: la prossima tappa dopo la meta di adesso",
 };
 
+/** Modalità del controllo del fuoco, come nel gioco di riferimento (senza quella che spara anche ai neutrali). */
+const FIRE_MODES: { id: FireMode; name: string; text: string }[] = [
+  { id: "hold", name: "Non sparare", text: "Non bombarda da lontano." },
+  { id: "return", name: "Rispondi al fuoco", text: "Bombarda solo se è stata colpita nell'ultima ora." },
+  { id: "free", name: "Fuoco a volontà", text: "Da ferma, bombarda il nemico più vicino a portata. È la scelta di partenza." },
+  { id: "offensive", name: "Offensiva", text: "Bombarda i nemici a portata anche fermando la marcia, che riprende quando non ce ne sono più." },
+];
+
 /** Ritardo massimo, in minuti di gioco, e passo del cursore. */
 const MAX_DELAY = 24 * 60;
 const DELAY_STEP = 15;
 
 export function ArmyOrderBar(props: ArmyOrderBarProps) {
-  const { mode, marching, stops, maxStops, onMode, onStop, blow, onBlow } = props;
-  const [open, setOpen] = useState<"split" | "delay" | null>(null);
+  const { mode, marching, stops, maxStops, onMode, onStop, blow, onBlow, forced, moving, onForced } = props;
+  const [open, setOpen] = useState<"split" | "delay" | "fire" | null>(null);
   const toggle = (m: Exclude<ArmyMode, null>) => {
     setOpen(null);
     onMode(mode === m ? null : m);
   };
-  const toggleOpen = (w: "split" | "delay") => {
+  const toggleOpen = (w: "split" | "delay" | "fire") => {
     onMode(null);
     setOpen(open === w ? null : w);
   };
@@ -82,21 +101,65 @@ export function ArmyOrderBar(props: ArmyOrderBarProps) {
         </div>
       )}
       {open === "delay" && <DelayWindow {...props} onClose={() => setOpen(null)} />}
+      {open === "fire" && (
+        <div className="order-window" role="dialog" aria-label="Controllo del fuoco">
+          <header>
+            <strong>Controllo del fuoco</strong>
+            <button className="icon-button" aria-label="Chiudi" onClick={() => setOpen(null)}>
+              ×
+            </button>
+          </header>
+          <ul className="fire-modes">
+            {FIRE_MODES.map((m) => (
+              <li key={m.id}>
+                <button
+                  className={props.fire === m.id ? "fire-mode active" : "fire-mode"}
+                  aria-pressed={props.fire === m.id}
+                  onClick={() => {
+                    props.onFire(m.id);
+                    setOpen(null);
+                  }}
+                >
+                  <strong>{m.name}</strong>
+                  <span className="muted small">{m.text}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="order-bar" role="group" aria-label="Ordini dell'armata">
-        <button
-          className={mode === "append" ? "order-button active" : "order-button"}
-          aria-pressed={mode === "append"}
-          disabled={appendBlocked !== null}
-          data-tip={appendBlocked ?? "Aggiungi tappa"}
-          aria-label="Aggiungi tappa"
-          onClick={() => toggle("append")}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden>
-            <path d="M6 21V4" />
-            <path d="M6 4h10l-2.5 3.5L16 11H6" />
-            <path d="M18 15v6M15 18h6" />
-          </svg>
-        </button>
+        {/* I comandi della marcia (tappa, marcia forzata, ritardo, fermata) compaiono solo con l'armata in marcia. */}
+        {marching && (
+          <button
+            className={mode === "append" ? "order-button active" : "order-button"}
+            aria-pressed={mode === "append"}
+            disabled={appendBlocked !== null}
+            data-tip={appendBlocked ?? "Aggiungi tappa"}
+            aria-label="Aggiungi tappa"
+            onClick={() => toggle("append")}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <path d="M6 21V4" />
+              <path d="M6 4h10l-2.5 3.5L16 11H6" />
+              <path d="M18 15v6M15 18h6" />
+            </svg>
+          </button>
+        )}
+        {props.guns && (
+          <button
+            className={open === "fire" ? "order-button active" : "order-button"}
+            aria-pressed={open === "fire"}
+            data-tip={`Controllo del fuoco: ${FIRE_MODES.find((m) => m.id === props.fire)!.name.toLowerCase()}`}
+            aria-label="Controllo del fuoco"
+            onClick={() => toggleOpen("fire")}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <circle cx="12" cy="12" r="7" />
+              <path d="M12 2v5M12 17v5M2 12h5M17 12h5" />
+            </svg>
+          </button>
+        )}
         <button
           className={mode === "move" ? "order-button move active" : "order-button move"}
           aria-pressed={mode === "move"}
@@ -120,6 +183,19 @@ export function ArmyOrderBar(props: ArmyOrderBarProps) {
             <path d="M13 2L5 13h6l-1 9 8-12h-6l1-8z" />
           </svg>
         </button>
+        {moving && (
+          <button
+            className={forced ? "order-button active" : "order-button"}
+            aria-pressed={forced}
+            data-tip={forced ? "Marcia forzata: sì (+50% di velocità, −5% di vita all'ora)" : "Marcia forzata: +50% di velocità, −5% di vita all'ora"}
+            aria-label="Marcia forzata"
+            onClick={() => onForced(!forced)}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <path d="M4 6l6 6-6 6M12 6l6 6-6 6" />
+            </svg>
+          </button>
+        )}
         <button
           className={blow ? "order-button blow active" : "order-button blow"}
           aria-pressed={blow}
@@ -147,23 +223,27 @@ export function ArmyOrderBar(props: ArmyOrderBarProps) {
             <path d="M4 10.5L4.6 4.6 10.5 4M20 10.5l-.6-5.9L13.5 4" />
           </svg>
         </button>
-        <button
-          className={open === "delay" || delayed ? "order-button active" : "order-button"}
-          aria-pressed={open === "delay"}
-          data-tip={delayed ? "Ritarda (ritardo impostato)" : "Ritarda"}
-          aria-label="Ritarda"
-          onClick={() => toggleOpen("delay")}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden>
-            <path d="M6 3h12M6 21h12" />
-            <path d="M7.5 3v1.5c0 3 4.5 5 4.5 7.5s-4.5 4.5-4.5 7.5V21M16.5 3v1.5c0 3-4.5 5-4.5 7.5s4.5 4.5 4.5 7.5V21" />
-          </svg>
-        </button>
-        <button className="order-button" disabled={!marching} data-tip={marching ? "Fermati qui" : "È già ferma"} aria-label="Fermati qui" onClick={onStop}>
-          <svg viewBox="0 0 24 24" aria-hidden>
-            <rect x="6" y="6" width="12" height="12" rx="1.5" />
-          </svg>
-        </button>
+        {marching && (
+          <>
+            <button
+              className={open === "delay" || delayed ? "order-button active" : "order-button"}
+              aria-pressed={open === "delay"}
+              data-tip={delayed ? "Ritarda (ritardo impostato)" : "Ritarda"}
+              aria-label="Ritarda"
+              onClick={() => toggleOpen("delay")}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden>
+                <path d="M6 3h12M6 21h12" />
+                <path d="M7.5 3v1.5c0 3 4.5 5 4.5 7.5s-4.5 4.5-4.5 7.5V21M16.5 3v1.5c0 3-4.5 5-4.5 7.5s4.5 4.5 4.5 7.5V21" />
+              </svg>
+            </button>
+            <button className="order-button" disabled={!marching} data-tip={marching ? "Fermati qui" : "È già ferma"} aria-label="Fermati qui" onClick={onStop}>
+              <svg viewBox="0 0 24 24" aria-hidden>
+                <rect x="6" y="6" width="12" height="12" rx="1.5" />
+              </svg>
+            </button>
+          </>
+        )}
       </div>
     </div>
   );
@@ -196,11 +276,18 @@ function DelayWindow(props: ArmyOrderBarProps & { onClose(): void }) {
       </p>
       <div className="delay-inputs">
         <label>
-          <input type="number" min={0} max={24} value={hours} aria-label="Ore" onChange={(e) => setMinutes(clamp(Number(e.target.value) * 60 + mins))} />
-          h
+          <input type="number" min={0} max={24} value={hours} aria-label="Ore" onChange={(e) => setMinutes(clamp(Number(e.target.value) * 60 + mins))} />h
         </label>
         <label>
-          <input type="number" min={0} max={59} step={DELAY_STEP} value={mins} aria-label="Minuti" onChange={(e) => setMinutes(clamp(hours * 60 + Number(e.target.value)))} />
+          <input
+            type="number"
+            min={0}
+            max={59}
+            step={DELAY_STEP}
+            value={mins}
+            aria-label="Minuti"
+            onChange={(e) => setMinutes(clamp(hours * 60 + Number(e.target.value)))}
+          />
           min
         </label>
       </div>

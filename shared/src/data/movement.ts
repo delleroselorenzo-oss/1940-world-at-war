@@ -10,6 +10,14 @@ export const MOVEMENT = {
    * (`realKmh` nel client); orari d'arrivo e percorsi usano quelle moltiplicate.
    */
   speedFactor: 6,
+  /**
+   * Marcia forzata (dal 19/11/2026, come nel gioco di riferimento): un'armata in marcia va più veloce di questo fattore
+   * e ogni unità perde questa frazione dei suoi punti vita massimi all'ora di marcia, senza scendere sotto
+   * `forcedMarchMinHealth` (la marcia forzata stanca, non uccide). Si spegne all'arrivo o fermandosi.
+   */
+  forcedMarchSpeed: 1.5,
+  forcedMarchHpPerHour: 0.05,
+  forcedMarchMinHealth: 0.1,
   /** Fuori strada si va a questa frazione della velocità dell'unità. */
   offRoadFactor: 0.5,
   /** Su strada si va alla velocità piena dell'unità. */

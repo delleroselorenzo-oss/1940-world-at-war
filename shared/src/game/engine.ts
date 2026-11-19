@@ -331,6 +331,17 @@ function sample(s: GameState, world: EngineWorld, t: number): boolean {
     to.set(id, a.position);
   }
 
+  // Offensiva: l'artiglieria in marcia con un nemico a portata si ferma per mettersi in batteria e sparare.
+  for (const a of Object.values(s.armies)) {
+    if (!a.move || stopAt.has(a.id) || !offensiveHold(s, a, t)) continue;
+    a.position = armyPosition(a, t);
+    a.halted = remainingRoute(a.move, t, a.position);
+    a.move = null;
+    a.settledAt = t;
+    to.set(a.id, a.position);
+    changed = true;
+  }
+
   const warring = new Set(Object.entries(s.relations).flatMap(([key, r]) => (r.war ? key.split("|") : [])));
   // Dove si trova ogni armata adesso (per sapere quali province sono difese).
   const inProvince = new Map<ArmyId, string | null>();
@@ -362,6 +373,7 @@ function sample(s: GameState, world: EngineWorld, t: number): boolean {
     a.position = move.points[move.points.length - 1]!;
     a.move = null;
     a.settledAt = t;
+    a.forced = false;
     // Arrivata al porto d'imbarco di una marcia oltre il mare: sale sul trasporto.
     if (a.seaPlan) {
       if (nav) embark(s, nav, a, t);
@@ -469,6 +481,7 @@ function fight(s: GameState, world: EngineWorld, t: number): boolean {
     const province = world.nav ? provinceIdAt(world.nav, pos.get(target.id)!) : null;
     if (province && s.provinces[province]?.owner !== by.owner) changed = lowerMorale(s, province, morale) || changed;
     const before = target.units.length;
+    target.lastHitAt = t;
     target.units = applyDamage(target.units, damage);
     if (target.units.length === before) continue;
     changed = true;
@@ -484,15 +497,45 @@ function fight(s: GameState, world: EngineWorld, t: number): boolean {
     const inContact = engaged.get(a.id)?.some((id) => s.armies[id]) ?? false;
     if (inContact) continue;
     a.attacking = false;
-    if (a.halted) {
+    if (a.halted && !offensiveHold(s, a, t)) {
       a.move = scheduleRoute(a.halted, moverOf(a), t);
       a.halted = null;
     }
-    if (a.move) continue;
+    if (a.move) {
+      // Marcia forzata: a ogni tick (mezz'ora) le unità perdono vita.
+      if (a.forced) changed = forcedMarchWear(a) || changed;
+      continue;
+    }
     const rate = shelled.has(a.id) ? 0 : healRate(s, world, a);
     if (rate > 0) heal(a.units, rate);
   }
   loseHospitals(s, world, t);
+  return changed;
+}
+
+/**
+ * Controllo del fuoco "offensiva": un'armata con gittata che ha un nemico a portata si ferma (o resta ferma) per
+ * bombardarlo, e riprende la marcia quando non ce n'è più.
+ */
+function offensiveHold(s: GameState, a: Army, t: number): boolean {
+  if (a.fire !== "offensive") return false;
+  const range = armyRangeKm(a);
+  if (range <= 0) return false;
+  const here = armyPosition(a, t);
+  return Object.values(s.armies).some((b) => b.units.length > 0 && atWar(s, a.owner, b.owner) && flatKm(here, armyPosition(b, t)) <= range);
+}
+
+/** Fatica della marcia forzata per un tick di combattimento: ogni unità perde vita, non sotto il minimo. Modifica `a`. */
+function forcedMarchWear(a: Army): boolean {
+  const hours = ECONOMY.tickMinutes / 60;
+  let changed = false;
+  for (const u of a.units) {
+    const max = UNIT_TYPES[u.type].hp;
+    const floor = max * MOVEMENT.forcedMarchMinHealth;
+    if (u.hp <= floor) continue;
+    u.hp = Math.max(floor, u.hp - max * MOVEMENT.forcedMarchHpPerHour * hours);
+    changed = true;
+  }
   return changed;
 }
 
