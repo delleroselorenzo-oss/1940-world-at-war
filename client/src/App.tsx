@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   airBases,
+  arrivalTime,
+  UNIT_TYPES,
   armyPosition,
   atWar,
   hasAgreement,
@@ -785,21 +787,10 @@ function Game({ map }: { map: LoadedMap }) {
           error={orderError}
           foes={foes}
           known={!vision || knowsComposition(state, vision, selectedArmy, game.now)}
-          delayMinutes={delayMinutes}
-          onDelay={setDelayMinutes}
-          useRail={useRail}
-          onUseRail={setUseRail}
           onWork={work}
           onCancelWork={() => setOrderError(game.order({ type: "cancelWork", army: selectedArmy.id }))}
           onStop={() => setOrderError(game.order({ type: "stop", army: selectedArmy.id }))}
           onRetreat={() => setArmyMode("move")}
-          onSplit={(units) => {
-            // Il gruppo staccato prende il prossimo id della partita: lo si seleziona per dargli subito un ordine.
-            const id = `a${state.nextId}`;
-            const err = game.order({ type: "splitArmy", army: selectedArmy.id, units });
-            setOrderError(err);
-            if (!err) select({ kind: "army", id });
-          }}
           onSelectArmy={(id) => select({ kind: "army", id })}
           onSelectProvince={selectProvinceAndFocus}
           onClose={() => select(null)}
@@ -817,6 +808,47 @@ function Game({ map }: { map: LoadedMap }) {
                 onStop={() => setOrderError(game.order({ type: "stop", army: selectedArmy.id }))}
                 blow={blowBridges}
                 onBlow={setBlowBridges}
+                rail={useRail}
+                onRail={setUseRail}
+                splitItems={selectedArmy.units.map((u) => ({ id: u.id, type: u.type, name: UNIT_TYPES[u.type].name }))}
+                splitDisabled={
+                  foes.length > 0 ? "In battaglia non si può dividere l'armata." : selectedArmy.task ? "L'armata sta lavorando: prima annulla il lavoro." : null
+                }
+                onSplit={(units) => {
+                  // Il gruppo staccato prende il prossimo id della partita: lo si seleziona per dargli subito un ordine.
+                  const id = `a${state.nextId}`;
+                  const err = game.order({ type: "splitArmy", army: selectedArmy.id, units });
+                  setOrderError(err);
+                  if (!err) select({ kind: "army", id });
+                }}
+                now={game.now}
+                eta={selectedArmy.move ? arrivalTime(selectedArmy) : null}
+                departureAt={selectedArmy.departure && !selectedArmy.move ? selectedArmy.departure.at : null}
+                delayMinutes={delayMinutes}
+                onDelay={(minutes) => {
+                  // Ferma: vale per il prossimo ordine. In marcia (o in partenza): la stessa marcia riparte da qui dopo il ritardo.
+                  const a = selectedArmy;
+                  const target = a.departure && !a.move ? a.departure.target : destination(a);
+                  if (!target) {
+                    setDelayMinutes(minutes);
+                    return;
+                  }
+                  const via = a.departure && !a.move ? (a.via ?? []) : remainingVia(a, game.now);
+                  setOrderError(
+                    game.order({
+                      type: "move",
+                      army: a.id,
+                      target,
+                      attack: a.assault,
+                      delayMinutes: minutes,
+                      rail: a.move ? a.move.rail.some(Boolean) : useRail,
+                      via: via.length > 0 ? via : undefined,
+                      ford: a.ford,
+                      blow: a.blowBridges,
+                      build: !!a.buildPontoons,
+                    }),
+                  );
+                }}
               />
             ) : null
           }

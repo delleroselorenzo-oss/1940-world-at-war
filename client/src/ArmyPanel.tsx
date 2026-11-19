@@ -39,7 +39,6 @@ import type { LoadedMap } from "./map/loadMap.js";
 import { CostList } from "./ui/CostList.js";
 import { formatAmount, formatCountdown, formatDelay } from "./ui/format.js";
 import { Flag } from "./ui/Flag.js";
-import { SplitForm } from "./ui/SplitForm.js";
 import { unitImageUrl } from "./ui/unitImages.js";
 import { UnitSheet } from "./UnitSheet.js";
 import { groupUnits } from "./ui/units.js";
@@ -49,9 +48,6 @@ import { groupUnits } from "./ui/units.js";
  * una tappa in fondo alla marcia in corso ("append": la meta di adesso diventa una tappa e si prosegue fin lì).
  */
 export type ArmyMode = "move" | "attack" | "append" | null;
-
-/** Ritardi proposti per "Ritarda", in minuti di gioco. */
-const DELAYS = [0, 30, 60, 120, 240, 480, 720, 1440];
 
 interface ArmyPanelProps {
   map: LoadedMap;
@@ -63,18 +59,11 @@ interface ArmyPanelProps {
   foes: Army[];
   /** Si conosce la composizione (armata propria, o nemica vista da vicino). */
   known: boolean;
-  delayMinutes: number;
-  /** Il prossimo ordine di marcia può usare il treno. */
-  useRail: boolean;
-  onDelay(minutes: number): void;
-  onUseRail(useRail: boolean): void;
   onStop(): void;
   /** Ritirata: come Muovi, il prossimo tocco sulla mappa dà la meta. */
   onRetreat(): void;
   onWork(work: WorkType): void;
   onCancelWork(): void;
-  /** Stacca le unità indicate in un'armata nuova. */
-  onSplit(units: string[]): void;
   onSelectArmy(id: string): void;
   onSelectProvince(id: string): void;
   onClose(): void;
@@ -84,7 +73,7 @@ interface ArmyPanelProps {
 }
 
 export function ArmyPanel(props: ArmyPanelProps) {
-  const { map, army, game, now, error, foes, known, delayMinutes, useRail, onDelay, onUseRail, onRetreat, onWork, onCancelWork, onSplit, onSelectArmy, onSelectProvince, onClose, commands, ref } =
+  const { map, army, game, now, error, foes, known, onRetreat, onWork, onCancelWork, onSelectArmy, onSelectProvince, onClose, commands, ref } =
     props;
   const [info, setInfo] = useState(false);
   const [sheet, setSheet] = useState<UnitTypeId | null>(null);
@@ -103,7 +92,8 @@ export function ArmyPanel(props: ArmyPanelProps) {
   const terrainSpeed = terrain ? Math.round(speed * armyTerrainSpeeds(army)[terrain] * 10) / 10 : speed;
   // Tempo reale che manca a un minuto di gioco.
   const countdown = (t: number) => formatCountdown(((t - now) * 60) / game.clock.speed);
-  const target = destination(army);
+  // Meta: della marcia in corso, o di quella che partirà dopo il ritardo.
+  const target = destination(army) ?? army.departure?.target ?? null;
   const eta = army.move ? arrivalTime(army) : null;
 
   // Nome della provincia sotto un punto, cliccabile.
@@ -247,36 +237,14 @@ export function ArmyPanel(props: ArmyPanelProps) {
           </p>
         )}
 
-        {/* Azioni che non stanno nella barra degli ordini (Ritarda e Dividi ci andranno con le loro finestre). */}
-        {mine && (
+        {/* Azioni che non stanno nella barra dei comandi: ritirata e lavori. */}
+        {mine && (fighting || army.task || works.length > 0) && (
           <div className="army-banner-actions">
-            <label className="delay">
-              Ritarda
-              <select value={delayMinutes} onChange={(e) => onDelay(Number(e.target.value))}>
-                {DELAYS.map((d) => (
-                  <option key={d} value={d}>
-                    {d === 0 ? "parti subito" : `parti tra ${formatDelay(d)}`}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label
-              className="rail-toggle"
-              title={`In treno: ${travelKmh(MOVEMENT.railHomeSpeedKmh)} km/h nel tuo territorio con morale almeno ${MOVEMENT.railHomeMinMorale}%, altrimenti ${travelKmh(MOVEMENT.railSpeedKmh)} km/h. Salire e scendere: ${MOVEMENT.railBoardMinutesPerUnit / MOVEMENT.speedFactor} min per unità (max ${MOVEMENT.railBoardMaxMinutes / MOVEMENT.speedFactor} min).`}
-            >
-              <input type="checkbox" checked={useRail} onChange={(e) => onUseRail(e.target.checked)} />
-              Treno
-            </label>
             {fighting && (
               <button className="button small" onClick={onRetreat} title="Scegli un punto lontano dal nemico">
                 Ritirati
               </button>
             )}
-            <SplitForm
-              items={army.units.map((u) => ({ id: u.id, type: u.type, name: UNIT_TYPES[u.type].name }))}
-              disabledReason={fighting ? "In battaglia non si può dividere l'armata." : army.task ? "L'armata sta lavorando: prima annulla il lavoro." : null}
-              onSplit={onSplit}
-            />
             {army.task ? (
               <span className="army-task">
                 {WORK_NAMES[army.task.work]} · finisce tra {countdown(army.task.finishesAt)}

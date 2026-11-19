@@ -16,10 +16,14 @@ interface SplitFormProps {
   disabledReason?: string | null;
   /** Divide: gli id delle unità da staccare. */
   onSplit(ids: string[]): void;
+  /** Già aperto (dentro una finestrella, senza il pulsante "Dividi"). */
+  startOpen?: boolean;
+  /** Annulla: oltre a chiudere il modulo. */
+  onCancel?(): void;
 }
 
-export function SplitForm({ items, disabledReason, onSplit }: SplitFormProps) {
-  const [open, setOpen] = useState(false);
+export function SplitForm({ items, disabledReason, onSplit, startOpen = false, onCancel }: SplitFormProps) {
+  const [open, setOpen] = useState(startOpen);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const types = [...new Set(items.map((i) => i.type))];
   if (items.length < 2) return null;
@@ -28,6 +32,7 @@ export function SplitForm({ items, disabledReason, onSplit }: SplitFormProps) {
   const chosen = types.reduce((n, t) => n + (counts[t] ?? 0), 0);
   const set = (type: string, n: number) => setCounts({ ...counts, [type]: Math.max(0, Math.min(of(type).length, n)) });
 
+  if (startOpen && disabledReason) return <p className="muted small">{disabledReason}</p>;
   if (!open)
     return (
       <button className="button small" disabled={!!disabledReason} title={disabledReason ?? "Stacca alcune unità in un gruppo nuovo"} onClick={() => setOpen(true)}>
@@ -75,8 +80,9 @@ export function SplitForm({ items, disabledReason, onSplit }: SplitFormProps) {
         <button
           className="link-button"
           onClick={() => {
-            setOpen(false);
+            setOpen(startOpen);
             setCounts({});
+            onCancel?.();
           }}
         >
           Annulla

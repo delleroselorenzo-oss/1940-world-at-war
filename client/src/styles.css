@@ -2626,3 +2626,62 @@ p.effect {
     grid-column: 1 / -1;
   }
 }
+
+/* Finestrelle della barra dei comandi (Dividi, Ritarda), sopra la barra. */
+.order-window {
+  justify-self: center;
+  width: min(340px, calc(100vw - 32px));
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  pointer-events: auto;
+  font-size: 13px;
+}
+
+.order-window header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15px;
+}
+
+.order-window p {
+  margin: 0;
+}
+
+.delay-inputs {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.delay-inputs input {
+  width: 56px;
+  margin-right: 4px;
+  font: inherit;
+  text-align: center;
+}
+
+.delay-window input[type="range"] {
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  .order-bar {
+    gap: 3px;
+  }
+
+  .order-button {
+    width: 38px;
+    height: 38px;
+  }
+
+  .order-button svg {
+    width: 21px;
+    height: 21px;
+  }
+}
