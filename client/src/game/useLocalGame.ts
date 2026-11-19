@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   advance,
+  alignWithMap,
   applyOrder,
   createGame,
   ECONOMY,
@@ -48,8 +49,11 @@ export function useLocalGame(map: LoadedMap): LocalGame {
 
   // Al caricamento: riprende la partita salvata e recupera il tempo trascorso offline.
   useEffect(() => {
-    const saved = loadGame(map.data.id);
-    if (!saved) return;
+    const loaded = loadGame(map.data.id);
+    if (!loaded) return;
+    // Un salvataggio di una mappa più vecchia non ha le province nuove: senza, le armate non ci possono entrare.
+    const saved = alignWithMap(loaded, map.data);
+    if (saved !== loaded) saveGame(saved);
     const minutes = gameMinutesAt(saved.clock, Date.now());
     const caught = advance(saved, world, minutes);
     // L'avviso ha senso solo se nel frattempo c'è stato almeno un accredito.
