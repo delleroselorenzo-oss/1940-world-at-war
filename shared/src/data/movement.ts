@@ -15,7 +15,7 @@ export const MOVEMENT = {
    * e ogni unità perde questa frazione dei suoi punti vita massimi all'ora di marcia, senza scendere sotto
    * `forcedMarchMinHealth` (la marcia forzata stanca, non uccide). Si spegne all'arrivo o fermandosi.
    */
-  forcedMarchSpeed: 1.5,
+  forcedMarchSpeed: 2,
   forcedMarchHpPerHour: 0.05,
   forcedMarchMinHealth: 0.1,
   /** Fuori strada si va a questa frazione della velocità dell'unità. */

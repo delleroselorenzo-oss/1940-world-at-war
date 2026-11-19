@@ -259,7 +259,7 @@ Passi, ognuno giocabile da solo:
 - **Perdite**: dentro ogni classe il danno colpisce prima l'unità più malconcia, che viene distrutta quando arriva a zero; così le perdite arrivano una alla volta (al posto della regola "distrutte solo sotto il 50%", che serviva con i danni casuali).
 - **Bonus**: terreno (§9, "Terreno"), fortificazioni/bunker (es. -38% di danno subito al livello 1), livello dell'unità.
 - **Controllo del fuoco** (19/11/2026, come nel gioco di riferimento): per le armate con artiglieria. *Non sparare* (niente tiro a distanza), *rispondi al fuoco* (solo se colpita nell'ultima ora), *fuoco a volontà* (di partenza: da ferma, al nemico più vicino a portata), *offensiva* (un nemico che entra a portata ferma la marcia per bombardarlo; finito, la marcia riprende).
-- **Marcia forzata** (19/11/2026): solo in marcia, velocità +50%, ogni unità perde il 5% della vita massima all'ora (mai sotto il 10%); si spegne all'arrivo o fermandosi.
+- **Marcia forzata** (19/11/2026): solo in marcia, velocità doppia (+100%; deciso il 19/11, prima +50%), ogni unità perde il 5% della vita massima all'ora (mai sotto il 10%); si spegne all'arrivo o fermandosi.
 - **Unità a distanza** (artiglieria, navi): attaccano entro la gittata ogni 30 minuti; il bersaglio risponde solo se ha gittata sufficiente; sotto i 5 km diventa combattimento ravvicinato.
 - **Aerei**: vedi "Aviazione" qui sotto. Le unità di terra/mare rispondono con i valori antiaerei difensivi; gli aerei subiscono prima la difesa, poi infliggono danno.
 - **Danni agli edifici**: attaccare un'unità al centro di una provincia danneggia anche gli edifici (fortificazioni bersaglio più probabile).

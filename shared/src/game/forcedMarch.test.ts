@@ -44,7 +44,7 @@ describe("marcia forzata", () => {
     game = order(game, { type: "forcedMarch", army: "a", on: true });
     const forced = arrivalTime(game.armies.a!)!;
     expect(forced).toBeLessThan(normal);
-    // Il tratto a piedi va 1,5 volte più veloce (alla partenza: tutto il percorso).
+    // Il tratto a piedi va `forcedMarchSpeed` volte più veloce (alla partenza: tutto il percorso).
     expect(forced).toBeCloseTo(normal / MOVEMENT.forcedMarchSpeed, 0);
     game = advance(game, world, forced + 10);
     const a = game.armies.a!;

@@ -84,7 +84,7 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
   codice. Insieme: come si divide il danno dentro un tipo di unità (oggi va tutto sulla più malconcia).
 - [x] **Barra dei comandi**: Aggiungi tappa, Muovi, Attacca, Treno, Distruggi i ponti, Dividi e Ritarda in finestrelle a
   parte, Fermati. Promozione dopo la ricerca.
-- [x] **Marcia forzata** (19/11): +50% di velocità, −5% della vita all'ora (non sotto il 10%), tasto solo in marcia.
+- [x] **Marcia forzata** (19/11): velocità doppia, −5% della vita all'ora (non sotto il 10%), tasto solo in marcia.
 - [x] **Controllo del fuoco** per l'artiglieria (19/11): non sparare, rispondi al fuoco, fuoco a volontà, offensiva. Poi per
   gli aerei.
 - [x] **Velocità ×6** (19/11): spostamenti due volte più veloci; le schede mostrano le velocità vere.

@@ -187,7 +187,7 @@ export function ArmyOrderBar(props: ArmyOrderBarProps) {
           <button
             className={forced ? "order-button active" : "order-button"}
             aria-pressed={forced}
-            data-tip={forced ? "Marcia forzata: sì (+50% di velocità, −5% di vita all'ora)" : "Marcia forzata: +50% di velocità, −5% di vita all'ora"}
+            data-tip={forced ? "Marcia forzata: sì (velocità doppia, −5% di vita all'ora)" : "Marcia forzata: velocità doppia, −5% di vita all'ora"}
             aria-label="Marcia forzata"
             onClick={() => onForced(!forced)}
           >

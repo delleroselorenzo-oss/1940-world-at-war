@@ -238,7 +238,7 @@ export function ArmyPanel(props: ArmyPanelProps) {
                   ? `artiglieria in batteria (${range} km)`
                   : `artiglieria pronta tra ${countdown(army.settledAt! + COMBAT.setupMinutes)}`,
             );
-          if (army.forced) notes.push("marcia forzata: +50% di velocità, −5% di vita all'ora");
+          if (army.forced) notes.push("marcia forzata: velocità doppia, −5% di vita all'ora");
           const stops = mine && army.move ? remainingVia(army, now).length : 0;
           if (stops > 0) notes.push(stops === 1 ? "ancora una tappa" : `ancora ${stops} tappe`);
           if (army.seaPlan) notes.push(`si imbarca a ${map.provinces.get(army.seaPlan.embark)?.name ?? army.seaPlan.embark}`);
