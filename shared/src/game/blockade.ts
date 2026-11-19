@@ -1,3 +1,4 @@
+import { effectiveBuildings } from "./buildings.js";
 import { TRADE } from "../data/economy.js";
 import type { MapData, NationId, ProvinceId } from "../map/types.js";
 import { cellAt } from "../nav/grid.js";
@@ -40,7 +41,7 @@ export function seaPorts(map: MapData, state: GameState, nation: NationId): { pr
     if (ps.owner !== nation) continue;
     const province = index.provinces.get(id);
     if (!province) continue;
-    const perDay = (province.coastal && province.type === "urban" ? TRADE.portCityPerDay : 0) + (state.buildings[id]?.port ?? 0) * TRADE.portPerLevel;
+    const perDay = (province.coastal && province.type === "urban" ? TRADE.portCityPerDay : 0) + (effectiveBuildings(state, id)?.port ?? 0) * TRADE.portPerLevel;
     if (perDay > 0) out.push({ province: id, perDay });
   }
   return out;

@@ -6,6 +6,10 @@ import {
   AIRCRAFT_TYPES,
   atWar,
   BUILDING_IDS,
+  conditionOf,
+  effectiveBuildings,
+  repairOption,
+  type BuildingId,
   BUILDING_TYPES,
   inTruce,
   knowsComposition,
@@ -23,7 +27,8 @@ import {
   type Vision,
 } from "@waw/shared";
 import type { LoadedMap } from "./map/loadMap.js";
-import { formatAmount, formatCountdown } from "./ui/format.js";
+import { CostList } from "./ui/CostList.js";
+import { formatAmount, formatCountdown, formatDelay } from "./ui/format.js";
 import { ResourceIcon } from "./ui/ResourceIcon.js";
 import { groupUnits } from "./ui/units.js";
 
@@ -45,6 +50,8 @@ interface ProvincePanelProps {
   onBuildings(): void;
   onProduction(): void;
   onCancelBuild(): void;
+  /** Ripara un edificio danneggiato (tasto Ripara). */
+  onRepair(building: BuildingId): void;
   onClose(): void;
   ref?: Ref<HTMLElement>;
 }
@@ -77,6 +84,7 @@ export function ProvincePanel({
   onBuildings,
   onProduction,
   onCancelBuild,
+  onRepair,
   onClose,
   ref,
 }: ProvincePanelProps) {
@@ -85,8 +93,8 @@ export function ProvincePanel({
   const owner = map.nations.get(ownerId);
   const core = ownerId === province.nation;
   const isMine = game?.playerNation === ownerId;
-  const production = ps ? provinceProductionPerDay(province, ps, game?.buildings[province.id]) : null;
-  const synthetic = ps ? syntheticPerDay(province, ps, game?.buildings[province.id]) : null;
+  const production = ps ? provinceProductionPerDay(province, ps, game ? effectiveBuildings(game, province.id) : undefined) : null;
+  const synthetic = ps ? syntheticPerDay(province, ps, game ? effectiveBuildings(game, province.id) : undefined) : null;
   const kind = province.isCapital ? "Capitale" : province.type === "urban" ? "Città" : "Provincia rurale";
   // Nella nebbia di guerra non si vedono armate, squadriglie, edifici e lavori; l'arruolamento solo dei propri (o di chi condivide la mappa).
   const visible = !vision || vision.provinces.has(province.id);
@@ -311,6 +319,26 @@ export function ProvincePanel({
                   <li key={b}>
                     <strong>{BUILDING_TYPES[b].name}</strong>
                     {BUILDING_TYPES[b].maxLevel > 1 && <span className="level">liv. {buildings[b]}</span>}
+                    {(() => {
+                      // Danneggiato: la condizione (l'effetto cala in proporzione) e, se è tuo, il tasto Ripara con il costo.
+                      const condition = conditionOf(game, province.id, b);
+                      if (condition >= 0.999) return null;
+                      const repair = isMine ? repairOption(game, province.id, b) : null;
+                      return (
+                        <span className="building-damage">
+                          <span className="progress health mini" title={`Condizione ${Math.round(condition * 100)}%: rende in proporzione`}>
+                            <span style={{ width: `${condition * 100}%` }} />
+                          </span>
+                          <span className="muted small">{Math.round(condition * 100)}%</span>
+                          {repair && !construction && (
+                            <button className="button small" title={`Ripara in ${formatDelay(repair.minutes)}`} onClick={() => onRepair(b)}>
+                              Ripara
+                            </button>
+                          )}
+                          {repair && !construction && <CostList cost={repair.cost} stock={game.nations[game.playerNation]?.stock} />}
+                        </span>
+                      );
+                    })()}
                   </li>
                 ))}
               </ul>
@@ -320,8 +348,8 @@ export function ProvincePanel({
             {construction && (
               <div className="task">
                 <p>
-                  In costruzione: {BUILDING_TYPES[construction.building].name}
-                  {construction.level > 1 && ` (livello ${construction.level})`} · finisce tra {countdown(construction.finishesAt)}
+                  {construction.repair ? "In riparazione" : "In costruzione"}: {BUILDING_TYPES[construction.building].name}
+                  {!construction.repair && construction.level > 1 && ` (livello ${construction.level})`} · finisce tra {countdown(construction.finishesAt)}
                 </p>
                 <span className="progress" aria-hidden>
                   <span

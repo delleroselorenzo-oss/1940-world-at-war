@@ -92,8 +92,11 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 - [x] **Valori mancanti nelle schede** (19/11): ogni unità ha ora un valore contro navi, sottomarini, edifici (e le navi
   contro la costa), 0 dove non fa danno; anticarro 0,5 contro le navi, edifici: anticarro 0,25, corazzata 3, incrociatore
   1,5, cacciatorpediniere 0,5.
-- [ ] **Danni agli edifici** (bombardamenti di aerei, artiglieria e navi): i valori `vsBuilding` ci sono ma il motore non
-  li usa ancora (la roadmap li dava per fatti).
+- [x] **Danni agli edifici** (19/11): combattimento, artiglieria, aerei e navi vicino al centro di una provincia nemica;
+  artiglieria e navi bombardano anche una provincia vuota; prima le fortificazioni, poi gli altri; condizione che riduce
+  l'effetto, a zero un livello in meno; tasto Ripara a pagamento.
+- [ ] **Attacco aereo a una provincia** (anche vuota) per colpirne gli edifici: serve un bersaglio "provincia" negli
+  ordini della squadriglia (oggi gli aerei colpiscono gli edifici solo attaccando un'armata vicino al centro).
 - [ ] **Combattimento aria-aria:** i valori `vsAir` ci sono ma non si usano (serve la pattuglia).
 - [ ] **Bonus di difesa in casa** (wiki: +15% di danno e −15% di danno subito nelle province core) e **difensori sommati**
   nella stessa zona (limite di 10 unità per classe sul gruppo intero).

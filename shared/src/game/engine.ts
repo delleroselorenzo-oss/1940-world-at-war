@@ -39,6 +39,8 @@ import { nationProductionPerDay, netPerDayByNation, refund } from "./economy.js"
 import { applyTradeTick } from "./trade.js";
 import { mapIndex } from "./mapIndex.js";
 import { armyPosition, moverOf, remainingRoute, scheduleRoute } from "./movement.js";
+import { buildingDamage, buildingTargetInRange, hitBuildingsAt } from "./bombard.js";
+import { damageBuildings } from "./buildings.js";
 import { terrainAt } from "./terrain.js";
 import { planRoute } from "./routing.js";
 import { marchPlanVia, planLandVia, remainingVia } from "./waypoints.js";
@@ -257,6 +259,15 @@ function completeConstruction(s: GameState, t: number): boolean {
   for (const [provinceId, c] of Object.entries(s.construction)) {
     if (c.finishesAt > t) continue;
     delete s.construction[provinceId];
+    if (c.repair) {
+      // Riparazione finita: la condizione torna piena (se nel frattempo l'edificio c'è ancora).
+      const conditions = { ...s.buildingCondition?.[provinceId] };
+      delete conditions[c.building];
+      s.buildingCondition = { ...s.buildingCondition, [provinceId]: conditions };
+      if (Object.keys(conditions).length === 0) delete s.buildingCondition[provinceId];
+      changed = true;
+      continue;
+    }
     s.buildings[provinceId] = { ...s.buildings[provinceId], [c.building]: c.level };
     logEvent(s, { time: c.finishesAt, type: "built", by: s.provinces[provinceId]!.owner, province: provinceId, building: c.building, level: c.level });
     changed = true;
@@ -449,11 +460,16 @@ function fight(s: GameState, world: EngineWorld, t: number): boolean {
   const engaged = engagements(s, t);
   const pos = new Map(Object.values(s.armies).map((a) => [a.id, armyPosition(a, t)]));
   const hits: Hit[] = [];
+  let bombarded = false;
   for (const a of Object.values(s.armies)) {
     const foes = engaged.get(a.id);
     if (a.units.length === 0) continue;
     if (!foes) {
-      if (canFireAtRange(a, t)) hits.push(...rangedFire(s, world, a, pos, t));
+      if (canFireAtRange(a, t)) {
+        const fire = rangedFire(s, world, a, pos, t);
+        if (fire === "bombarded") bombarded = true;
+        else hits.push(...fire);
+      }
       continue;
     }
     // Bersaglio: il nemico più vicino (a parità di distanza, il primo per identificativo).
@@ -464,7 +480,9 @@ function fight(s: GameState, world: EngineWorld, t: number): boolean {
       if (d < best) [target, best] = [s.armies[id], d];
     }
     if (!target) continue;
-    hits.push({ by: a, target, damage: damageAgainst(a, target, isAttacking(a), terrainAt(world.nav, pos.get(a.id)!)), morale: 0 });
+    // Chi va all'assalto colpisce anche gli edifici (il "danno offensivo agli edifici" del riferimento).
+    const building = isAttacking(a) ? buildingDamage(a.units.map((u) => UNIT_TYPES[u.type].vsBuilding), efficiency(armyHealth(a))) : 0;
+    hits.push({ by: a, target, damage: damageAgainst(a, target, isAttacking(a), terrainAt(world.nav, pos.get(a.id)!)), morale: 0, building });
   }
   // Chi difende in una propria provincia fortificata subisce meno danni.
   if (world.nav)
@@ -474,9 +492,10 @@ function fight(s: GameState, world: EngineWorld, t: number): boolean {
       for (const c of ARMOR_CLASSES) h.damage[c] *= factor;
     }
 
-  let changed = false;
-  for (const { by, target, damage, morale } of hits) {
+  let changed = bombarded;
+  for (const { by, target, damage, morale, building } of hits) {
     if (!s.armies[target.id]) continue;
+    changed = hitBuildingsAt(s, world, by.owner, pos.get(target.id)!, building) || changed;
     // Il morale cala nella provincia del bersaglio, se non è di chi spara.
     const province = world.nav ? provinceIdAt(world.nav, pos.get(target.id)!) : null;
     if (province && s.provinces[province]?.owner !== by.owner) changed = lowerMorale(s, province, morale) || changed;
@@ -543,12 +562,15 @@ interface Hit {
   by: Army;
   target: Army;
   damage: ReturnType<typeof damageAgainst>;
+  /** Danno agli edifici se il bersaglio è vicino al centro di una provincia nemica (solo chi attacca o spara da lontano). */
+  building: number;
   /** Punti di morale tolti alla provincia del bersaglio. */
   morale: number;
 }
 
 /** Tiro a distanza: le unità con gittata dell'armata colpiscono l'armata nemica più vicina entro la gittata, con i valori d'attacco. */
-function rangedFire(s: GameState, world: EngineWorld, a: Army, pos: Map<ArmyId, LngLat>, t: number): Hit[] {
+/** Colpi a distanza dell'armata; "bombarded" se, senza armate a tiro, ha colpito gli edifici di una provincia. */
+function rangedFire(s: GameState, world: EngineWorld, a: Army, pos: Map<ArmyId, LngLat>, t: number): Hit[] | "bombarded" {
   const range = armyRangeKm(a);
   let target: Army | undefined;
   let best = Infinity;
@@ -557,13 +579,20 @@ function rangedFire(s: GameState, world: EngineWorld, a: Army, pos: Map<ArmyId, 
     const d = flatKm(pos.get(a.id)!, pos.get(b.id) ?? armyPosition(b, t));
     if (d <= range && d < best) [target, best] = [b, d];
   }
-  if (!target) return [];
   const guns = rangedPart(a);
+  if (!target) {
+    // Nessuna armata a tiro: bombarda gli edifici della provincia nemica più vicina, anche vuota (non con "rispondi al fuoco").
+    if ((a.fire ?? "free") === "return") return [];
+    const site = buildingTargetInRange(s, world, a.owner, pos.get(a.id)!, range);
+    const amount = buildingDamage(guns.units.map((u) => UNIT_TYPES[u.type].vsBuilding), efficiency(armyHealth(guns)));
+    return site && damageBuildings(s, site.id, amount) ? "bombarded" : [];
+  }
   const morale = moraleDamage(
     guns.units.map((u) => UNIT_TYPES[u.type].moraleDamage ?? 0),
     efficiency(armyHealth(guns)),
   );
-  return [{ by: a, target, damage: damageAgainst(guns, target, true, terrainAt(world.nav, pos.get(a.id)!)), morale }];
+  const building = buildingDamage(guns.units.map((u) => UNIT_TYPES[u.type].vsBuilding), efficiency(armyHealth(guns)));
+  return [{ by: a, target, damage: damageAgainst(guns, target, true, terrainAt(world.nav, pos.get(a.id)!)), morale, building }];
 }
 
 /**

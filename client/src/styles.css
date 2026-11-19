@@ -2766,3 +2766,16 @@ p.effect {
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
 }
+
+/* Edificio danneggiato nel pannello della provincia: condizione, tasto Ripara e costo. */
+.building-damage {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-left: 6px;
+}
+
+.building-damage .progress.mini {
+  width: 48px;
+}

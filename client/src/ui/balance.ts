@@ -9,6 +9,7 @@ import {
   type NavData,
   type ResourceAmounts,
   type ResourceId,
+  effectiveBuildings,
 } from "@waw/shared";
 
 /** Entrate e uscite giornaliere di una risorsa, voce per voce. */
@@ -42,7 +43,7 @@ export function nationBalance(map: MapData, state: GameState, nation: string, na
   for (const province of map.provinces) {
     const ps = state.provinces[province.id];
     if (ps?.owner !== nation) continue;
-    const s = syntheticPerDay(province, ps, state.buildings[province.id]);
+    const s = syntheticPerDay(province, ps, effectiveBuildings(state, province.id));
     syntheticOil += s.oil;
     syntheticMetal += s.metal;
   }

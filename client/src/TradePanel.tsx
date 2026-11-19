@@ -17,6 +17,7 @@ import {
   type GameState,
   type Order,
   type ResourceId,
+  effectiveBuildings,
 } from "@waw/shared";
 import type { LoadedMap } from "./map/loadMap.js";
 import { MarketSection } from "./MarketSection.js";
@@ -53,7 +54,7 @@ export function TradePanel({ map, game, error, onSetImport, order, onSelectProvi
   const contracted = Object.values(game.nations[nation]?.imports ?? {}).reduce((sum, v) => sum + (v ?? 0), 0);
   const plants = map.data.provinces
     .filter((p) => game.provinces[p.id]?.owner === nation && (game.buildings[p.id]?.syntheticFuel ?? 0) > 0)
-    .map((p) => ({ province: p, level: game.buildings[p.id]!.syntheticFuel!, ...syntheticPerDay(p, game.provinces[p.id]!, game.buildings[p.id]) }));
+    .map((p) => ({ province: p, level: game.buildings[p.id]!.syntheticFuel!, ...syntheticPerDay(p, game.provinces[p.id]!, effectiveBuildings(game, p.id)) }));
 
   return (
     <aside className="panel" aria-label="Commercio">

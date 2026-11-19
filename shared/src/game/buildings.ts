@@ -11,6 +11,72 @@ export function buildingLevel(state: GameState, provinceId: ProvinceId, building
   return state.buildings[provinceId]?.[building] ?? 0;
 }
 
+/** Condizione dell'edificio (0–1): 1 se intatto. */
+export function conditionOf(state: Pick<GameState, "buildingCondition">, provinceId: ProvinceId, building: BuildingId): number {
+  return state.buildingCondition?.[provinceId]?.[building] ?? 1;
+}
+
+/** Livello "che lavora": il livello per la condizione (un edificio a metà rende come mezzo livello). */
+export function effectiveLevel(state: GameState, provinceId: ProvinceId, building: BuildingId): number {
+  return buildingLevel(state, provinceId, building) * conditionOf(state, provinceId, building);
+}
+
+/** Gli edifici della provincia con i livelli ridotti dalla condizione: per produzione, industria, porti e simili. */
+export function effectiveBuildings(state: GameState, provinceId: ProvinceId): ProvinceBuildings | undefined {
+  const buildings = state.buildings[provinceId];
+  if (!buildings || !state.buildingCondition?.[provinceId]) return buildings;
+  return Object.fromEntries(Object.entries(buildings).map(([b, l]) => [b, (l ?? 0) * conditionOf(state, provinceId, b as BuildingId)]));
+}
+
+/**
+ * Danno `amount` agli edifici della provincia (modifica `s`): prima le fortificazioni, poi gli altri in parti uguali (deciso
+ * il 19/11/2026: il riferimento sceglie a caso, noi no). Un edificio che arriva a zero perde un livello e torna intatto;
+ * il danno che avanza passa ai successivi. Restituisce true se qualcosa è cambiato.
+ */
+export function damageBuildings(s: GameState, provinceId: ProvinceId, amount: number): boolean {
+  let left = amount;
+  let changed = false;
+  for (let round = 0; round < 20 && left > 1e-9; round++) {
+    const buildings = s.buildings[provinceId];
+    if (!buildings) break;
+    const present = (Object.keys(buildings) as BuildingId[]).filter((b) => (buildings[b] ?? 0) > 0).sort();
+    if (present.length === 0) break;
+    const targets = present.includes("fortifications") ? (["fortifications"] as BuildingId[]) : present;
+    const share = left / targets.length;
+    left = 0;
+    for (const b of targets) {
+      const level = buildings[b]!;
+      const pool = conditionOf(s, provinceId, b) * level * BUILDINGS.hpPerLevel;
+      const hit = Math.min(share, pool);
+      left += share - hit;
+      changed = true;
+      const conditions = { ...s.buildingCondition?.[provinceId] };
+      if (pool - hit <= 1e-9) {
+        // Distrutto questo livello: scende di uno e torna intatto (o sparisce).
+        const next = { ...s.buildings[provinceId] };
+        if (level > 1) next[b] = level - 1;
+        else delete next[b];
+        s.buildings[provinceId] = next;
+        delete conditions[b];
+      } else conditions[b] = (pool - hit) / (level * BUILDINGS.hpPerLevel);
+      s.buildingCondition = { ...s.buildingCondition, [provinceId]: conditions };
+      if (Object.keys(conditions).length === 0) delete s.buildingCondition[provinceId];
+    }
+    if (Object.keys(s.buildings[provinceId] ?? {}).length === 0) delete s.buildings[provinceId];
+  }
+  return changed;
+}
+
+/** Riparazione di un edificio danneggiato: costo e minuti in proporzione al danno, o null se è intatto. */
+export function repairOption(state: GameState, provinceId: ProvinceId, building: BuildingId): { cost: Partial<Record<ResourceId, number>>; minutes: number } | null {
+  const level = buildingLevel(state, provinceId, building);
+  const damage = 1 - conditionOf(state, provinceId, building);
+  if (level === 0 || damage <= 1e-6) return null;
+  const k = damage * BUILDINGS.repairCostFraction;
+  const cost = Object.fromEntries(Object.entries(buildingCost(building, level)).map(([r, v]) => [r, Math.ceil((v ?? 0) * k)]));
+  return { cost, minutes: Math.ceil(buildingMinutes(building, level) * damage * BUILDINGS.repairTimeFraction) };
+}
+
 /** Costo del livello indicato: il livello n costa n volte il livello 1. */
 export function buildingCost(building: BuildingId, level: number): Partial<Record<ResourceId, number>> {
   return Object.fromEntries(Object.entries(BUILDING_TYPES[building].cost).map(([r, v]) => [r, (v ?? 0) * level]));
@@ -76,7 +142,9 @@ export function recruitMissing(state: GameState, provinceId: ProvinceId, unitTyp
 export function recruitMinutes(state: GameState, provinceId: ProvinceId, unitType: ProducibleId): number {
   const type = productionType(unitType);
   const level = Math.max(1, buildingLevel(state, provinceId, type.building));
-  return Math.round(type.productionHours * 60 * (1 - BUILDINGS.productionTimeCutPerLevel * (level - 1)));
+  // Un edificio danneggiato lavora più piano (a metà condizione ci mette il doppio, al massimo quattro volte tanto).
+  const condition = Math.max(0.25, conditionOf(state, provinceId, type.building));
+  return Math.round((type.productionHours * 60 * (1 - BUILDINGS.productionTimeCutPerLevel * (level - 1))) / condition);
 }
 
 /** Edificio che lavora l'elemento della coda di una città: ognuno ha la sua linea, un'unità alla volta. */
@@ -101,7 +169,7 @@ export function startProductionLines(queue: ProductionItem[], t: number): void {
 /** Frazione del danno subito da un'armata che difende in una provincia fortificata della sua nazione. */
 export function fortDamageFactor(state: GameState, provinceId: ProvinceId | null, owner: NationId): number {
   if (!provinceId || state.provinces[provinceId]?.owner !== owner) return 1;
-  return 1 - BUILDINGS.fortDefensePerLevel * buildingLevel(state, provinceId, "fortifications");
+  return 1 - BUILDINGS.fortDefensePerLevel * effectiveLevel(state, provinceId, "fortifications");
 }
 
 /** Edifici dopo un cambio di padrone: ognuno perde dei livelli, chi arriva a zero è distrutto. */

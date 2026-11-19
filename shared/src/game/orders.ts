@@ -23,7 +23,7 @@ import {
   startWar,
 } from "./diplomacy.js";
 import { abortStrike, planStrike, startStrike, startTransfer, transferMissing } from "./air.js";
-import { buildOptions, recruitMinutes, recruitMissing, startProductionLines } from "./buildings.js";
+import { buildOptions, recruitMinutes, recruitMissing, repairOption, startProductionLines } from "./buildings.js";
 import { canAfford, pay, refund } from "./economy.js";
 import { mapIndex } from "./mapIndex.js";
 import { cancelMarketOrder, marketOrderMissing, placeMarketOrder, roundPrice } from "./market.js";
@@ -93,6 +93,8 @@ export type Order =
   | { type: "build"; province: ProvinceId; building: BuildingId }
   /** Annulla la costruzione in corso: le risorse tornano indietro. */
   | { type: "cancelBuild"; province: ProvinceId }
+  /** Ripara un edificio danneggiato (tasto Ripara): occupa il cantiere della provincia come una costruzione. */
+  | { type: "repairBuilding"; province: ProvinceId; building: BuildingId }
   /** Contratto con il mercato estero: quanto comprare al giorno (0 = nessun contratto). */
   | { type: "setImport"; resource: ResourceId; perDay: number }
   /** Proposta diplomatica: un bot risponde subito, un giocatore entro la scadenza. */
@@ -164,6 +166,8 @@ export function applyOrder(state: GameState, world: World, nation: NationId, ord
       return cancelWork(state, nation, order.army);
     case "build":
       return build(state, world.map, nation, order.province, order.building);
+    case "repairBuilding":
+      return repairBuilding(state, nation, order.province, order.building);
     case "cancelBuild":
       return cancelBuild(state, nation, order.province);
     case "setImport":
@@ -508,6 +512,24 @@ function build(state: GameState, map: MapData, nation: NationId, provinceId: Pro
   const stock = { ...state.nations[nation]!.stock };
   pay(stock, option.cost);
   const construction = { building, level: option.level, startedAt: state.time, finishesAt: state.time + option.minutes, cost: option.cost };
+  return ok({
+    ...state,
+    nations: { ...state.nations, [nation]: { ...state.nations[nation]!, stock } },
+    construction: { ...state.construction, [provinceId]: construction },
+  });
+}
+
+function repairBuilding(state: GameState, nation: NationId, provinceId: ProvinceId, building: BuildingId): OrderResult {
+  if (state.provinces[provinceId]?.owner !== nation) return fail("Non è una tua provincia.");
+  if (!BUILDING_TYPES[building]) return fail("Edificio sconosciuto.");
+  const option = repairOption(state, provinceId, building);
+  if (!option) return fail("L'edificio non è danneggiato.");
+  if (state.construction[provinceId]) return fail("C'è già una costruzione in corso nella provincia.");
+  const stock = { ...state.nations[nation]!.stock };
+  if (!canAfford(stock, option.cost)) return fail("Risorse insufficienti.");
+  pay(stock, option.cost);
+  const level = state.buildings[provinceId]![building]!;
+  const construction = { building, level, startedAt: state.time, finishesAt: state.time + option.minutes, cost: option.cost, repair: true };
   return ok({
     ...state,
     nations: { ...state.nations, [nation]: { ...state.nations[nation]!, stock } },

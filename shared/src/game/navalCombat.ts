@@ -1,9 +1,12 @@
+import { buildingDamage, buildingTargetInRange, hitBuildingsAt } from "./bombard.js";
+import { damageBuildings } from "./buildings.js";
 import { COMBAT } from "../data/combat.js";
 import { NAVAL, SHIP_TYPES, type ShipTypeId } from "../data/naval.js";
 import { ARMOR_CLASSES, UNIT_TYPES } from "../data/units.js";
 import type { LngLat } from "../map/types.js";
 import { flatKm, provinceIdAt } from "../nav/grid.js";
 import { seaZoneAt } from "../nav/sea.js";
+import type { MapData } from "../map/types.js";
 import type { NavData } from "../nav/types.js";
 import { applyDamage, armyHealth, canFireAtRange, damageAgainst, efficiency, groupWeight, isAttacking, noDamage, spreadDamage } from "./combat.js";
 import { atWar, logEvent, pairKey, relationOf, viewersOf } from "./diplomacy.js";
@@ -153,7 +156,9 @@ type NavalHit =
   | { kind: "army"; by: { owner: string; at: LngLat }; target: Army; damage: ReturnType<typeof noDamage> };
 
 /** Combattimento navale al tick `t`. Modifica `s`; restituisce true se sono cambiate navi o unità. */
-export function navalFight(s: GameState, world: { nav?: NavData }, t: number): boolean {
+export function navalFight(s: GameState, world: { map: MapData; nav?: NavData }, t: number): boolean {
+  // Cambiamenti fatti già mentre si cercano i bersagli (edifici bombardati).
+  let bombarded = false;
   const fleets = Object.values(s.fleets)
     .filter((f) => f.ships.length > 0 || (f.transport?.army.units.length ?? 0) > 0 || (f.convoy?.hp ?? 0) > 0)
     .sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -201,7 +206,22 @@ export function navalFight(s: GameState, world: { nav?: NavData }, t: number): b
       const d = flatKm(here, armyAt.get(a.id)!);
       if (d < shoreKm && f.ships.some((x) => firesAtShore(x.type) && SHIP_TYPES[x.type].rangeKm >= d)) [shore, shoreKm] = [a, d];
     }
-    if (shore) hits.push({ kind: "army", by: { owner: f.owner, at: here }, target: shore, damage: shoreDamageTo(f, shore, shoreKm) });
+    const shoreGuns = f.ships.filter((x) => firesAtShore(x.type));
+    const building = (km: number) =>
+      buildingDamage(
+        shoreGuns.filter((x) => SHIP_TYPES[x.type].rangeKm >= km).map((x) => SHIP_TYPES[x.type].vsBuilding),
+        efficiency(fleetHealth(f)),
+      );
+    if (shore) {
+      hits.push({ kind: "army", by: { owner: f.owner, at: here }, target: shore, damage: shoreDamageTo(f, shore, shoreKm) });
+      // Vicino al centro di una provincia nemica i colpi raggiungono anche gli edifici.
+      if (hitBuildingsAt(s, world, f.owner, armyAt.get(shore.id)!, building(shoreKm))) bombarded = true;
+    } else if (shoreGuns.length > 0) {
+      // Nessuna armata a tiro: i cannoni bombardano gli edifici della provincia nemica più vicina sulla costa.
+      const reachKm = Math.max(...shoreGuns.map((x) => SHIP_TYPES[x.type].rangeKm));
+      const site = buildingTargetInRange(s, world, f.owner, here, reachKm);
+      if (site && damageBuildings(s, site.id, building(flatKm(here, site.at)))) bombarded = true;
+    }
   }
 
   // Le armate colpiscono i trasporti nemici che imbarcano o sbarcano a contatto, con i valori di difesa.
@@ -238,7 +258,7 @@ export function navalFight(s: GameState, world: { nav?: NavData }, t: number): b
   // Chi ha sparato da sott'acqua si è scoperto.
   for (const id of firing) revealSubmarine(s.fleets[id]!, t);
 
-  let changed = false;
+  let changed = bombarded;
   const hitFleets = new Set<string>();
   for (const h of hits) {
     if (h.kind === "fleet" || h.kind === "cargo") {

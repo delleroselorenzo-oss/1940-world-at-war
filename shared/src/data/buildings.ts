@@ -155,6 +155,16 @@ export const BUILDINGS = {
   syntheticOilPerLevel: 250,
   /** Fortificazioni: danno subito in meno, per livello, da chi difende nella provincia. */
   fortDefensePerLevel: 0.15,
+  /**
+   * Danni agli edifici (deciso il 19/11/2026, dal wiki del riferimento): ogni livello ha questi punti vita. La condizione
+   * (0–1) riduce l'effetto in proporzione; a zero l'edificio perde un livello e la condizione torna piena.
+   */
+  hpPerLevel: 20,
+  /** Gli edifici si colpiscono combattendo, bombardando o sparando entro questa distanza dal centro della provincia. */
+  damageNearKm: 5,
+  /** Riparazione (solo con il tasto Ripara): costo e tempo come frazione del livello attuale, per la parte danneggiata. */
+  repairCostFraction: 0.5,
+  repairTimeFraction: 0.5,
   /** Livelli persi da ogni edificio quando la provincia cambia padrone (conquista o rivolta). */
   conquestLevelLoss: 1,
 } as const;

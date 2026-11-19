@@ -262,7 +262,7 @@ Passi, ognuno giocabile da solo:
 - **Marcia forzata** (19/11/2026): solo in marcia, velocità doppia (+100%; deciso il 19/11, prima +50%), ogni unità perde il 5% della vita massima all'ora (mai sotto il 10%); si spegne all'arrivo o fermandosi.
 - **Unità a distanza** (artiglieria, navi): attaccano entro la gittata ogni 30 minuti; il bersaglio risponde solo se ha gittata sufficiente; sotto i 5 km diventa combattimento ravvicinato.
 - **Aerei**: vedi "Aviazione" qui sotto. Le unità di terra/mare rispondono con i valori antiaerei difensivi; gli aerei subiscono prima la difesa, poi infliggono danno.
-- **Danni agli edifici**: attaccare un'unità al centro di una provincia danneggia anche gli edifici (fortificazioni bersaglio più probabile).
+- **Danni agli edifici** (fatto il 19/11/2026, dal wiki del riferimento senza il caso): chi attacca un'armata entro 5 km dal centro di una provincia nemica (combattimento in assalto, artiglieria, aerei, navi dalla costa) colpisce anche gli edifici con i suoi valori "contro edifici"; artiglieria e navi senza armate a tiro bombardano gli edifici della provincia nemica più vicina a portata, anche vuota. Il danno va prima alle fortificazioni, poi agli altri edifici in parti uguali. Ogni livello ha 20 punti; la **condizione** (0–100%) riduce l'effetto in proporzione (produzione, industria, porto, protezione delle fortificazioni; arruolamento e rifornimento degli aerei più lenti); a zero l'edificio perde un livello e torna intatto. Si ripara solo con il tasto **Ripara**, pagando metà del costo del livello per la parte danneggiata, in metà del suo tempo, come una costruzione.
 
 ### Fuoco mirato (proposta del 19/11/2026, da decidere)
 

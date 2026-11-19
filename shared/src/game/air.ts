@@ -8,7 +8,8 @@ import type { LngLat, MapData, NationId, Province, ProvinceId } from "../map/typ
 import { flatKm, provinceIdAt } from "../nav/grid.js";
 import { seaZoneAt } from "../nav/sea.js";
 import type { NavData } from "../nav/types.js";
-import { buildingLevel, fortDamageFactor } from "./buildings.js";
+import { buildingLevel, conditionOf, fortDamageFactor } from "./buildings.js";
+import { buildingDamage, hitBuildingsAt } from "./bombard.js";
 import { applyDamage, armyAntiAir, efficiency, groupWeight, isAttacking, lerp, lowerMorale, moraleDamage, noDamage, spreadDamage } from "./combat.js";
 import { atWar, hasAgreement, logEvent, viewersOf } from "./diplomacy.js";
 import { detected } from "./submarines.js";
@@ -110,7 +111,9 @@ function nearestBaseKm(state: GameState, map: MapData, nation: NationId, at: Lng
 export function refuelMinutes(state: GameState, sq: Squadron, base: ProvinceId): number {
   const longest = Math.max(...sq.aircraft.map((a) => AIRCRAFT_TYPES[a.type].refuelMinutes));
   const level = Math.max(1, buildingLevel(state, base, "airfield"));
-  return Math.round(longest * (1 - AIR.airfieldTimeCutPerLevel * (level - 1)));
+  // Un aeroporto danneggiato lavora più piano (al massimo quattro volte tanto).
+  const condition = Math.max(0.25, conditionOf(state, base, "airfield"));
+  return Math.round((longest * (1 - AIR.airfieldTimeCutPerLevel * (level - 1))) / condition);
 }
 
 /** Dove si trova la squadriglia al minuto `t`: alla base (anche una portaerei in navigazione), oppure lungo il volo. */
@@ -487,6 +490,8 @@ function strikeArmy(s: GameState, world: { map: MapData; nav?: NavData }, sq: Sq
     damage[c] = total * eff * fort * cover * (count / target.units.length);
   }
   target.units = applyDamage(target.units, damage);
+  // Vicino al centro di una provincia nemica colpisce anche gli edifici.
+  hitBuildingsAt(s, world, sq.owner, at, buildingDamage(sq.aircraft.map((a) => AIRCRAFT_TYPES[a.type].vsBuilding), eff));
   // Il bombardamento abbassa il morale della provincia colpita (non sotto la soglia), se non è di chi attacca.
   if (province && s.provinces[province]?.owner !== sq.owner)
     lowerMorale(

@@ -757,6 +757,7 @@ function Game({ map }: { map: LoadedMap }) {
           onBuildings={() => select({ kind: "buildings", only: selectedProvince.id })}
           onProduction={() => select({ kind: "production", only: selectedProvince.id })}
           onCancelBuild={cancelBuild}
+          onRepair={(building) => setOrderError(game.order({ type: "repairBuilding", province: selectedProvince.id, building }))}
           onClose={() => select(null)}
         />
       )}

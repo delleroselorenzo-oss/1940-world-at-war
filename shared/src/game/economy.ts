@@ -1,6 +1,7 @@
 import { AIRCRAFT_TYPES } from "../data/air.js";
 import { SHIP_TYPES } from "../data/naval.js";
 import { BUILDINGS } from "../data/buildings.js";
+import { effectiveBuildings } from "./buildings.js";
 import { ECONOMY, RESOURCE_IDS, type EconomyConfig } from "../data/economy.js";
 import { UNIT_TYPES } from "../data/units.js";
 import type { MapData, NationId, Province, ResourceId } from "../map/types.js";
@@ -54,7 +55,7 @@ export function nationProductionPerDay(map: MapData, state: GameState, nation: N
   for (const province of map.provinces) {
     const ps = state.provinces[province.id];
     if (!ps || ps.owner !== nation) continue;
-    addPartial(total, provinceProductionPerDay(province, ps, state.buildings[province.id], economy));
+    addPartial(total, provinceProductionPerDay(province, ps, effectiveBuildings(state, province.id), economy));
   }
   return total;
 }
@@ -85,7 +86,7 @@ export function netPerDayByNation(map: MapData, state: GameState, economy: Econo
   for (const province of map.provinces) {
     const ps = state.provinces[province.id];
     const total = ps && out.get(ps.owner);
-    if (total) addPartial(total, provinceProductionPerDay(province, ps, state.buildings[province.id], economy));
+    if (total) addPartial(total, provinceProductionPerDay(province, ps, effectiveBuildings(state, province.id), economy));
   }
   for (const army of Object.values(state.armies)) {
     const total = out.get(army.owner);

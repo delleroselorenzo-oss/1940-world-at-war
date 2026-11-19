@@ -279,6 +279,8 @@ export interface Construction {
   finishesAt: number;
   /** Risorse pagate (restituite se si annulla). */
   cost: Partial<Record<ResourceId, number>>;
+  /** Riparazione: a fine lavori la condizione torna piena (il livello resta). */
+  repair?: boolean;
 }
 
 /** Ponte di barche: riapre il passaggio sul fiume tra due celle. Lo può usare chiunque. */
@@ -482,6 +484,8 @@ export interface GameState {
   production: Record<ProvinceId, ProductionItem[]>;
   /** Edifici per provincia. */
   buildings: Record<ProvinceId, ProvinceBuildings>;
+  /** Condizione (0–1) degli edifici danneggiati per provincia; assente = intatti (`buildings.ts`, `conditionOf`). */
+  buildingCondition?: Record<ProvinceId, Partial<Record<BuildingId, number>>>;
   /** Costruzioni in corso per provincia. */
   construction: Record<ProvinceId, Construction>;
   /** Seme per gli eventi casuali (rivolte): stessa partita, stessi esiti. */

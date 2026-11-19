@@ -1,4 +1,5 @@
 import { BUILDINGS } from "../data/buildings.js";
+import { effectiveBuildings } from "./buildings.js";
 import { ECONOMY, RESOURCE_IDS, TRADE, type EconomyConfig } from "../data/economy.js";
 import type { MapData, NationId, Province, ProvinceId, ResourceId } from "../map/types.js";
 import { tradeBlocked } from "./diplomacy.js";
@@ -119,7 +120,7 @@ export function tradePerDay(map: MapData, state: GameState, nation: NationId, ec
   for (const province of map.provinces) {
     const ps = state.provinces[province.id];
     if (ps?.owner !== nation) continue;
-    const s = syntheticPerDay(province, ps, state.buildings[province.id], economy);
+    const s = syntheticPerDay(province, ps, effectiveBuildings(state, province.id), economy);
     out.metal -= s.metal;
     out.oil += s.oil;
   }
@@ -137,7 +138,7 @@ export function applyTradeTick(s: GameState, map: MapData, ticksPerDay: number, 
     const ps = s.provinces[province.id];
     const level = s.buildings[province.id]?.syntheticFuel;
     if (!ps || !level) continue;
-    const d = syntheticPerDay(province, ps, s.buildings[province.id], economy);
+    const d = syntheticPerDay(province, ps, effectiveBuildings(s, province.id), economy);
     const total = synthetic.get(ps.owner) ?? { metal: 0, oil: 0 };
     synthetic.set(ps.owner, { metal: total.metal + d.metal, oil: total.oil + d.oil });
   }
