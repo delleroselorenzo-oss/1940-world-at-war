@@ -23,6 +23,11 @@
       "a": "EST_estonia_occidentale",
       "b": "LVA_zemgale",
       "why": "attraversava il golfo di Riga; si passa da Riga lungo la costa"
+    },
+    {
+      "a": "FRA_alta_normandia",
+      "b": "FRA_ile_de_france",
+      "why": "incrociava le strade di Rouen; da Le Havre a Parigi si passa da Rouen"
     }
   ],
   "bends": [],
@@ -53,6 +58,12 @@
         ]
       ],
       "why": "Pärnu → costa lettone → Riga, poi Riga–Zemgale (Riga è dentro Zemgale)"
+    },
+    {
+      "a": "FRA_rouen",
+      "b": "FRA_ile_de_france",
+      "via": [],
+      "why": "la strada per Parigi parte da Rouen"
     }
   ]
 }

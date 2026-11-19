@@ -176,7 +176,7 @@ const TOKEN_SIZE: Record<string, number> = {
  * rispetto alle province, così la mappa si legge anche con tante armate.
  */
 export function tokenScale(zoom: number): number {
-  return Math.min(1.05, Math.max(0.7, 0.7 + 0.25 * Math.log2(Math.max(zoom, 1e-3) / COMPACT_ZOOM)));
+  return Math.min(1.45, Math.max(0.7, 0.7 + 0.25 * Math.log2(Math.max(zoom, 1e-3) / COMPACT_ZOOM)));
 }
 
 /** Dove sta la figura: un aereo in volo ha l'ombra a terra, lontana da lui. */

@@ -774,6 +774,8 @@ function throughBorder(
 
 /** La strada passa dalla città se il giro dal suo centro è al massimo questo multiplo della linea tra i due centri. */
 const CITY_DETOUR = 1.15;
+/** Giro massimo quando la città è più vicina alla confinante del nodo della campagna. */
+const CITY_DETOUR_CLOSER = 1.4;
 
 /**
  * Città come nodo di passaggio (`LinkBuildOptions.cities`): ogni strada C–N, con C la campagna intorno alla città X
@@ -814,79 +816,90 @@ function throughCities(
     ] as const);
     if (top && total > 0 && k >= total / 2) host.set(x, top);
   }
-  for (const l of [...links]) {
-    if (!isRoad(l) || cityList.includes(l.a) || cityList.includes(l.b))
-      continue;
-    let best: { city: string; from: string; to: string; ratio: number } | null =
-      null;
-    for (const [c, n] of [
-      [l.a, l.b],
-      [l.b, l.a],
-    ] as const) {
-      const pc = center.get(c)!;
-      const pn = center.get(n)!;
-      const direct = flatKm(pc, pn);
-      for (const x of cityList) {
-        if (host.get(x) !== c || linked(x, n)) continue;
-        const px = center.get(x)!;
-        const ratio =
-          (flatKm(pn, px) + flatKm(px, pc)) / Math.max(direct, 1e-6);
-        if (ratio <= CITY_DETOUR && (!best || ratio < best.ratio))
-          best = { city: x, from: n, to: c, ratio };
+  // Più giri: una strada appena spostata su una città (South West–Midlande diventa South West–Bristol… e poi
+  // Midlande–Bristol) può a sua volta passare da un'altra città.
+  for (let pass = 0; pass < 3; pass++) {
+    let moved = false;
+    for (const l of [...links]) {
+      // Anche le strade verso un'altra città (Midlande–Bristol passa da Birmingham); la campagna `c` non è mai una città.
+      if (!isRoad(l)) continue;
+      let best: { city: string; from: string; to: string; ratio: number } | null =
+        null;
+      for (const [c, n] of [
+        [l.a, l.b],
+        [l.b, l.a],
+      ] as const) {
+        const pc = center.get(c)!;
+        const pn = center.get(n)!;
+        const direct = flatKm(pc, pn);
+        if (cityList.includes(c)) continue;
+        for (const x of cityList) {
+          if (x === n || host.get(x) !== c || linked(x, n)) continue;
+          const px = center.get(x)!;
+          const ratio =
+            (flatKm(pn, px) + flatKm(px, pc)) / Math.max(direct, 1e-6);
+          // Passa dalla città se il giro è corto, o anche un po' più lungo quando la città sta più vicina alla confinante del
+          // nodo della campagna (Birmingham, nelle Midlande, è sulla strada verso Norfolk e il Galles).
+          const closer = flatKm(pn, px) < direct;
+          if ((ratio <= CITY_DETOUR || (closer && ratio <= CITY_DETOUR_CLOSER)) && (!best || ratio < best.ratio))
+            best = { city: x, from: n, to: c, ratio };
+        }
       }
-    }
-    if (!best) continue;
-    const from = center.get(best.from)!;
-    const to = center.get(best.city)!;
-    const route = findRoute(nav, from, to, {
-      canEnter: (c) => nav.grid.province[c] !== 0,
-      terrainFactor,
-    });
-    const km = route?.km ?? flatKm(from, to);
-    let roadKm = 0;
-    if (route)
-      for (let k = 1; k < route.points.length; k++)
-        if (route.onRoad[k - 1])
-          roadKm += flatKm(route.points[k - 1]!, route.points[k]!);
-    // Dritta verso la città, o con un gomito sul confine tra N e la campagna (il più vicino alla linea dritta), senza
-    // incrociare le altre strade; se non si può, la strada resta quella di prima.
-    const border = [...shapes.borderPoints(best.from, best.to)].sort(
-      (p, q) =>
-        flatKm(from, p) + flatKm(p, to) - flatKm(from, q) - flatKm(q, to),
-    );
-    // Le strade ancora da sistemare sul confine (`loose`) si spostano dopo: non contano.
-    const others = links.filter((m) => m !== l && isRoad(m) && !loose.has(m));
-    const probe = { ...l };
-    const tries: LngLat[][] = [[from, to], ...border.map((x) => [from, x, to])];
-    const line = tries.find((pts) => {
-      probe.points = pts;
-      return (
-        seaKm(pts, shapes) <= SEA_SLACK_KM &&
-        !others.some((m) => linksCross(probe, m))
+      if (!best) continue;
+      const from = center.get(best.from)!;
+      const to = center.get(best.city)!;
+      const route = findRoute(nav, from, to, {
+        canEnter: (c) => nav.grid.province[c] !== 0,
+        terrainFactor,
+      });
+      const km = route?.km ?? flatKm(from, to);
+      let roadKm = 0;
+      if (route)
+        for (let k = 1; k < route.points.length; k++)
+          if (route.onRoad[k - 1])
+            roadKm += flatKm(route.points[k - 1]!, route.points[k]!);
+      // Dritta verso la città, o con un gomito sul confine tra N e la campagna (il più vicino alla linea dritta), senza
+      // incrociare le altre strade; se non si può, la strada resta quella di prima.
+      const border = [...shapes.borderPoints(best.from, best.to)].sort(
+        (p, q) =>
+          flatKm(from, p) + flatKm(p, to) - flatKm(from, q) - flatKm(q, to),
       );
-    });
-    if (!line) continue;
-    const points: LngLat[] = line.map(([x, y]) => [round4(x), round4(y)]);
-    const lineKm = points
-      .slice(1)
-      .reduce((sum, p, k) => sum + flatKm(points[k]!, p), 0);
-    const road = Math.round((roadKm / Math.max(km, 1e-6)) * 100) / 100;
-    const replaced: ProvinceLink = {
-      a: best.from,
-      b: best.city,
-      km: Math.round(km * 10) / 10,
-      road,
-      detour: true,
-      points,
-      onRoad: points.slice(1).map(() => road >= 0.5),
-      bridges: (route?.bridges ?? []).map((n) => nav.bridges[n]!.id),
-      rail: l.rail,
-      stretch:
-        Math.round(Math.max(1, km / Math.max(lineKm, 1e-6)) * 1000) / 1000,
-    };
-    links[links.indexOf(l)] = replaced;
-    loose.delete(l);
-    if (border.length) loose.set(replaced, border);
+      // Le strade ancora da sistemare sul confine (`loose`) si spostano dopo: non contano.
+      const others = links.filter((m) => m !== l && isRoad(m) && !loose.has(m));
+      const probe = { ...l };
+      const tries: LngLat[][] = [[from, to], ...border.map((x) => [from, x, to])];
+      const line = tries.find((pts) => {
+        probe.points = pts;
+        return (
+          seaKm(pts, shapes) <= SEA_SLACK_KM &&
+          !others.some((m) => linksCross(probe, m))
+        );
+      });
+      if (!line) continue;
+      const points: LngLat[] = line.map(([x, y]) => [round4(x), round4(y)]);
+      const lineKm = points
+        .slice(1)
+        .reduce((sum, p, k) => sum + flatKm(points[k]!, p), 0);
+      const road = Math.round((roadKm / Math.max(km, 1e-6)) * 100) / 100;
+      const replaced: ProvinceLink = {
+        a: best.from,
+        b: best.city,
+        km: Math.round(km * 10) / 10,
+        road,
+        detour: true,
+        points,
+        onRoad: points.slice(1).map(() => road >= 0.5),
+        bridges: (route?.bridges ?? []).map((n) => nav.bridges[n]!.id),
+        rail: l.rail,
+        stretch:
+          Math.round(Math.max(1, km / Math.max(lineKm, 1e-6)) * 1000) / 1000,
+      };
+      links[links.indexOf(l)] = replaced;
+      loose.delete(l);
+      if (border.length) loose.set(replaced, border);
+      moved = true;
+    }
+    if (!moved) break;
   }
 }
 

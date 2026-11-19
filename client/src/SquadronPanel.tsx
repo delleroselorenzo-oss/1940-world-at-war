@@ -155,7 +155,7 @@ export function SquadronPanel({
           disabled={refueling}
           onClick={() => onMode(mode === "fly" ? null : "fly")}
         >
-          {ICONS.fly}
+          {ICONS.move}
         </CommandButton>
       )}
       <CommandButton label="Attacca" tone="attack" active={mode === "strike"} onClick={() => onMode(mode === "strike" ? null : "strike")}>
