@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from "react";
+import { useEffect, useState, type ReactNode, type Ref } from "react";
 import {
   ARMOR_CLASSES,
   ARMOR_CLASS_NAMES,
@@ -25,8 +25,11 @@ import {
   UNIT_TYPES,
   VISION,
   WORK_NAMES,
+  doctrineOf,
   type Army,
   type GameState,
+  type Terrain,
+  type UnitTypeId,
   type LngLat,
   type WorkType,
   travelKmh,
@@ -35,7 +38,10 @@ import {
 import type { LoadedMap } from "./map/loadMap.js";
 import { CostList } from "./ui/CostList.js";
 import { formatAmount, formatCountdown, formatDelay } from "./ui/format.js";
+import { Flag } from "./ui/Flag.js";
 import { SplitForm } from "./ui/SplitForm.js";
+import { unitImageUrl } from "./ui/unitImages.js";
+import { UnitSheet } from "./UnitSheet.js";
 import { groupUnits } from "./ui/units.js";
 
 /**
@@ -72,23 +78,33 @@ interface ArmyPanelProps {
   onSelectArmy(id: string): void;
   onSelectProvince(id: string): void;
   onClose(): void;
+  /** Barra degli ordini, sopra il pannello. */
+  commands?: ReactNode;
   ref?: Ref<HTMLElement>;
 }
 
 export function ArmyPanel(props: ArmyPanelProps) {
-  const { map, army, game, now, error, foes, known, delayMinutes, useRail, onDelay, onUseRail, onStop, onRetreat, onWork, onCancelWork, onSplit, onSelectArmy, onSelectProvince, onClose, ref } =
+  const { map, army, game, now, error, foes, known, delayMinutes, useRail, onDelay, onUseRail, onRetreat, onWork, onCancelWork, onSplit, onSelectArmy, onSelectProvince, onClose, commands, ref } =
     props;
+  const [info, setInfo] = useState(false);
+  const [sheet, setSheet] = useState<UnitTypeId | null>(null);
+  const [showWorks, setShowWorks] = useState(false);
   const nation = map.nations.get(army.owner);
   const mine = army.owner === game.playerNation;
   const health = armyHealth(army);
+  const hp = army.units.reduce((n, u) => n + u.hp, 0);
+  const maxHp = army.units.reduce((n, u) => n + UNIT_TYPES[u.type].hp, 0);
   const range = armyRangeKm(army);
   const fighting = foes.length > 0;
   const speed = armySpeedKmh(army);
+  const doctrine = doctrineOf(army.owner);
   // Terreno dove si trova adesso: cambia la velocità fuori strada e la forza.
   const terrain = terrainAt(map.nav, armyPosition(army, now));
   const terrainSpeed = terrain ? Math.round(speed * armyTerrainSpeeds(army)[terrain] * 10) / 10 : speed;
   // Tempo reale che manca a un minuto di gioco.
   const countdown = (t: number) => formatCountdown(((t - now) * 60) / game.clock.speed);
+  const target = destination(army);
+  const eta = army.move ? arrivalTime(army) : null;
 
   // Nome della provincia sotto un punto, cliccabile.
   const place = (at: LngLat) => {
@@ -109,161 +125,198 @@ export function ArmyPanel(props: ArmyPanelProps) {
         (w) => !((w.work === "sabotageWells" || w.work === "repairWells") && !w.target),
       )
     : [];
-  const busy = army.move !== null || army.halted !== null || army.departure !== null;
 
   return (
-    <aside className="panel army-panel" aria-label="Dettagli armata" ref={ref}>
-      <header className="panel-header">
-        <div>
-          <p className="panel-kicker">
-            <span className="swatch" style={{ background: nation?.color }} />
-            {nation?.name ?? army.owner}
-            {mine && <span className="tag">la tua armata</span>}
-          </p>
-          <h2>{known ? `Armata · ${army.units.length} unità` : "Armata"}</h2>
-        </div>
-        <button className="icon-button" onClick={onClose} aria-label="Chiudi">
-          ×
-        </button>
-      </header>
-
-      <div className="panel-body">
-        {/* 1. Comandante (gli ordini sulla mappa stanno nella barra degli ordini) */}
-        <div className="commander">
-          <div className="commander-card">
-            <span className="commander-portrait" aria-hidden>
-              ★
-            </span>
-            <span>
-              <strong>Nessun comandante</strong>
-              <span className="muted">Generali in arrivo</span>
-            </span>
+    <div className="army-dock">
+      {commands}
+      <section className="panel army-banner" aria-label="Dettagli armata" ref={ref}>
+        <header className="army-banner-header" style={{ ["--nation" as string]: nation?.color ?? "#888" }}>
+          <Flag nation={army.owner} />
+          <div className="army-banner-title">
+            <h2>{known ? `Armata · ${army.units.length} unità` : "Armata"}</h2>
+            <p>
+              {nation?.name ?? army.owner}
+              {mine && <span className="tag">la tua armata</span>}
+            </p>
           </div>
-        </div>
-
-        {/* 2. Stato attuale */}
-        <div className="army-status">
-          <p>{statusLine(army, now, fighting, foes.length, place, countdown)}</p>
-          {mine && army.move && remainingVia(army, now).length > 0 && (
-            <p className="small">
-              Passa ancora per {remainingVia(army, now).length === 1 ? "una tappa" : `${remainingVia(army, now).length} tappe`} (i numeri sulla mappa).
-            </p>
-          )}
-          {army.seaPlan && (
-            <p className="small">
-              Oltre il mare: va al porto di {map.provinces.get(army.seaPlan.embark)?.name ?? army.seaPlan.embark}, si imbarca e sbarca sulla costa
-              più vicina alla meta.
-            </p>
-          )}
           {known && (
-            <>
+            <button className="icon-button" onClick={() => setInfo(true)} aria-label="Info armata" title="Info armata: forza contro ogni bersaglio">
+              i
+            </button>
+          )}
+          <button className="icon-button" onClick={onClose} aria-label="Chiudi">
+            ×
+          </button>
+        </header>
+
+        <p className="army-banner-status">{statusLine(army, now, fighting, foes.length, place, countdown)}</p>
+
+        <div className="army-banner-body">
+          {/* Unità: una casella per tipo con la foto, il numero e la salute; toccandola si apre la scheda. */}
+          {known ? (
+            <ul className="unit-tiles" aria-label="Composizione">
+              {groupUnits(army.units).map((g) => {
+                const share = g.hp / (g.count * UNIT_TYPES[g.type].hp);
+                const src = unitImageUrl(doctrine, g.type);
+                return (
+                  <li key={g.type}>
+                    <button className="unit-tile" onClick={() => setSheet(g.type)} title={`${g.count}× ${g.name} · salute ${Math.round(share * 100)}%`}>
+                      <span className="unit-tile-photo">{src ? <img src={src} alt="" /> : <span className="muted">{g.name}</span>}</span>
+                      <span className="progress health mini" aria-hidden>
+                        <span style={{ width: `${share * 100}%` }} />
+                      </span>
+                      <span className="unit-tile-foot">
+                        <span className="unit-tile-name">{g.name}</span>
+                        <strong>{g.count}</strong>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="fog-note">Composizione sconosciuta: si vede solo da vicino, con una tua armata entro {VISION.revealKm} km.</p>
+          )}
+
+          {known && (
+            <div className="army-banner-health">
               <span className="progress health" aria-hidden>
                 <span style={{ width: `${health * 100}%` }} />
               </span>
-              <p className="muted">
-                Salute {Math.round(health * 100)}% · {terrain ? `${TERRAIN_NAMES[terrain]}, ` : ""}
-                {terrainSpeed.toLocaleString("it-IT")} km/h · {isAttacking(army) ? "assalto" : "difesa"}
-              </p>
-            </>
+              <strong>
+                {formatAmount(Math.round(hp * 10) / 10)}/{maxHp}
+              </strong>
+              <span className="muted small">
+                {isAttacking(army) ? "assalto" : "difesa"} · {terrainSpeed.toLocaleString("it-IT")} km/h
+                {terrain ? ` · ${TERRAIN_NAMES[terrain].toLowerCase()}` : ""}
+              </span>
+            </div>
           )}
-          {known && range > 0 && (
-            <p className="muted small">
-              {army.move
-                ? `Artiglieria in marcia: sparerà da ferma, dopo ${COMBAT.setupMinutes} minuti di messa in batteria.`
-                : canFireAtRange(army, now)
-                  ? `Artiglieria in batteria: colpisce il nemico più vicino entro ${range} km, se non è a contatto.`
-                  : `Artiglieria in messa in batteria: pronta tra ${countdown(army.settledAt! + COMBAT.setupMinutes)}.`}
-            </p>
-          )}
+
+          <dl className="army-banner-facts">
+            <dt>Dove</dt>
+            <dd>{place(armyPosition(army, now))}</dd>
+            {target && (
+              <>
+                <dt>Meta</dt>
+                <dd>{place(target)}</dd>
+              </>
+            )}
+            {eta !== null && (
+              <>
+                <dt>Arrivo</dt>
+                <dd>
+                  {formatGameTime(eta)} <span className="muted">(tra {countdown(eta)})</span>
+                </dd>
+              </>
+            )}
+          </dl>
         </div>
 
         {fighting && (
-          <div className="combat">
-            <h3>In combattimento</h3>
-            <ul className="neighbors">
-              {foes.map((f) => (
-                <li key={f.id}>
-                  <button onClick={() => onSelectArmy(f.id)}>
-                    <span className="swatch" style={{ background: map.nations.get(f.owner)?.color }} />
-                    <span className="neighbor-name">
-                      {map.nations.get(f.owner)?.name ?? f.owner} · {f.units.length} unità
-                    </span>
-                    <span className="muted">{Math.round(armyHealth(f) * 100)}%</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <ul className="army-foes" aria-label="In combattimento con">
+            {foes.map((f) => (
+              <li key={f.id}>
+                <button onClick={() => onSelectArmy(f.id)}>
+                  <span className="swatch" style={{ background: map.nations.get(f.owner)?.color }} />
+                  {map.nations.get(f.owner)?.name ?? f.owner} · {f.units.length} unità · {Math.round(armyHealth(f) * 100)}%
+                </button>
+              </li>
+            ))}
+          </ul>
         )}
 
-        {/* 3. Azioni */}
-        {mine && (
-          <section className="army-actions" aria-label="Azioni">
-            <h3>Azioni</h3>
-            <div className="action-row">
-              <label className="delay">
-                Ritarda
-                <select value={delayMinutes} onChange={(e) => onDelay(Number(e.target.value))}>
-                  {DELAYS.map((d) => (
-                    <option key={d} value={d}>
-                      {d === 0 ? "parti subito" : `parti tra ${formatDelay(d)}`}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label
-                className="rail-toggle"
-                title={`In treno: ${travelKmh(MOVEMENT.railHomeSpeedKmh)} km/h nel tuo territorio con morale almeno ${MOVEMENT.railHomeMinMorale}%, altrimenti ${travelKmh(MOVEMENT.railSpeedKmh)} km/h. Salire e scendere: ${MOVEMENT.railBoardMinutesPerUnit / MOVEMENT.speedFactor} min per unità (max ${MOVEMENT.railBoardMaxMinutes / MOVEMENT.speedFactor} min).`}
-              >
-                <input type="checkbox" checked={useRail} onChange={(e) => onUseRail(e.target.checked)} />
-                Treno
-              </label>
-              {fighting && (
-                <button className="button small" onClick={onRetreat} title="Scegli un punto lontano dal nemico">
-                  Ritirati
-                </button>
-              )}
-              {busy && (
-                <button className="button small" onClick={onStop}>
-                  {army.departure && !army.move ? "Annulla partenza" : "Fermati qui"}
-                </button>
-              )}
-              <SplitForm
-                items={army.units.map((u) => ({ id: u.id, type: u.type, name: UNIT_TYPES[u.type].name }))}
-                disabledReason={fighting ? "In battaglia non si può dividere l'armata." : army.task ? "L'armata sta lavorando: prima annulla il lavoro." : null}
-                onSplit={onSplit}
-              />
-            </div>
+        {known && range > 0 && (
+          <p className="muted small">
+            {army.move
+              ? `Artiglieria in marcia: sparerà da ferma, dopo ${COMBAT.setupMinutes} minuti di messa in batteria.`
+              : canFireAtRange(army, now)
+                ? `Artiglieria in batteria: colpisce il nemico più vicino entro ${range} km, se non è a contatto.`
+                : `Artiglieria in messa in batteria: pronta tra ${countdown(army.settledAt! + COMBAT.setupMinutes)}.`}
+          </p>
+        )}
+        {mine && army.move && remainingVia(army, now).length > 0 && (
+          <p className="small muted">
+            Passa ancora per {remainingVia(army, now).length === 1 ? "una tappa" : `${remainingVia(army, now).length} tappe`} (i numeri sulla mappa).
+          </p>
+        )}
+        {army.seaPlan && (
+          <p className="small muted">
+            Oltre il mare: va al porto di {map.provinces.get(army.seaPlan.embark)?.name ?? army.seaPlan.embark}, si imbarca e sbarca sulla costa più vicina
+            alla meta.
+          </p>
+        )}
 
-            <h3>Lavori</h3>
+        {/* Azioni che non stanno nella barra degli ordini (Ritarda e Dividi ci andranno con le loro finestre). */}
+        {mine && (
+          <div className="army-banner-actions">
+            <label className="delay">
+              Ritarda
+              <select value={delayMinutes} onChange={(e) => onDelay(Number(e.target.value))}>
+                {DELAYS.map((d) => (
+                  <option key={d} value={d}>
+                    {d === 0 ? "parti subito" : `parti tra ${formatDelay(d)}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label
+              className="rail-toggle"
+              title={`In treno: ${travelKmh(MOVEMENT.railHomeSpeedKmh)} km/h nel tuo territorio con morale almeno ${MOVEMENT.railHomeMinMorale}%, altrimenti ${travelKmh(MOVEMENT.railSpeedKmh)} km/h. Salire e scendere: ${MOVEMENT.railBoardMinutesPerUnit / MOVEMENT.speedFactor} min per unità (max ${MOVEMENT.railBoardMaxMinutes / MOVEMENT.speedFactor} min).`}
+            >
+              <input type="checkbox" checked={useRail} onChange={(e) => onUseRail(e.target.checked)} />
+              Treno
+            </label>
+            {fighting && (
+              <button className="button small" onClick={onRetreat} title="Scegli un punto lontano dal nemico">
+                Ritirati
+              </button>
+            )}
+            <SplitForm
+              items={army.units.map((u) => ({ id: u.id, type: u.type, name: UNIT_TYPES[u.type].name }))}
+              disabledReason={fighting ? "In battaglia non si può dividere l'armata." : army.task ? "L'armata sta lavorando: prima annulla il lavoro." : null}
+              onSplit={onSplit}
+            />
             {army.task ? (
-              <div className="task">
-                <p>
-                  {WORK_NAMES[army.task.work]} · finisce tra {countdown(army.task.finishesAt)}
-                </p>
+              <span className="army-task">
+                {WORK_NAMES[army.task.work]} · finisce tra {countdown(army.task.finishesAt)}
                 <span className="progress" aria-hidden>
                   <span style={{ width: `${Math.min(100, ((now - army.task.startedAt) / (army.task.finishesAt - army.task.startedAt)) * 100)}%` }} />
                 </span>
                 <button className="button small" onClick={onCancelWork}>
                   Interrompi
                 </button>
-              </div>
+              </span>
             ) : (
-              <ul className="works">
-                {works.map((w) => (
-                  <li key={w.work}>
-                    <button className="button small" disabled={w.missing !== null} onClick={() => onWork(w.work)}>
-                      {WORK_NAMES[w.work]}
-                    </button>
-                    <span className="muted">
-                      {w.missing ?? `${formatDelay(w.minutes)}${w.river ? ` · ${w.river}` : ""}${w.level && w.level > 1 ? ` · livello ${w.level}` : ""}`}
-                    </span>
-                    {w.cost && w.missing === null && <CostList cost={w.cost} stock={game.nations[army.owner]?.stock} />}
-                  </li>
-                ))}
-              </ul>
+              works.length > 0 && (
+                <button className="button small" aria-expanded={showWorks} onClick={() => setShowWorks(!showWorks)}>
+                  Lavori {showWorks ? "▴" : "▾"}
+                </button>
+              )
             )}
-          </section>
+          </div>
+        )}
+        {mine && !army.task && showWorks && (
+          <ul className="works">
+            {works.map((w) => (
+              <li key={w.work}>
+                <button
+                  className="button small"
+                  disabled={w.missing !== null}
+                  onClick={() => {
+                    onWork(w.work);
+                    setShowWorks(false);
+                  }}
+                >
+                  {WORK_NAMES[w.work]}
+                </button>
+                <span className="muted">
+                  {w.missing ?? `${formatDelay(w.minutes)}${w.river ? ` · ${w.river}` : ""}${w.level && w.level > 1 ? ` · livello ${w.level}` : ""}`}
+                </span>
+                {w.cost && w.missing === null && <CostList cost={w.cost} stock={game.nations[army.owner]?.stock} />}
+              </li>
+            ))}
+          </ul>
         )}
 
         {error && (
@@ -271,14 +324,69 @@ export function ArmyPanel(props: ArmyPanelProps) {
             {error}
           </p>
         )}
+      </section>
 
-        {!known && (
-          <p className="fog-note">Composizione sconosciuta: si vede solo da vicino, con una tua armata entro {VISION.revealKm} km.</p>
-        )}
-        {known && (
-          <>
-          {/* 4. Composizione */}
-          <h3>Composizione</h3>
+      {info && <ArmyInfo army={army} terrain={terrain} speed={speed} onClose={() => setInfo(false)} />}
+      {sheet && <UnitSheet unit={sheet} image={unitImageUrl(doctrine, sheet)} onClose={() => setSheet(null)} />}
+    </div>
+  );
+}
+
+/**
+ * Info armata (tasto "i"): forza dell'armata contro ogni classe di bersaglio, in attacco e in difesa, con il terreno dove
+ * si trova; contraerea; tabella delle unità; mantenimento.
+ */
+function ArmyInfo({ army, terrain, speed, onClose }: { army: Army; terrain: Terrain | null; speed: number; onClose(): void }) {
+  useEffect(() => {
+    // In cattura e senza propagare: Esc chiude solo questa finestra, non il pannello sotto.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [onClose]);
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <article className="sheet" role="dialog" aria-modal="true" aria-label="Info armata" onClick={(e) => e.stopPropagation()}>
+        <header className="sheet-header">
+          <h2>Info armata</h2>
+          <button className="icon-button" onClick={onClose} aria-label="Chiudi">
+            ×
+          </button>
+        </header>
+        <div className="sheet-body">
+          <h3>Forza{terrain && <span className="muted"> · terreno: {TERRAIN_NAMES[terrain].toLowerCase()}</span>}</h3>
+          <table className="stats">
+            <thead>
+              <tr>
+                <th>Contro</th>
+                <th>Attacco</th>
+                <th>Difesa</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ARMOR_CLASSES.map((c) => (
+                <tr key={c}>
+                  <td>{ARMOR_CLASS_NAMES[c]}</td>
+                  <td>{round1(armyDamage(army, c, true, terrain))}</td>
+                  <td>{round1(armyDamage(army, c, false, terrain))}</td>
+                </tr>
+              ))}
+              <tr>
+                <td>Aerei (contraerea)</td>
+                <td>—</td>
+                <td>{round1(armyAntiAir(army))}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p className="muted small-print">
+            Danno ogni 30 minuti di combattimento, con il limite di gruppo e la salute di adesso. L'attacco vale quando marcia o va all'assalto, la
+            difesa quando resta ferma.
+          </p>
+
+          <h3>Unità</h3>
           <table className="composition">
             <thead>
               <tr>
@@ -307,12 +415,8 @@ export function ArmyPanel(props: ArmyPanelProps) {
                     <td className={travelKmh(t.speedKmh) === speed && army.units.some((u) => travelKmh(UNIT_TYPES[u.type].speedKmh) > speed) ? "slowest" : undefined}>
                       {travelKmh(t.speedKmh)}
                     </td>
-                    <td>
-                      {ARMOR_CLASSES.map((c) => t.attack[c].toLocaleString("it-IT")).join(" / ")}
-                    </td>
-                    <td>
-                      {ARMOR_CLASSES.map((c) => t.defense[c].toLocaleString("it-IT")).join(" / ")}
-                    </td>
+                    <td>{ARMOR_CLASSES.map((c) => t.attack[c].toLocaleString("it-IT")).join(" / ")}</td>
+                    <td>{ARMOR_CLASSES.map((c) => t.defense[c].toLocaleString("it-IT")).join(" / ")}</td>
                     <td>{t.antiAir}</td>
                   </tr>
                 );
@@ -323,30 +427,11 @@ export function ArmyPanel(props: ArmyPanelProps) {
             <p className="muted small-print">In evidenza l'unità più lenta: l'armata va alla sua velocità.</p>
           )}
 
-          {/* 5. Riepilogo */}
-          <h3>Riepilogo{terrain && <span className="muted"> · terreno: {TERRAIN_NAMES[terrain].toLowerCase()}</span>}</h3>
-          <dl className="facts">
-            {ARMOR_CLASSES.map((c) => (
-              <div key={c}>
-                <dt>Contro {ARMOR_CLASS_NAMES[c].toLowerCase()}</dt>
-                <dd>
-                  att. {round1(armyDamage(army, c, true, terrain))} · dif. {round1(armyDamage(army, c, false, terrain))}
-                </dd>
-              </div>
-            ))}
-            <div>
-              <dt>Contro gli aerei</dt>
-              <dd>contraerea {round1(armyAntiAir(army))}</dd>
-            </div>
-            <div className="wide">
-              <dt>Mantenimento al giorno</dt>
-              <dd>{upkeep(army) || "—"}</dd>
-            </div>
-          </dl>
-          </>
-        )}
-      </div>
-    </aside>
+          <h3>Mantenimento al giorno</h3>
+          <p>{upkeep(army) || "—"}</p>
+        </div>
+      </article>
+    </div>
   );
 }
 

@@ -30,8 +30,10 @@ interface UnitSheetProps {
   unit: ProducibleId;
   /** Foto dell'unità nella dottrina del giocatore. */
   image: string | undefined;
-  stock: ResourceAmounts;
-  onRecruit(): void;
+  /** Scorte per colorare i costi; senza, i costi senza confronto. */
+  stock?: ResourceAmounts;
+  /** Senza (scheda aperta da un'armata) niente pulsante Arruola. */
+  onRecruit?(): void;
   onClose(): void;
 }
 
@@ -243,11 +245,13 @@ export function UnitSheet({ unit, image, stock, onRecruit, onClose }: UnitSheetP
             <dd>{BUILDING_TYPES[type.building].name}</dd>
           </dl>
         </div>
-        <footer className="sheet-footer">
-          <button className="button" onClick={onRecruit}>
-            {air || ship ? "Costruisci" : "Arruola"}
-          </button>
-        </footer>
+        {onRecruit && (
+          <footer className="sheet-footer">
+            <button className="button" onClick={onRecruit}>
+              {air || ship ? "Costruisci" : "Arruola"}
+            </button>
+          </footer>
+        )}
       </article>
     </div>
   );

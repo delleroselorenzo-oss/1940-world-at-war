@@ -190,7 +190,9 @@ function Game({ map }: { map: LoadedMap }) {
   const focus = useCallback((id: string) => {
     const panel = (panelRef.current ?? document.querySelector<HTMLElement>(".panel"))?.getBoundingClientRect();
     const narrow = window.matchMedia("(max-width: 640px)").matches;
-    const cover = panel ? (narrow ? { right: 0, bottom: panel.height } : { right: panel.width + 16, bottom: 0 }) : undefined;
+    // Il pannello dell'armata sta in basso anche sugli schermi larghi.
+    const bottom = narrow || panelRef.current?.classList.contains("army-banner");
+    const cover = panel ? (bottom ? { right: 0, bottom: panel.height + 16 } : { right: panel.width + 16, bottom: 0 }) : undefined;
     mapRef.current?.focus(id, cover);
   }, []);
 
@@ -724,21 +726,6 @@ function Game({ map }: { map: LoadedMap }) {
         />
       )}
 
-      {myArmySelected && selectedArmy && (
-        <ArmyOrderBar
-          mode={armyMode}
-          marching={selectedArmy.move !== null || selectedArmy.halted !== null || selectedArmy.departure !== null}
-          stops={selectedArmy.departure ? (selectedArmy.via ?? []).length : remainingVia(selectedArmy, game.now).length}
-          maxStops={MAX_WAYPOINTS}
-          onMode={(m) => {
-            setArmyMode(m);
-            setOrderError(null);
-          }}
-          onStop={() => setOrderError(game.order({ type: "stop", army: selectedArmy.id }))}
-          blow={blowBridges}
-          onBlow={setBlowBridges}
-        />
-      )}
       {fordChoice && (
         <div className="ford-choice" role="dialog" aria-label="Fiume senza ponte">
           <p>Il percorso più rapido passa un fiume senza ponte.</p>
@@ -765,7 +752,7 @@ function Game({ map }: { map: LoadedMap }) {
           </div>
         </div>
       )}
-      {state && <Dock active={dockActive} pending={pendingProposals} onOpen={openDock} />}
+      {state && !selectedArmy && <Dock active={dockActive} pending={pendingProposals} onOpen={openDock} />}
 
       {selectedProvince && (
         <ProvincePanel
@@ -816,6 +803,23 @@ function Game({ map }: { map: LoadedMap }) {
           onSelectArmy={(id) => select({ kind: "army", id })}
           onSelectProvince={selectProvinceAndFocus}
           onClose={() => select(null)}
+          commands={
+            myArmySelected ? (
+              <ArmyOrderBar
+                mode={armyMode}
+                marching={selectedArmy.move !== null || selectedArmy.halted !== null || selectedArmy.departure !== null}
+                stops={selectedArmy.departure ? (selectedArmy.via ?? []).length : remainingVia(selectedArmy, game.now).length}
+                maxStops={MAX_WAYPOINTS}
+                onMode={(m) => {
+                  setArmyMode(m);
+                  setOrderError(null);
+                }}
+                onStop={() => setOrderError(game.order({ type: "stop", army: selectedArmy.id }))}
+                blow={blowBridges}
+                onBlow={setBlowBridges}
+              />
+            ) : null
+          }
         />
       )}
 

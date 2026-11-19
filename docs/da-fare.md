@@ -12,6 +12,8 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
   confine in comune; approdi dritti dal centro al punto in mare.
 - [x] **Province in un pezzo solo** (19/11): i pezzi staccati passano alla confinante principale (le isole restano);
   con le città di passaggio, la rete non ha più incroci.
+- [x] **Città senza stemma** (19/11): il padrone lo dice il colore della provincia, le capitali hanno il nome più grande
+  con una stella dorata davanti; le armate posano i piedi sul nodo, le squadriglie a terra a sinistra.
 - [x] **Quinta città** per Regno Unito (Bristol) e Jugoslavia (Lubiana) (18/11).
 - [ ] **Punti vittoria e soglia** nella partita (10 per città, 35% di default) e **scelta delle nazioni giocabili** nella
   "Nuova partita" (poi nella lobby).
@@ -73,3 +75,16 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 - [ ] Ricerca.
 - [ ] Bot per le nazioni senza giocatore.
 - [ ] Partite storiche con eventi e scenari.
+
+## Pannello dell'armata e combattimento (19/11, dalle foto del gioco di riferimento)
+
+- [x] **Pannello in basso** con le foto delle unità, la salute totale, dove/meta/arrivo; "i" apre Info armata, una foto la
+  scheda dell'unità.
+- [ ] **Fuoco mirato:** prima un esempio con numeri veri nel game design (regola di adesso contro fuoco mirato), poi il
+  codice. Insieme: come si divide il danno dentro un tipo di unità (oggi va tutto sulla più malconcia).
+- [ ] **Barra dei comandi** completa: Aggiungi tappa, Controllo del fuoco, Muovi, Attacca, Marcia forzata, Dividi e Ritarda
+  in una finestra a parte (come nel gioco di riferimento), Fermati. Promozione dopo la ricerca.
+- [ ] **Marcia forzata:** +50% di velocità, −5% della vita all'ora.
+- [ ] **Controllo del fuoco** per artiglieria (e poi aerei): non sparare, rispondi al fuoco, fuoco a volontà (oggi),
+  offensiva.
+

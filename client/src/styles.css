@@ -2392,3 +2392,237 @@ p.effect {
 .ford-choice button.build {
   border-color: #b9874b;
 }
+
+/* --- Pannello dell'armata in basso (come nel gioco di riferimento): barra degli ordini sopra, poi il banner con le foto
+   delle unità, la salute totale e dove va; "i" apre le statistiche, una foto apre la scheda dell'unità. --- */
+.army-dock {
+  /* Centrato senza transform: un transform farebbe da contenitore alle finestre fisse (scheda e info). */
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 16px;
+  margin: 0 auto;
+  width: min(860px, calc(100vw - 32px));
+  display: grid;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.army-dock > * {
+  pointer-events: auto;
+}
+
+.army-dock .order-bar-wrap {
+  position: static;
+  justify-items: center;
+}
+
+.panel.army-banner {
+  position: static;
+  width: auto;
+  max-height: min(46vh, 380px);
+  overflow-y: auto;
+  padding: 0 14px 12px;
+  gap: 6px;
+}
+
+.army-banner-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 -14px;
+  padding: 8px 14px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--nation) 55%, var(--bar)), var(--bar));
+  color: var(--bar-text);
+}
+
+.army-banner-header .flag {
+  width: 36px;
+  height: 24px;
+  flex: none;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
+}
+
+.army-banner-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.army-banner-title h2 {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.army-banner-title p {
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.army-banner-header .icon-button {
+  color: var(--bar-text);
+  font-weight: 700;
+}
+
+.army-banner-status {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
+.army-banner-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px 190px;
+  gap: 12px;
+  align-items: start;
+}
+
+.unit-tiles {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 2px;
+  list-style: none;
+  overflow-x: auto;
+}
+
+.unit-tile {
+  display: grid;
+  gap: 3px;
+  width: 96px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.unit-tile:hover {
+  border-color: var(--accent);
+}
+
+.unit-tile-photo {
+  display: grid;
+  place-items: center;
+  height: 54px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--surface);
+  font-size: 11px;
+  text-align: center;
+}
+
+.unit-tile-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.unit-tile .progress.mini {
+  width: 100%;
+}
+
+.unit-tile-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.unit-tile-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.army-banner-health {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.army-banner-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 8px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.army-banner-facts dt {
+  color: var(--muted);
+}
+
+.army-banner-facts dd {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.army-foes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.army-foes button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border: 1px solid var(--danger);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.army-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.army-task {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.army-task .progress {
+  width: 80px;
+}
+
+@media (max-width: 640px) {
+  .army-dock {
+    bottom: 0;
+    width: 100%;
+  }
+
+  .panel.army-banner {
+    border-radius: 12px 12px 0 0;
+  }
+
+  .army-banner-body {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .unit-tiles {
+    grid-column: 1 / -1;
+  }
+}
