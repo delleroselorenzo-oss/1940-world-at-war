@@ -12,9 +12,14 @@ export const COMBAT = {
   sampleMinutes: 5,
   /**
    * Senza rete di movimento (solo nei test) la provincia si conquista passando entro questa distanza dal centro.
-   * Con la rete basta attraversarla.
+   * Con la rete fissa si passa dal nodo (`nodeCaptureKm`).
    */
   captureKm: 3,
+  /**
+   * Con la rete fissa una provincia si conquista passando dal suo nodo (entro questa distanza), anche se ci sono nemici
+   * altrove dentro; la difende solo un nemico sul nodo (entro `contactKm`).
+   */
+  nodeCaptureKm: 1,
   /** Limite di gruppo: le prime `groupFull` unità colpiscono in pieno, poi il contributo cala fino a zero a `groupMax`. */
   groupFull: 10,
   groupMax: 20,

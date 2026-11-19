@@ -138,6 +138,41 @@ describe("rete fissa tra le province", () => {
     expect(planRoute(after, world.nav, "AAA", A1, A3)).not.toBeNull();
   });
 
+  it("una provincia si conquista passando dal suo nodo, anche con nemici altrove dentro", () => {
+    const world = testWorld({ network: true });
+    const base = newGame(world);
+    base.relations[pairKey("AAA", "BBB")] = { war: true, warSince: 0, passage: false, sharedVision: false };
+    const unit = (id: string) => [{ id, type: "infantry" as const, hp: 100 }];
+    const mine = { id: "a", owner: "AAA", position: A3, move: null, attacking: false, halted: null, assault: false, useRail: false, departure: null, task: null, units: unit("u") };
+    // Un nemico in un altro punto di B1 (sulla costa, in fondo all'approdo), lontano dal nodo e dalla strada.
+    const coast = world.nav.links!.find((l) => l.harbor && l.a === "B1")!.points.at(-2)!;
+    const corner = { ...mine, id: "b", owner: "BBB", position: coast, units: unit("v") };
+    const node = world.nav.links!.find((l) => l.a === "A3" && l.b === "B1")!.points.at(-1)!;
+    const onEdge = cell(15, 2);
+
+    // Entrare in B1 senza arrivare al nodo non basta.
+    const short = applyOrder({ ...base, armies: { a: mine, b: corner } }, world, "AAA", { type: "move", army: "a", target: onEdge });
+    expect(short.ok).toBe(true);
+    if (!short.ok) return;
+    const stopped = advance(short.state, world, short.state.armies.a!.move!.times.at(-1)! + 10);
+    expect(stopped.provinces.B1!.owner).toBe("BBB");
+
+    // Passando dal nodo B1 cambia padrone, anche con il nemico nell'angolo.
+    const r = applyOrder({ ...base, armies: { a: mine, b: corner } }, world, "AAA", { type: "move", army: "a", target: node });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const after = advance(r.state, world, r.state.armies.a!.move!.times.at(-1)! + 10);
+    expect(after.provinces.B1!.owner).toBe("AAA");
+
+    // Con il nemico sul nodo la provincia resta sua (si combatte).
+    const guard = { ...corner, position: node };
+    const g = applyOrder({ ...base, armies: { a: mine, b: guard } }, world, "AAA", { type: "move", army: "a", target: node });
+    expect(g.ok).toBe(true);
+    if (!g.ok) return;
+    const held = advance(g.state, world, g.state.time + 6 * 60);
+    expect(held.provinces.B1!.owner).toBe("BBB");
+  });
+
   it("il treno corre sui collegamenti con la ferrovia", () => {
     const world = testWorld({ network: true, railway: true });
     const mover = { speedKmh: 60, boardMinutes: 5, useRail: true, terrain: terrainSpeeds(["infantry"]) };

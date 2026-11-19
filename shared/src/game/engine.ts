@@ -7,7 +7,7 @@ import { MOVEMENT } from "../data/movement.js";
 import { ARMOR_CLASSES, STARTING_ARMIES, UNIT_TYPES, type UnitTypeId } from "../data/units.js";
 import type { LngLat, MapData, NationId, Province } from "../map/types.js";
 import { cellAt, flatKm, provinceIdAt } from "../nav/grid.js";
-import { networkPoint } from "../nav/network.js";
+import { networkNode, networkPoint } from "../nav/network.js";
 import { gameBridges } from "../nav/types.js";
 import type { NavData } from "../nav/types.js";
 import { airOps, evacuateBases, nextAirEvent } from "./air.js";
@@ -339,12 +339,16 @@ function sample(s: GameState, world: EngineWorld, t: number): boolean {
     if (!warring.has(a.owner) || a.units.length === 0) continue;
     const p0 = from.get(a.id)!;
     const p1 = to.get(a.id)!;
-    for (const id of crossedProvinces(world, p0, p1)) {
+    for (const { id, node } of crossedProvinces(world, p0, p1)) {
       const ps = s.provinces[id]!;
       if (!atWar(s, a.owner, ps.owner)) continue;
-      const defended = nav
-        ? armies.some((b) => inProvince.get(b.id) === id && atWar(s, a.owner, b.owner))
-        : defendedNear(s, a.owner, mapIndex(map).provinces.get(id)!.center, t);
+      // Passando dal nodo la provincia si prende se sul nodo non c'è un nemico (anche se ce ne sono altrove dentro);
+      // senza nodo (isole senza strade) se dentro non c'è nessun nemico.
+      const defended = node
+        ? defendedNear(s, a.owner, node, t)
+        : nav
+          ? armies.some((b) => inProvince.get(b.id) === id && atWar(s, a.owner, b.owner))
+          : defendedNear(s, a.owner, mapIndex(map).provinces.get(id)!.center, t);
       if (defended) continue;
       logEvent(s, { time: t, type: "conquest", province: id, from: ps.owner, to: a.owner });
       transferProvince(s, id, a.owner);
@@ -378,19 +382,38 @@ function sample(s: GameState, world: EngineWorld, t: number): boolean {
 }
 
 /**
- * Province attraversate nel tratto p0→p1 (controllate ogni `CROSS_STEP_KM`).
- * Senza rete di movimento: quelle il cui centro sta vicino al tratto.
+ * Province che il tratto p0→p1 conquista (deciso il 18/11/2026): con la rete fissa quelle il cui nodo sta sul tratto
+ * (entro `COMBAT.nodeCaptureKm`); le province senza nodo (isole senza strade) quelle attraversate (controllate ogni
+ * `CROSS_STEP_KM`). Senza rete di movimento: quelle il cui centro sta vicino al tratto. `node` è il nodo, se c'è.
  */
-function crossedProvinces(world: EngineWorld, p0: LngLat, p1: LngLat): string[] {
+function crossedProvinces(world: EngineWorld, p0: LngLat, p1: LngLat): { id: string; node: LngLat | null }[] {
   const { map, nav } = world;
-  if (!nav) return map.provinces.filter((p) => segmentDistanceKm(p0, p1, p.center) <= COMBAT.captureKm).map((p) => p.id);
-  const ids = new Set<string>();
+  if (!nav) return map.provinces.filter((p) => segmentDistanceKm(p0, p1, p.center) <= COMBAT.captureKm).map((p) => ({ id: p.id, node: null }));
+  const out = new Map<string, LngLat | null>();
+  const nodes = provinceNodes(nav);
+  if (nodes.size > 0)
+    for (const [id, node] of nodes) if (segmentDistanceKm(p0, p1, node) <= COMBAT.nodeCaptureKm) out.set(id, node);
   const steps = Math.max(1, Math.ceil(flatKm(p0, p1) / CROSS_STEP_KM));
   for (let i = 0; i <= steps; i++) {
     const id = provinceIdAt(nav, lerp(p0, p1, i / steps));
-    if (id) ids.add(id);
+    if (id && !out.has(id) && !nodes.has(id)) out.set(id, null);
   }
-  return [...ids];
+  return [...out].map(([id, node]) => ({ id, node }));
+}
+
+/** Nodo della rete di ogni provincia che ne ha uno (vuoto senza rete fissa). */
+const nodeCache = new WeakMap<NavData, Map<string, LngLat>>();
+function provinceNodes(nav: NavData): Map<string, LngLat> {
+  let nodes = nodeCache.get(nav);
+  if (!nodes) {
+    nodes = new Map();
+    nav.provinceIds.forEach((id, i) => {
+      const node = networkNode(nav, i + 1);
+      if (node) nodes!.set(id, node);
+    });
+    nodeCache.set(nav, nodes);
+  }
+  return nodes;
 }
 
 const CROSS_STEP_KM = 2;

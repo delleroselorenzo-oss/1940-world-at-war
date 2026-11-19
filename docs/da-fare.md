@@ -6,8 +6,8 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 ## 1. Aspetto della mappa (adesso)
 
 - [x] **Province-città** ritagliate (18/11, `docs/province-citta.md`).
-- [ ] **Conquista dal nodo** (deciso il 18/11, `docs/province-citta.md`): una provincia si conquista passando dal suo
-  nodo, anche se ci sono nemici altrove dentro.
+- [x] **Conquista dal nodo** (19/11): una provincia si conquista passando dal suo nodo, anche se ci sono nemici altrove
+  dentro; la difende solo un nemico sul nodo.
 - [x] **Strade rifatte** (19/11): ogni provincia collegata a tutte le confinanti (966 strade), dritte o con un gomito sul
   confine in comune; approdi dritti dal centro al punto in mare.
 - [x] **Province in un pezzo solo** (19/11): i pezzi staccati passano alla confinante principale (le isole restano);
