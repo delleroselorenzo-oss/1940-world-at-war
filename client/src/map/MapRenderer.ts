@@ -81,14 +81,19 @@ const MAX_ZOOM = 30;
 const CAPITAL_LABEL_SCALE = 0.4;
 const CITY_LABEL_SCALE = 0.55;
 const RURAL_LABEL_SCALE = 0.95;
-/** Il nome di una città sta sotto il suo stemma, scostato di questa frazione della sua altezza. */
-const CITY_LABEL_GAP = 0.95;
+/** Il nome di una provincia sta appena sotto il suo nodo, scostato di questa frazione della sua altezza. */
+const LABEL_GAP = 0.45;
+/** Stella dorata prima del nome delle capitali: raggio e distanza dal nome, in pixel. */
+const CAPITAL_STAR_R = 6;
+const CAPITAL_STAR_GAP = 3;
 /** Su schermi verticali (telefono) la vista iniziale è ingrandita sull'Europa centrale. */
 const PORTRAIT_START_ZOOM = 2.2;
 const PORTRAIT_START_CENTER: [number, number] = [14, 50];
 
 interface Label {
   text: Text;
+  /** Capitali: la stella dorata prima del nome. */
+  star: Graphics | null;
   shape: ProjectedShape;
   kind: "capital" | "city" | "rural";
 }
@@ -139,7 +144,7 @@ export class MapRenderer {
     this.cities = new CityLayer(map);
     this.nationLabels = new NationLabels(map);
     this.armyLayer = new ArmyLayer(map);
-    this.squadronLayer = new SquadronLayer(map, this.armyLayer);
+    this.squadronLayer = new SquadronLayer(map);
     this.fleetLayer = new FleetLayer(map);
     this.terrain = new TerrainLayer(map.nav);
     this.links = new LinkLayer(map.links);
@@ -167,7 +172,7 @@ export class MapRenderer {
     this.world.addChild(this.relief, this.sea.container);
     void this.loadRelief();
     this.drawProvinces();
-    this.world.addChild(this.cities.blocks, this.terrain.container, this.fog, this.nationBorders, this.links.container, this.overlay, this.nationLabels.container, this.cities.emblems, this.markers, this.fleetLayer.path, this.squadronLayer.path, this.armyLayer.arrows, this.armyLayer.path, this.armyLayer.stops, this.fleetLayer.container, this.armyLayer.container, this.squadronLayer.container);
+    this.world.addChild(this.cities.blocks, this.terrain.container, this.fog, this.nationBorders, this.links.container, this.overlay, this.nationLabels.container, this.markers, this.fleetLayer.path, this.squadronLayer.path, this.armyLayer.arrows, this.armyLayer.path, this.armyLayer.stops, this.fleetLayer.container, this.armyLayer.container, this.squadronLayer.container);
     this.drawMarkersAndLabels();
     this.app.stage.addChild(this.world);
 
@@ -296,7 +301,6 @@ export class MapRenderer {
     if (style.mode !== prev.mode || style.owners !== prev.owners || style.morale !== prev.morale || style.standings !== prev.standings) this.drawFills();
     if (style.owners !== prev.owners) {
       this.drawNationBorders();
-      this.cities.setOwners(style.owners);
       this.nationLabels.setOwners(style.owners);
     }
     if (style.visible !== prev.visible) this.drawFog();
@@ -404,16 +408,25 @@ export class MapRenderer {
         resolution,
         style: {
           ...base,
-          fontSize: kind === "rural" ? 11 : 12.5,
-          fontWeight: kind === "rural" ? "400" : "600",
+          fontSize: kind === "rural" ? 11 : kind === "capital" ? 14 : 12.5,
+          fontWeight: kind === "rural" ? "400" : kind === "capital" ? "800" : "600",
           fill: kind === "rural" ? "#333333" : "#111111",
         },
       });
-      // Il nome delle province rurali sta appena sotto il centro, dove c'è il pallino della rete.
-      text.anchor.set(0.5, kind === "rural" ? -0.45 : -CITY_LABEL_GAP);
+      // Il nome sta appena sotto il centro, dove c'è il nodo della rete (le città non hanno più lo stemma).
+      text.anchor.set(0.5, -LABEL_GAP);
       text.position.set(x, y);
       this.markers.addChild(text);
-      this.labels.push({ text, shape, kind });
+      // Capitali: una stella dorata prima del nome.
+      let star: Graphics | null = null;
+      if (kind === "capital") {
+        star = new Graphics()
+          .star(0, 0, 5, CAPITAL_STAR_R, CAPITAL_STAR_R * 0.45)
+          .fill("#ffd23f")
+          .stroke({ width: 1.2, color: "#1b1b1b", join: "round" });
+        this.markers.addChild(star);
+      }
+      this.labels.push({ text, star, shape, kind });
     }
   }
 
@@ -448,6 +461,7 @@ export class MapRenderer {
     const owners: Label[] = [];
     for (const l of this.labels) {
       l.text.visible = false;
+      if (l.star) l.star.visible = false;
       const w = l.text.width * scale; // dimensioni in pixel (il testo è scalato di 1/scale)
       const h = l.text.height * scale;
       if (l.kind === "capital" && scale < CAPITAL_LABEL_SCALE) continue;
@@ -460,11 +474,17 @@ export class MapRenderer {
       const sx = l.text.x * scale + this.cam.x;
       const sy = l.text.y * scale + this.cam.y;
       if (sx < -w || sx > this.view.width + w || sy < -h || sy > this.view.height + h) continue;
-      const top = l.kind === "rural" ? sy - h / 2 : sy + CITY_LABEL_GAP * h;
-      candidates.push({ priority: l.kind === "capital" ? 0 : l.kind === "city" ? 1 : 2, left: sx - w / 2, top, width: w, height: h });
+      const top = sy + LABEL_GAP * h;
+      // La stella della capitale sta a sinistra del nome e fa parte del suo ingombro.
+      const starW = l.star ? 2 * CAPITAL_STAR_R + CAPITAL_STAR_GAP : 0;
+      if (l.star) l.star.position.set(l.text.x - (w / 2 + CAPITAL_STAR_GAP + CAPITAL_STAR_R) / scale, l.text.y + (LABEL_GAP * h + h / 2) / scale);
+      candidates.push({ priority: l.kind === "capital" ? 0 : l.kind === "city" ? 1 : 2, left: sx - w / 2 - starW, top, width: w + starW, height: h });
       owners.push(l);
     }
-    for (const i of placeLabels(candidates)) owners[i]!.text.visible = true;
+    for (const i of placeLabels(candidates)) {
+      owners[i]!.text.visible = true;
+      if (owners[i]!.star) owners[i]!.star!.visible = true;
+    }
     this.drawOverlay();
   }
 
