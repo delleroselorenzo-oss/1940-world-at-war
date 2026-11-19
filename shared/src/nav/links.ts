@@ -263,6 +263,7 @@ export function buildProvinceLinks(
         options.shapes,
         terrainFactor,
       );
+    harborsThroughCities(nav, links, center, options.cities ?? [], options.shapes);
     placeOnBorder(links, loose, options.shapes);
     secondElbow(links, options.shapes);
     forkFrom(links, options.shapes);
@@ -867,7 +868,10 @@ function throughCities(
       // Le strade ancora da sistemare sul confine (`loose`) si spostano dopo: non contano.
       const others = links.filter((m) => m !== l && isRoad(m) && !loose.has(m));
       const probe = { ...l };
-      const tries: LngLat[][] = [[from, to], ...border.map((x) => [from, x, to])];
+      // Anche con i gomiti della strada di prima (verso la città invece che verso il nodo della campagna): Lazio–Napoli
+      // diventa Roma–Napoli col gomito che girava intorno al golfo di Gaeta.
+      const inner = l.a === best.from ? l.points.slice(1, -1) : [...l.points].reverse().slice(1, -1);
+      const tries: LngLat[][] = [[from, to], ...border.map((x) => [from, x, to]), ...(inner.length ? [[from, ...inner, to]] : [])];
       const line = tries.find((pts) => {
         probe.points = pts;
         return (
@@ -900,6 +904,45 @@ function throughCities(
       moved = true;
     }
     if (!moved) break;
+  }
+}
+
+/** Un approdo passa dalla città se la sua linea le passa entro questa distanza. */
+const HARBOR_CITY_KM = 12;
+
+/**
+ * Approdi che attraversano una città (Lombardia: dal nodo a nord fino al mare ligure passando da Milano): la linea fa un
+ * gomito sul centro della città, così si unisce alla strada campagna–città e prosegue da lì. Solo se non incrocia altre
+ * strade e non passa sul mare. I tempi restano quelli della strada vera (`stretch`).
+ */
+function harborsThroughCities(nav: NavData, links: ProvinceLink[], center: ReadonlyMap<string, LngLat>, cities: readonly string[], shapes: Shapes): void {
+  const roads = links.filter((l) => !l.harbor && !l.ferry);
+  for (const h of links) {
+    if (!h.harbor || h.points.length < 3) continue;
+    const node = h.points[0]!;
+    const coast = h.points[h.points.length - 2]!;
+    const sea = h.points[h.points.length - 1]!;
+    let best: { at: LngLat; km: number } | null = null;
+    for (const x of cities) {
+      const at = center.get(x);
+      if (!at || x === h.a || flatKm(at, node) < 1) continue;
+      const off = segmentKm(at, node, coast);
+      const along = flatKm(node, at);
+      if (off <= HARBOR_CITY_KM && along < flatKm(node, coast) && (!best || along < best.km)) best = { at, km: along };
+    }
+    if (!best) continue;
+    // Dalla città la linea va dritta al punto in mare: la costa è dove questa retta la tocca.
+    const shore = coastOnLine(nav, best.at, sea) ?? coast;
+    const pts: LngLat[] = [node, [round4(best.at[0]), round4(best.at[1])], [round4(shore[0]), round4(shore[1])], sea];
+    const probe = { ...h, points: pts.slice(0, -1) };
+    // Sul mare al massimo quanto l'approdo di prima (le coste frastagliate contano qualche km anche lì).
+    if (seaKm(pts.slice(0, -1), shapes) > Math.max(SEA_SLACK_KM, seaKm([node, coast], shapes) + SEA_SLACK_KM) || roads.some((m) => linksCross(probe, m))) continue;
+    const oldLand = flatKm(node, coast);
+    const newLand = flatKm(node, best.at) + flatKm(best.at, shore);
+    h.points = pts;
+    h.onRoad = [true, true, false];
+    h.sea = [false, false, true];
+    h.stretch = Math.round(Math.max(1, ((h.stretch ?? 1) * oldLand) / newLand) * 1000) / 1000;
   }
 }
 
