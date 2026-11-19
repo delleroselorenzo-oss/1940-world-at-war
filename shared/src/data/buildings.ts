@@ -74,7 +74,8 @@ export const BUILDING_TYPES: Record<BuildingId, BuildingType> = {
     id: "shipyard",
     name: "Cantiere navale",
     description: "Costruisce le navi.",
-    where: "urban",
+    // In ogni provincia sul mare, non solo nelle città (deciso il 19/11/2026).
+    where: "any",
     coastal: true,
     maxLevel: 3,
     cost: { goods: 2000, metal: 2000, money: 3000 },

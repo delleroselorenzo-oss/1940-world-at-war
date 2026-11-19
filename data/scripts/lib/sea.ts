@@ -110,11 +110,23 @@ export function buildSea(grid: Grid, map: MapData, land: FeatureCollection<Polyg
     if (!zone[cell] || strait[cell]) continue;
     for (const [next] of neighbors8(cell, width, height)) {
       const p = province[next]! - 1;
-      if (p < 0) continue;
+      // Solo le province sul mare (`coastal` di map.json): le altre toccano al massimo un lago o una fessura della griglia.
+      if (p < 0 || !map.provinces[p]!.coastal) continue;
       const km = flatKm(centerOf(cell), map.provinces[p]!.center);
       if (km < harborKm[p]!) [harbor[p], harborKm[p]] = [cell, km];
     }
   }
+  // Province sul mare in fondo a un fiordo o a una baia più stretti della griglia (Oslo, Trondheim, Vyborg): l'approdo è
+  // la cella di mare aperto più vicina al centro, entro FJORD_KM.
+  const FJORD_KM = 60;
+  map.provinces.forEach((p, i) => {
+    if (!p.coastal || harbor[i]! >= 0) return;
+    for (let cell = 0; cell < cells; cell++) {
+      if (!zone[cell] || strait[cell]) continue;
+      const km = flatKm(centerOf(cell), p.center);
+      if (km <= FJORD_KM && km < harborKm[i]!) [harbor[i], harborKm[i]] = [cell, km];
+    }
+  });
   const withHarbor = map.provinces.filter((_, i) => harbor[i]! >= 0);
   const mismatch = map.provinces.filter((p, i) => p.coastal !== harbor[i]! >= 0).map((p) => `${p.name}${p.coastal ? " (costiera senza approdo)" : " (approdo, non costiera)"}`);
   console.log(`  ${withHarbor.length} province con un approdo${mismatch.length ? `; diverse da "costiera": ${mismatch.join(", ")}` : ""}`);

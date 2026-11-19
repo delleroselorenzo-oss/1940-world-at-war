@@ -73,8 +73,10 @@ const { skipped } = built;
 console.log(`${built.crossings.length} incroci rimasti dopo i gomiti automatici, da sistemare a mano.`);
 console.log(`${built.offBorder.length} strade con il gomito sul confine che escono un po' dalle loro province (punto scelto per non incrociare).`);
 const linkedPairs = new Set(built.links.map((l) => [l.a, l.b].sort().join("|")));
-// Confinanti collegate attraverso una città (la strada passa dalla città che sta in mezzo) contano come collegate.
-const viaCity = (a: string, b: string) => cities.some((x) => linkedPairs.has([a, x].sort().join("|")) && linkedPairs.has([x, b].sort().join("|")));
+// Confinanti collegate attraverso una città o un nodo vicino (la strada passa da lì: città di passaggio, strade che
+// eviterebbero il mare) contano come collegate.
+const allIds = map.provinces.map((p) => p.id);
+const viaCity = (a: string, b: string) => allIds.some((x) => linkedPairs.has([a, x].sort().join("|")) && linkedPairs.has([x, b].sort().join("|")));
 const unlinked = neighbors.filter(([a, b]) => !linkedPairs.has([a, b].sort().join("|")) && !viaCity(a, b));
 if (unlinked.length) console.warn(`  ! confinanti senza strada: ${unlinked.map(([a, b]) => `${a} – ${b}`).join(", ")}`);
 

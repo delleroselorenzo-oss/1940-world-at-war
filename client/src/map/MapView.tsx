@@ -43,6 +43,8 @@ interface MapViewProps {
   onSelectArmy(id: string): void;
   onSelectSquadron(id: string): void;
   onSelectFleet(id: string): void;
+  /** Il cursore si è mosso sulla mappa (con il mouse): il punto sotto di lui. */
+  onHoverPoint?(at: LngLat): void;
   ref?: Ref<MapViewHandle>;
 }
 
@@ -69,6 +71,7 @@ export function MapView({
   onSelectArmy,
   onSelectSquadron,
   onSelectFleet,
+  onHoverPoint,
   ref,
 }: MapViewProps) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -83,6 +86,10 @@ export function MapView({
   onSelectSquadronRef.current = onSelectSquadron;
   const onSelectFleetRef = useRef(onSelectFleet);
   onSelectFleetRef.current = onSelectFleet;
+  const onHoverPointRef = useRef(onHoverPoint);
+  onHoverPointRef.current = onHoverPoint;
+  // Un solo calcolo per fotogramma, sull'ultima posizione del cursore.
+  const hoverFrame = useRef<{ x: number; y: number; pending: boolean }>({ x: 0, y: 0, pending: false });
   const squadronsRef = useRef(squadrons);
   squadronsRef.current = squadrons;
   const fleetsRef = useRef(fleets);
@@ -118,6 +125,16 @@ export function MapView({
       },
       onPointerMove: (x, y) => {
         tooltip.style.transform = `translate(${x + 14}px, ${y + 14}px)`;
+        const frame = hoverFrame.current;
+        frame.x = x;
+        frame.y = y;
+        if (frame.pending || !onHoverPointRef.current) return;
+        frame.pending = true;
+        requestAnimationFrame(() => {
+          frame.pending = false;
+          const r = rendererRef.current;
+          if (r) onHoverPointRef.current?.(r.lngLatAt(frame.x, frame.y));
+        });
       },
     });
     rendererRef.current = renderer;

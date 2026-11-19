@@ -359,6 +359,38 @@ function Game({ map }: { map: LoadedMap }) {
 
   // La scelta tra guado e giro vale per l'armata e l'ordine di adesso.
   useEffect(() => setFordChoice(null), [selectedArmy?.id, armyMode]);
+
+  // Anteprima della marcia: con Muovi o Attacca scelti, la freccia segue il cursore lungo le strade che l'armata farebbe
+  // (fino al punto della rete sotto il cursore); il clic dà l'ordine e la freccia resta quella della marcia.
+  const [preview, setPreview] = useState<{ points: LngLat[]; eta: number } | null>(null);
+  const previewTarget = useRef<string>("");
+  const previewing = myArmySelected && armyMode !== null;
+  useEffect(() => {
+    setPreview(null);
+    previewTarget.current = "";
+  }, [previewing, selectedArmy?.id, armyMode]);
+  const onHoverPoint = useCallback(
+    (at: LngLat) => {
+      if (!previewing || !selectedArmy || !state || fordChoice) return;
+      const now = game.nowExact();
+      const current = destination(selectedArmy) ?? selectedArmy.departure?.target ?? null;
+      const append = armyMode === "append" && current !== null;
+      const start = (append ? current : null) ?? armyPosition(selectedArmy, now);
+      const target = snapToNetwork(map.nav, start, at);
+      const key = `${target[0].toFixed(4)},${target[1].toFixed(4)}`;
+      if (key === previewTarget.current) return;
+      previewTarget.current = key;
+      const via = append && current ? [...(selectedArmy.departure ? (selectedArmy.via ?? []) : remainingVia(selectedArmy, now)), current] : [];
+      const from = armyPosition(selectedArmy, now);
+      const rail = append ? selectedArmy.useRail : useRail;
+      const mover = moverOf(selectedArmy, rail, false);
+      const plan = marchPlanVia(state, map.nav, state.playerNation, from, via, target, mover);
+      if (typeof plan === "string" || plan.route.km < 0.5) return setPreview(null);
+      const delay = append ? 0 : delayMinutes;
+      setPreview({ points: plan.route.points, eta: scheduleRoute(plan.route, mover, now + delay).times.at(-1)! });
+    },
+    [previewing, selectedArmy, state, fordChoice, game, armyMode, map, useRail, delayMinutes],
+  );
   const routeChoices = useMemo(
     () =>
       fordChoice
@@ -367,8 +399,10 @@ function Game({ map }: { map: LoadedMap }) {
             { points: fordChoice.ford.points, label: `Guado · ${formatGameTime(fordChoice.ford.eta)}`, color: "#5aa9e6" },
             ...(fordChoice.build ? [{ points: fordChoice.build.points, label: `Ponte di barche · ${formatGameTime(fordChoice.build.eta)}`, color: "#b9874b" }] : []),
           ]
-        : [],
-    [fordChoice],
+        : preview
+          ? [{ points: preview.points, label: `Arrivo ${formatGameTime(preview.eta)}`, color: armyMode === "attack" ? "#e2473b" : "#f2c14e" }]
+          : [],
+    [fordChoice, preview, armyMode],
   );
 
   const targeting = myArmySelected && armyMode !== null;
@@ -610,6 +644,7 @@ function Game({ map }: { map: LoadedMap }) {
         selectedFleetId={selectedFleet?.id ?? null}
         highlighted={choosingBase ? reachableBases : highlighted}
         routeChoices={routeChoices}
+        onHoverPoint={onHoverPoint}
         now={game.nowExact}
         onSelect={onMapProvince}
         onSelectArmy={onMapArmy}

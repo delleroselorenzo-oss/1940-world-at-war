@@ -232,6 +232,11 @@ export class MapRenderer {
   }
 
   /** Tappe scelte per il prossimo ordine dell'armata selezionata. */
+  /** Il punto della mappa (longitudine, latitudine) sotto il punto dello schermo. */
+  lngLatAt(x: number, y: number): LngLat {
+    return unproject(screenToWorld(this.cam, x, y));
+  }
+
   setRouteChoices(choices: RouteChoice[]): void {
     this.armyLayer.setRouteChoices(choices);
   }

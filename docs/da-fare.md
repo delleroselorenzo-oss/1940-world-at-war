@@ -49,6 +49,11 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
   ponte storico (la strada vera lo passava su un ponte): il guado serve dove un ponte è stato distrutto.
 - [x] **Costruisci** nella scelta guado/giro quando l'armata ha il genio (19/11): la marcia si ferma sulla riva il tempo
   del ponte di barche (6 h diviso il genio), che poi resta; si propone solo se conviene rispetto al giro.
+- [x] **Cantiere navale** in ogni provincia sul mare, con l'approdo anche in fondo ai fiordi (19/11).
+- [x] **Anteprima della marcia** che segue il cursore lungo le strade (19/11).
+- [ ] **Strade ancora sul mare** (più di 2 km): soprattutto Norvegia (Møre e Trøndelag con il nodo ad Ålesund: verso
+  Nordland, Trondheim, Västerbotten, Hordaland), Estonia occidentale – Zemgale (golfo di Riga), Stoccolma – Svezia
+  centrale; brevi: estuario della Senna da Le Havre, Severn tra Bristol e Powys, Oulu.
 - [ ] **Tempi da bilanciare:** guado 2 h (6 h ÷ ×3 di velocità), ponte di barche 6 h ÷ unità del genio (non accorciato dal
   ×3): oggi costruire è quasi sempre più lento del guado; il guado non ha altri svantaggi.
 - [ ] Una marcia interrotta da un combattimento proprio durante la sosta del guado la ricomincia da capo.
