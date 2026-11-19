@@ -199,6 +199,13 @@ export interface Squadron {
    * rientra). `since`: minuto d'inizio del giro sul punto (null mentre ci va).
    */
   patrol?: { at: LngLat; since: number | null; fought: SquadronId[] } | null;
+  /**
+   * Trasferimento oltre la portata (19/11/2026, `airTransfer.ts`): basi dove fare scalo (in ordine, dopo il volo in corso)
+   * e, se non ci si arriva in volo, la base da raggiungere poi a terra come convoglio.
+   */
+  transfer?: { hops: ProvinceId[]; road: ProvinceId | null } | null;
+  /** Convoglio a terra verso la base `to`: gli aerei viaggiano su strada (anche in treno), indifesi. */
+  road?: { move: ArmyMove; to: ProvinceId } | null;
 }
 
 /** Attacco a un'armata nemica, ordinato dal giocatore. */

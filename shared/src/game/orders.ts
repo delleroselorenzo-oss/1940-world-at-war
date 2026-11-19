@@ -22,6 +22,7 @@ import {
   relationOf,
   startWar,
 } from "./diplomacy.js";
+import { planLongTransfer, startLongTransfer } from "./airTransfer.js";
 import { abortStrike, planStrike, startStrike, startTransfer, transferMissing, patrolMissing, repairSquadron, repairSquadronOption, startPatrol, stopPatrol } from "./air.js";
 import { buildOptions, recruitMinutes, recruitMissing, repairOption, startProductionLines } from "./buildings.js";
 import { canAfford, pay, refund } from "./economy.js";
@@ -137,7 +138,7 @@ export function applyOrder(state: GameState, world: World, nation: NationId, ord
         build: order.build ?? false,
       });
     case "fly":
-      return flyTo(state, world.map, nation, order.squadron, order.base);
+      return flyTo(state, world.map, world.nav, nation, order.squadron, order.base);
     case "airStrike":
       return airStrike(state, world.map, nation, order.squadron, order.target);
     case "patrol": {
@@ -360,12 +361,20 @@ function stopFleet(state: GameState, nation: NationId, id: FleetId): OrderResult
   return ok({ ...state, fleets: { ...state.fleets, [id]: fleet } });
 }
 
-function flyTo(state: GameState, map: MapData, nation: NationId, id: SquadronId, base: string): OrderResult {
+function flyTo(state: GameState, map: MapData, nav: NavData | undefined, nation: NationId, id: SquadronId, base: string): OrderResult {
   const current = state.squadrons[id];
   if (!current || current.owner !== nation) return fail("Squadriglia sconosciuta.");
   const missing = transferMissing(state, map, current, base);
+  if (missing?.startsWith("Troppo lontano")) {
+    // Oltre la portata: scali nelle basi e, se serve, l'ultimo tratto a terra come convoglio.
+    const plan = planLongTransfer(state, map, nav, current, base);
+    if (typeof plan === "string") return fail(`${missing} ${plan.replace(/^Troppo lontano: /, "")}`);
+    const sq = { ...current };
+    startLongTransfer(state, map, sq, plan, state.time);
+    return ok({ ...state, squadrons: { ...state.squadrons, [id]: sq } });
+  }
   if (missing) return fail(missing);
-  const sq = { ...current };
+  const sq = { ...current, transfer: null };
   startTransfer(state, sq, map, base, state.time);
   return ok({ ...state, squadrons: { ...state.squadrons, [id]: sq } });
 }

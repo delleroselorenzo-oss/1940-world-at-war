@@ -224,6 +224,20 @@ export class SquadronLayer {
     if (!sq) return;
     const px = 1 / cam.scale;
     const [x, y] = project(squadronPosition(this.fleets, sq, this.map.data, now));
+    if (sq.road) {
+      // Convoglio a terra: la strada che resta fino alla base.
+      const { points, times } = sq.road.move;
+      const next = times.findIndex((t) => t > now);
+      if (next > 0) {
+        g.moveTo(x, y);
+        for (const p of points.slice(next)) {
+          const [qx, qy] = project(p);
+          g.lineTo(qx, qy);
+        }
+        g.stroke({ width: 2.5 * px, color: SELECT_COLOR, alpha: 0.9, cap: "round", join: "round" });
+      }
+      return;
+    }
     if (sq.patrol) {
       // Pattuglia: il cerchio dove attacca da sola (le coordinate proiettate sono in km).
       const [px0, py0] = project(sq.patrol.at);

@@ -351,3 +351,53 @@ describe("aviazione: pattuglia, combattimento tra aerei, riparazione", () => {
     expect(error(game, { type: "repairSquadron", squadron: "s" })).toMatch(/non sono danneggiati/);
   });
 });
+
+describe("aviazione: trasferimento oltre la portata", () => {
+  /** Con la portata del caccia ridotta a 60 km (le province della mappa di prova distano 55 km). */
+  function shortRange<T>(fn: () => T): T {
+    const before = AIRCRAFT_TYPES.fighter.rangeKm;
+    (AIRCRAFT_TYPES.fighter as { rangeKm: number }).rangeKm = 60;
+    try {
+      return fn();
+    } finally {
+      (AIRCRAFT_TYPES.fighter as { rangeKm: number }).rangeKm = before;
+    }
+  }
+
+  it("oltre la portata fa scalo nelle basi che servono", () =>
+    shortRange(() => {
+      let game = squadron(newGame(), "A1", ["fighter"]);
+      game.buildings.A3 = { airfield: 1 };
+      game = order(game, { type: "fly", squadron: "s", base: "A3" });
+      expect(game.squadrons.s!.flight?.base).toBe("A2");
+      expect(game.squadrons.s!.transfer).toMatchObject({ hops: ["A3"], road: null });
+      game = advance(game, world, 600);
+      expect(game.squadrons.s).toMatchObject({ base: "A3", flight: null, transfer: null });
+    }));
+
+  it("se nemmeno con gli scali ci arriva, prosegue a terra come convoglio dalla base più vicina", () =>
+    shortRange(() => {
+      // Solo A1 è una base vicina: A3 (110 km) si raggiunge a terra.
+      let game = squadron(newGame(), "A1", ["fighter"]);
+      game.buildings.A2 = {};
+      game.buildings.A3 = { airfield: 1 };
+      game = order(game, { type: "fly", squadron: "s", base: "A3" });
+      expect(game.squadrons.s!.transfer).toMatchObject({ hops: [], road: "A3" });
+      game = advance(game, world, 5);
+      expect(game.squadrons.s!.road?.to).toBe("A3");
+      game = advance(game, world, 3000);
+      expect(game.squadrons.s).toMatchObject({ base: "A3", road: null });
+    }));
+
+  it("un convoglio a terra raggiunto da un'armata nemica va perso", () =>
+    shortRange(() => {
+      let game = squadron({ ...newGame(), relations: WAR }, "A1", ["fighter"]);
+      game.buildings.A2 = {};
+      game.buildings.A3 = { airfield: 1 };
+      game = place(game, "e", "BBB", center("A2"), ["infantry"]);
+      game = order(game, { type: "fly", squadron: "s", base: "A3" });
+      game = advance(game, world, 3000);
+      expect(game.squadrons.s).toBeUndefined();
+      expect(game.events.some((e) => e.type === "squadronLost")).toBe(true);
+    }));
+});

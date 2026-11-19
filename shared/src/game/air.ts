@@ -119,6 +119,8 @@ export function refuelMinutes(state: GameState, sq: Squadron, base: ProvinceId):
 
 /** Dove si trova la squadriglia al minuto `t`: alla base (anche una portaerei in navigazione), oppure lungo il volo. */
 export function squadronPosition(state: Pick<GameState, "fleets">, sq: Squadron, map: MapData, t: number): LngLat {
+  // Convoglio a terra (trasferimento oltre la portata): lungo la strada.
+  if (sq.road) return armyPosition({ position: sq.road.move.points[0]!, move: sq.road.move } as Army, t);
   const f = sq.flight;
   if (!f) return basePosition(state, map, sq.base, t) ?? [0, 0];
   if (t >= f.arriveAt) return f.to;
@@ -153,6 +155,7 @@ export function transferMissing(state: GameState, map: MapData, sq: Squadron, ba
   const to = basePosition(state, map, base, state.time);
   if (!to) return "Base sconosciuta.";
   if (sq.flight) return "La squadriglia è in volo.";
+  if (sq.road) return "La squadriglia viaggia a terra come convoglio.";
   if (sq.readyAt > state.time) return "La squadriglia si sta rifornendo.";
   if (base === sq.base) return "La squadriglia è già in questa base.";
   const fleet = state.fleets[base];
@@ -239,6 +242,7 @@ export interface StrikePlan {
  * si trova e se dopo l'attacco la portata rimasta basta per arrivare a una base: niente missioni di sola andata.
  */
 export function planStrike(state: GameState, map: MapData, sq: Squadron, targetId: string, t: number): StrikePlan | string {
+  if (sq.road) return "La squadriglia viaggia a terra come convoglio.";
   const target = targetOf(state, map, targetId);
   if (!target) return "Bersaglio sconosciuto.";
   if (target.owner === sq.owner) return "Non puoi attaccare le tue forze.";
@@ -640,6 +644,7 @@ export function nextAirEvent(s: GameState): number {
 
 /** Perché la squadriglia non può pattugliare il punto (null = può): entro il raggio d'azione da dove si trova, e poi a una base. */
 export function patrolMissing(state: GameState, map: MapData, sq: Squadron, at: LngLat): string | null {
+  if (sq.road) return "La squadriglia viaggia a terra come convoglio.";
   if (!sq.flight && sq.readyAt > state.time) return "La squadriglia si sta rifornendo.";
   const here = squadronPosition(state, sq, map, state.time);
   const radius = squadronRangeKm(sq) / 2;
@@ -772,7 +777,7 @@ export function repairSquadron(sq: Squadron, minutes: number, t: number): void {
  */
 export function evacuateBases(s: GameState, map: MapData, t: number): void {
   for (const sq of Object.values(s.squadrons)) {
-    if (sq.flight || isAirBase(s, sq.base, sq.owner)) continue;
+    if (sq.flight || sq.road || isAirBase(s, sq.base, sq.owner)) continue;
     const at = basePosition(s, map, sq.base, t);
     if (at) divert(s, map, sq, at, squadronRangeKm(sq), t);
     else {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import {
   airBases,
   arrivalTime,
+  isAirBase,
   victoryPoints,
   victoryTarget,
   armyRangeKm,
@@ -427,8 +428,9 @@ function Game({ map }: { map: LoadedMap }) {
         return marchTo(snapToNetwork(map.nav, from, at), armyMode === "attack");
       }
       if (choosingBase) {
-        if (id && reachableBases.has(id)) flyTo(id);
-        else setOrderError("Tocca una delle basi evidenziate.");
+        // Le basi evidenziate sono entro la portata; le altre basi si raggiungono con scali o a terra come convoglio.
+        if (id && (reachableBases.has(id) || (state && isAirBase(state, id, state.playerNation)))) flyTo(id);
+        else setOrderError("Tocca una tua base aerea: quelle evidenziate sono entro la portata.");
         return;
       }
       // Pattuglia: il punto toccato.
@@ -444,7 +446,7 @@ function Game({ map }: { map: LoadedMap }) {
       if (choosingSea) return sailTo((id ? harborOf(map.nav, id) : null) ?? at);
       select(id ? { kind: "province", id } : null);
     },
-    [targeting, selectedArmy, game, armyMode, marchTo, choosingBase, choosingTarget, choosingPatrol, selectedSquadron, reachableBases, flyTo, choosingSea, sailTo, map, select],
+    [targeting, selectedArmy, game, armyMode, marchTo, choosingBase, choosingTarget, choosingPatrol, selectedSquadron, reachableBases, flyTo, choosingSea, sailTo, map, select, state],
   );
 
   // Tocco su un'armata: con un'azione scelta diventa il bersaglio (o la meta, se è tua: le armate si uniscono).

@@ -134,7 +134,7 @@ export function SquadronPanel({
   const hpMax = sq.aircraft.reduce((n, a) => n + AIRCRAFT_TYPES[a.type].hp, 0);
   const hint =
     mode === "fly"
-      ? "Tocca una delle basi evidenziate, entro il cerchio della portata"
+      ? "Tocca una tua base: quelle evidenziate sono entro la portata, le altre con scali o a terra come convoglio"
       : mode === "strike"
         ? `Tocca un'armata, una flotta o una provincia nemica (raggio d'azione ${formatAmount(range / 2)} km; più lontano fa scalo)`
         : mode === "patrol"
@@ -205,7 +205,11 @@ export function SquadronPanel({
   ) : null;
 
   const status =
-    sq.patrol ? (
+    sq.road ? (
+      <>
+        A terra come convoglio verso {link(sq.road.to)} · arriva tra {countdown(sq.road.move.times[sq.road.move.times.length - 1]!)}
+      </>
+    ) : sq.patrol ? (
       sq.patrol.since === null ? (
         <>Verso il punto da pattugliare · arriva tra {countdown(sq.flight!.arriveAt)}</>
       ) : (
@@ -223,6 +227,14 @@ export function SquadronPanel({
 
   // Note brevi: l'attacco in corso, gli scali.
   const notes: ReactNode[] = [];
+  if (sq.road) notes.push(<span key="c">convoglio indifeso: un'armata nemica che lo raggiunge distrugge gli aerei</span>);
+  if (sq.transfer && (sq.transfer.hops.length > 0 || sq.transfer.road))
+    notes.push(
+      <span key="t">
+        trasferimento:{sq.transfer.hops.length > 0 && <> scalo a {sq.transfer.hops.map((id) => name(id)).join(", ")}</>}
+        {sq.transfer.road && <> poi a terra fino a {name(sq.transfer.road)}</>}
+      </span>,
+    );
   if (repair && typeof repair !== "string")
     notes.push(
       <span key="r" className="repair-note">

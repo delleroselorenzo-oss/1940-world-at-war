@@ -85,7 +85,8 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
   usano ancora "prima il più malconcio"; da allineare alla ripartizione delle armate (per tipo, parti uguali sopra metà).
 - [x] **Danno a più armate** entro 5 km dal bersaglio (19/11), come nel wiki.
 - [x] **Pattuglia e combattimento tra aerei** (19/11): intercettazione nel cerchio, attacco alla prima armata nemica, riparazione a terra a pagamento.
-- [ ] **Aviazione, il resto:** spostamento oltre la portata come convoglio a terra, unire le squadriglie, controllo del fuoco per gli aerei.
+- [x] **Spostamento oltre la portata** (19/11): scali nelle basi, poi a terra come convoglio indifeso.
+- [ ] **Aviazione, il resto:** unire le squadriglie, controllo del fuoco per gli aerei.
 - [ ] **Morale dell'armata** (legato ai generali).
 - [x] **Valori mancanti nelle schede** (19/11): ogni unità ha ora un valore contro navi, sottomarini, edifici (e le navi
   contro la costa), 0 dove non fa danno; anticarro 0,5 contro le navi, edifici: anticarro 0,25, corazzata 3, incrociatore

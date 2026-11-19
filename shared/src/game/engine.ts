@@ -39,6 +39,7 @@ import { nationProductionPerDay, netPerDayByNation, refund } from "./economy.js"
 import { applyTradeTick } from "./trade.js";
 import { mapIndex } from "./mapIndex.js";
 import { checkVictory, defaultPlayable } from "./victory.js";
+import { airTransferOps, nextTransferEvent } from "./airTransfer.js";
 import { VICTORY } from "../data/victory.js";
 import { armyPosition, moverOf, remainingRoute, scheduleRoute } from "./movement.js";
 import { buildingDamage, buildingTargetInRange, hitBuildingsAt } from "./bombard.js";
@@ -182,7 +183,7 @@ export function advance(state: GameState, world: EngineWorld, until: number, eco
       if (a.task && a.task.finishesAt < t) t = a.task.finishesAt;
       if (a.departure && a.departure.at < t) t = a.departure.at;
     }
-    t = Math.min(t, nextAirEvent(s), nextNavalEvent(s), nextTransportEvent(s));
+    t = Math.min(t, nextAirEvent(s), nextTransferEvent(s), nextNavalEvent(s), nextTransportEvent(s));
     if (t > until) break;
     s.time = t;
 
@@ -191,6 +192,7 @@ export function advance(state: GameState, world: EngineWorld, until: number, eco
     changed = completeWorks(s, world, t) || changed;
     depart(s, world, t);
     changed = airOps(s, world, t) || changed;
+    changed = airTransferOps(s, world, t) || changed;
     changed = navalOps(s, world, t) || changed;
     changed = transportOps(s, world, t) || changed;
     changed = convoyOps(s, world, t) || changed;
