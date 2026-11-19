@@ -61,7 +61,6 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 - [ ] Una marcia interrotta da un combattimento proprio durante la sosta del guado la ricomincia da capo.
 - [ ] **Passo 4 della rete:** togliere la griglia del fuori strada per le armate (resta solo per il terreno).
 - [ ] **Togliere una tappa** già aggiunta (oggi si può solo dare un ordine nuovo).
-- [ ] **Fattore di velocità ×3:** valutarlo giocando (×2, ×4?).
 
 ## 4. Armate e interfaccia
 
@@ -80,8 +79,11 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 
 - [x] **Pannello in basso** con le foto delle unità, la salute totale, dove/meta/arrivo; "i" apre Info armata, una foto la
   scheda dell'unità.
-- [ ] **Fuoco mirato:** prima un esempio con numeri veri nel game design (regola di adesso contro fuoco mirato), poi il
-  codice. Insieme: come si divide il danno dentro un tipo di unità (oggi va tutto sulla più malconcia).
+- [ ] **Ripartizione del danno come nel wiki del riferimento** (pagina COMBAT): per classe in base al numero di unità,
+  dentro la classe per tipo di unità in base al numero, dentro il tipo divisa in parti uguali; le unità di un tipo muoiono
+  solo quando la vita del tipo scende sotto il 50%. Il fuoco mirato è una regola nostra (lì non c'è): da decidere dopo.
+- [ ] **Bonus di difesa in casa** (wiki: +15% di danno e −15% di danno subito nelle province core) e **difensori sommati**
+  nella stessa zona (limite di 10 unità per classe sul gruppo intero).
 - [x] **Barra dei comandi**: Aggiungi tappa, Muovi, Attacca, Treno, Distruggi i ponti, Dividi e Ritarda in finestrelle a
   parte, Fermati. Promozione dopo la ricerca.
 - [x] **Marcia forzata** (19/11): velocità doppia, −5% della vita all'ora (non sotto il 10%), tasto solo in marcia.
