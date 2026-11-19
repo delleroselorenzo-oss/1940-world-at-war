@@ -262,6 +262,48 @@ Passi, ognuno giocabile da solo:
 - **Aerei**: vedi "Aviazione" qui sotto. Le unità di terra/mare rispondono con i valori antiaerei difensivi; gli aerei subiscono prima la difesa, poi infliggono danno.
 - **Danni agli edifici**: attaccare un'unità al centro di una provincia danneggia anche gli edifici (fortificazioni bersaglio più probabile).
 
+### Fuoco mirato (proposta del 19/11/2026, da decidere)
+
+Oggi il danno contro un'armata si divide **per classe di armatura in base al numero** di unità (3 fanterie e 1 carro: 75% e
+25%), poi dentro la classe va tutto **sulla più malconcia**. Anticarro, contraerea, artiglieria, genio e sanità sono "non
+corazzati" come la fanteria, quindi oggi per chi spara sono tutti uguali.
+
+**Fuoco mirato** (regola nostra, non c'è nel gioco di riferimento): ogni unità divide il suo fuoco tra le unità nemiche in
+proporzione a **quanto danno fa a ciascuna × quanto quella è pericolosa per lei** (il suo valore contro la classe di chi
+spara: difesa se è ferma, attacco se avanza). Così i carri cercano prima gli anticarro, la fanteria lascia stare i carri
+pesanti, e lo schieramento di tutte e due le parti conta.
+
+Valori per tick (30 minuti), a piena salute, senza terreno e fortificazioni:
+
+**Esempio 1.** 2 carri leggeri all'assalto contro 3 fanterie, 1 anticarro e 1 contraerea ferme in difesa (tutte non corazzate).
+
+| Chi riceve | Oggi | Fuoco mirato |
+|---|---|---|
+| 3 fanterie (15 punti l'una) | 7 tutto su una sola unità, la più malconcia: muoiono una alla volta, prima anticarro e contraerea (10 punti) | 3 in tutto (1 a testa) |
+| anticarro (10 punti) | | 2,7 (dura ~4 tick) |
+| contraerea (10 punti) | | 1,3 |
+| i 2 carri, dal difensore | 10,5 | 10,5 (c'è un solo bersaglio possibile) |
+
+**Esempio 2.** 3 fanterie e 1 anticarro all'assalto contro 3 fanterie e 1 carro pesante in difesa.
+
+| Chi riceve | Oggi (per numero) | Per vita (A) | Fuoco mirato |
+|---|---|---|---|
+| 3 fanterie del difensore | 5,6 | 4,5 | 6,7 |
+| carro pesante | 0,75 | 1,2 | 0,5 |
+| fanterie dell'attaccante | 12 in tutto, sulla più malconcia | uguale | 8,7 |
+| anticarro dell'attaccante | | | 3,3 |
+
+**Cosa si vede.**
+- Col fuoco mirato ogni unità spara dove rende di più, quindi il danno totale **cresce un po'** (esempio 2: 6,7 + 0,5 contro
+  5,6 + 0,75). Si può riportare al totale di oggi, così cambia solo *chi* viene colpito e non *quanto*.
+- Le unità di supporto (anticarro, contraerea) non muoiono più per prime solo perché hanno meno punti vita: vengono colpite
+  quanto sono pericolose.
+- **Dentro lo stesso tipo** (per esempio 3 fanterie): in parti uguali muoiono tutte nello stesso momento, alla fine; sulla più
+  malconcia (oggi, e nel gioco di riferimento: il numero sul cartellino cala uno alla volta) le perdite arrivano una alla
+  volta. Proposta: fuoco mirato **tra i tipi**, il più malconcio **dentro il tipo**.
+- Nel pannello dell'armata ogni casella mostra la salute del suo tipo; in Info armata si può aggiungere una colonna "danno
+  ricevuto" per tipo, come la "Distribuzione danni" del gioco di riferimento.
+
 ### Aviazione (deciso il 25/10/2026, da realizzare)
 
 **Portata.** Ogni tipo di aereo ha una sola **portata P**, uguale per tutte le nazioni: la distanza massima in linea d'aria di un volo di trasferimento. Per attaccare e pattugliare bisogna tornare, quindi il **raggio d'azione è P/2**. In volo fiumi e confini non contano e si sorvola anche il territorio nemico. Le portate partono da quelle storiche degli aerei della RAF, ridotte di circa il 10% per la mappa europea (il realismo resta la priorità).
