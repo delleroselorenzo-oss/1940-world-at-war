@@ -6,7 +6,7 @@ import { networkPoint, snapToNetwork } from "../nav/network.js";
 import { landingPoints, shoreOf } from "./amphibious.js";
 import { advance, createGame } from "./engine.js";
 import { pairKey } from "./diplomacy.js";
-import { availableWorks } from "./works.js";
+import { availableWorks, workMinutes } from "./works.js";
 import { scheduleRoute } from "./movement.js";
 import { newFleet, newShip } from "./navy.js";
 import { MOVEMENT } from "../data/movement.js";
@@ -113,6 +113,29 @@ describe("rete fissa tra le province", () => {
     // Senza l'opzione il ponte resta.
     const plain = applyOrder({ ...game, armies: { a: army } }, world, "AAA", { type: "move", army: "a", target: A3 });
     if (plain.ok) expect(advance(plain.state, world, arrival + 10).destroyedBridges).toEqual([]);
+  });
+
+  it("il genio costruisce il ponte di barche durante la marcia, e il ponte resta", () => {
+    const world = testWorld({ network: true });
+    const game = { ...newGame(world), destroyedBridges: ["br1"] };
+    const units = [
+      { id: "u", type: "infantry" as const, hp: 100 },
+      { id: "g", type: "engineer" as const, hp: 100 },
+    ];
+    const army = { id: "a", owner: "AAA", position: A1, move: null, attacking: false, halted: null, assault: false, useRail: false, departure: null, task: null, units };
+    const noEngineer = { ...army, units: units.slice(0, 1) };
+    expect(applyOrder({ ...game, armies: { a: noEngineer } }, world, "AAA", { type: "move", army: "a", target: A3, build: true }).ok).toBe(false);
+    const r = applyOrder({ ...game, armies: { a: army } }, world, "AAA", { type: "move", army: "a", target: A3, build: true });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const move = r.state.armies.a!.move!;
+    const pause = move.builds!.findIndex(Boolean);
+    expect(move.times[pause + 1]! - move.times[pause]!).toBeCloseTo(workMinutes("pontoon", 1));
+    const after = advance(r.state, world, move.times.at(-1)! + 10);
+    expect(Object.values(after.pontoons)).toHaveLength(1);
+    expect(after.events.some((e) => e.type === "works" && e.what === "pontoonBuilt")).toBe(true);
+    // Con il ponte di barche gli altri passano senza guado.
+    expect(planRoute(after, world.nav, "AAA", A1, A3)).not.toBeNull();
   });
 
   it("il treno corre sui collegamenti con la ferrovia", () => {

@@ -6,7 +6,7 @@ import { ECONOMY, RESOURCE_IDS, type EconomyConfig } from "../data/economy.js";
 import { MOVEMENT } from "../data/movement.js";
 import { ARMOR_CLASSES, STARTING_ARMIES, UNIT_TYPES, type UnitTypeId } from "../data/units.js";
 import type { LngLat, MapData, NationId, Province } from "../map/types.js";
-import { flatKm, provinceIdAt } from "../nav/grid.js";
+import { cellAt, flatKm, provinceIdAt } from "../nav/grid.js";
 import { networkPoint } from "../nav/network.js";
 import { gameBridges } from "../nav/types.js";
 import type { NavData } from "../nav/types.js";
@@ -43,7 +43,7 @@ import { terrainAt } from "./terrain.js";
 import { planRoute } from "./routing.js";
 import { marchPlanVia, planLandVia, remainingVia } from "./waypoints.js";
 import type { Army, ArmyId, GameState, ResourceAmounts, Squadron } from "./state.js";
-import { countRole, targetStillValid, WORK_BUILDINGS } from "./works.js";
+import { countRole, nearestRiverCrossing, targetStillValid, WORK_BUILDINGS } from "./works.js";
 
 // Motore della partita: funzioni pure, nessun accesso a orologio di sistema o rete.
 // Chi le usa (oggi il browser, domani il server) passa il tempo dall'esterno.
@@ -297,7 +297,8 @@ function sample(s: GameState, world: EngineWorld, t: number): boolean {
     from.set(a.id, armyPosition(a, t0));
     to.set(a.id, armyPosition(a, t));
   }
-  let changed = blowPassedBridges(s, world, t0, t);
+  let changed = finishPontoons(s, world, t0, t);
+  changed = blowPassedBridges(s, world, t0, t) || changed;
 
   if (nav)
     for (const a of armies) {
@@ -531,6 +532,34 @@ function loseHospitals(s: GameState, world: EngineWorld, t: number) {
     delete s.hospitals[h.id];
     logEvent(s, { time: t, type: "works", what: "hospitalLost", by: h.owner, at: h.at, province: world.nav ? provinceIdAt(world.nav, h.at) : null, river: null });
   }
+}
+
+/**
+ * Ponti di barche costruiti durante la marcia (scelta "Costruisci", `ArmyMove.builds`): quando finisce la sosta sulla
+ * riva il ponte c'è, e resta per tutti. Dice se ne è nato qualcuno.
+ */
+function finishPontoons(s: GameState, world: EngineWorld, t0: number, t: number): boolean {
+  const nav = world.nav;
+  if (!nav) return false;
+  let built = false;
+  for (const a of Object.values(s.armies)) {
+    const builds = a.move?.builds;
+    if (!builds) continue;
+    builds.forEach((b, i) => {
+      const done = a.move!.times[i + 1]!;
+      if (!b || done <= t0 || done > t) return;
+      const at = a.move!.points[i + 1]!;
+      if (Object.values(s.pontoons).some((p) => flatKm(p.at, at) <= 1)) return;
+      const crossing = nearestRiverCrossing(s, nav, at);
+      const here = cellAt(nav, at);
+      const id = `p${s.nextId++}`;
+      const river = crossing?.river ?? gameBridges(nav).find((x) => flatKm(x.at, at) <= 3)?.river ?? null;
+      s.pontoons[id] = { id, owner: a.owner, cells: crossing?.cells ?? [here, here], at, river };
+      logEvent(s, { time: done, type: "works", what: "pontoonBuilt", by: a.owner, at, province: provinceIdAt(nav, at), river });
+      built = true;
+    });
+  }
+  return built;
 }
 
 /** Un ponte è "passato" se la marcia gli passa a meno di questa distanza (km). */

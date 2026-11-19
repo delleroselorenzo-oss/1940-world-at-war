@@ -51,6 +51,8 @@ export interface ArmyMove {
   sea?: boolean[];
   /** Per ogni tratto: minuti della sosta se è un guado (un tratto di lunghezza zero), altrimenti 0 (assente = mai). */
   waits?: number[];
+  /** Per ogni tratto: true se la sosta è la costruzione di un ponte di barche, che resta alla fine (assente = mai). */
+  builds?: boolean[];
 }
 
 /** Percorso senza orari (una marcia sospesa o da ricalcolare). */
@@ -94,6 +96,8 @@ export interface Army {
   ford?: boolean;
   /** Il giocatore ha scelto di far saltare i ponti (e i ponti di barche) appena passati. */
   blowBridges?: boolean;
+  /** Il genio costruisce un ponte di barche dove il fiume non ha ponte: minuti per ognuno (scelta del giocatore). */
+  buildPontoons?: number;
   /** Partenza ritardata ("Ritarda"): l'armata resta ferma e parte all'ora indicata verso `target`. */
   departure: { at: number; target: LngLat } | null;
   /**

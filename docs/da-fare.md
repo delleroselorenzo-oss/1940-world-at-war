@@ -47,8 +47,10 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 - [x] **Città come nodo di passaggio** e **ponti solo sulle linee** (19/11).
 - [x] **Guado o giro** e **distruggi i ponti dopo il passaggio** (19/11). Tutti gli attraversamenti della mappa avevano un
   ponte storico (la strada vera lo passava su un ponte): il guado serve dove un ponte è stato distrutto.
-- [ ] **Costruisci** nella scelta guado/giro quando l'armata ha il genio (oggi il ponte di barche è un lavoro a parte,
-  da fare fermi vicino al fiume).
+- [x] **Costruisci** nella scelta guado/giro quando l'armata ha il genio (19/11): la marcia si ferma sulla riva il tempo
+  del ponte di barche (6 h diviso il genio), che poi resta; si propone solo se conviene rispetto al giro.
+- [ ] **Tempi da bilanciare:** guado 2 h (6 h ÷ ×3 di velocità), ponte di barche 6 h ÷ unità del genio (non accorciato dal
+  ×3): oggi costruire è quasi sempre più lento del guado; il guado non ha altri svantaggi.
 - [ ] Una marcia interrotta da un combattimento proprio durante la sosta del guado la ricomincia da capo.
 - [ ] **Passo 4 della rete:** togliere la griglia del fuori strada per le armate (resta solo per il terreno).
 - [ ] **Togliere una tappa** già aggiunta (oggi si può solo dare un ordine nuovo).

@@ -2388,3 +2388,7 @@ p.effect {
 .ford-choice button:hover {
   filter: brightness(1.12);
 }
+
+.ford-choice button.build {
+  border-color: #b9874b;
+}

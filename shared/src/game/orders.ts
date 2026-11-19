@@ -30,7 +30,7 @@ import { cancelMarketOrder, marketOrderMissing, placeMarketOrder, roundPrice } f
 import { armyPosition, moverOf, scheduleRoute } from "./movement.js";
 import type { AgreementKind, Army, ArmyId, Fleet, FleetId, GameState, ProposalKind, Squadron, SquadronId, WorkType } from "./state.js";
 import { importCapacityPerDay } from "./trade.js";
-import { availableWorks } from "./works.js";
+import { availableWorks, countRole, workMinutes } from "./works.js";
 import { marchPlan } from "./amphibious.js";
 import { MAX_WAYPOINTS, marchPlanVia, remainingVia, validWaypoints } from "./waypoints.js";
 import { fleetPosition, haltFleet, planVoyage, startVoyage } from "./navy.js";
@@ -67,6 +67,8 @@ export type Order =
       ford?: boolean;
       /** Far saltare i ponti (e i ponti di barche) appena passati. */
       blow?: boolean;
+      /** Il genio costruisce un ponte di barche dove il fiume non ha ponte (invece del guado o del giro). */
+      build?: boolean;
     }
   | { type: "stop"; army: ArmyId }
   /** Naviga verso un punto di mare (o l'approdo di una provincia: lì la flotta si ormeggia se il porto è amico). */
@@ -121,6 +123,7 @@ export function applyOrder(state: GameState, world: World, nation: NationId, ord
       return move(state, world.nav, nation, order.army, order.target, order.attack ?? false, order.delayMinutes ?? 0, order.rail ?? false, order.via ?? [], {
         ford: order.ford ?? false,
         blow: order.blow ?? false,
+        build: order.build ?? false,
       });
     case "fly":
       return flyTo(state, world.map, nation, order.squadron, order.base);
@@ -251,6 +254,7 @@ function splitArmy(state: GameState, nav: NavData, nation: NationId, armyId: Arm
   const replanned = move(next, nav, nation, armyId, target, army.assault, 0, army.useRail, remainingVia(army, state.time), {
     ford: army.ford ?? false,
     blow: army.blowBridges ?? false,
+    build: (army.buildPontoons ?? 0) > 0,
   });
   return replanned.ok ? ok({ ...replanned.state, armies: { ...replanned.state.armies, [armyId]: { ...replanned.state.armies[armyId]!, halted: army.halted } } }) : ok(next);
 }
@@ -358,7 +362,7 @@ function move(
   delayMinutes: number,
   useRail: boolean,
   via: LngLat[] = [],
-  crossing: { ford: boolean; blow: boolean } = { ford: false, blow: false },
+  crossing: { ford: boolean; blow: boolean; build?: boolean } = { ford: false, blow: false },
 ): OrderResult {
   const army = state.armies[armyId];
   if (!army || army.owner !== nation) return fail("Armata non tua.");
@@ -366,7 +370,10 @@ function move(
 
   // Un'armata in marcia (anche se sta combattendo: è una ritirata) riparte dal punto in cui si trova adesso.
   const from = armyPosition(army, state.time);
-  const mover = moverOf(army, useRail, crossing.ford);
+  const engineers = countRole(army, "engineer");
+  if (crossing.build && engineers === 0) return fail("Per costruire un ponte di barche serve il genio.");
+  const buildPontoons = crossing.build ? workMinutes("pontoon", engineers) : undefined;
+  const mover = moverOf(army, useRail, crossing.ford, buildPontoons);
   const plan = marchPlanVia(state, nav, nation, from, via, target, mover);
   if (typeof plan === "string") return fail(plan);
   const { route, seaPlan } = plan;
@@ -379,6 +386,7 @@ function move(
     assault: attack,
     useRail,
     ford: crossing.ford,
+    buildPontoons,
     blowBridges: crossing.blow,
     seaPlan,
     via: via.length > 0 ? [...via] : null,

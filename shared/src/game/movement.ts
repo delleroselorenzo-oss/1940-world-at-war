@@ -25,12 +25,21 @@ export interface Mover {
   useRail: boolean;
   /** Passa i fiumi senza ponte a guado? (scelta del giocatore) */
   ford?: boolean;
+  /** Minuti per costruire un ponte di barche dove il fiume non ha ponte (il genio; scelta del giocatore). */
+  build?: number;
   /** Velocità su ogni terreno come frazione di `speedKmh` (fuori strada; su strada il calo è a metà). */
   terrain: Record<Terrain, number>;
 }
 
-export function moverOf(army: Army, useRail = army.useRail, ford = army.ford ?? false): Mover {
-  return { speedKmh: armySpeedKmh(army), boardMinutes: boardMinutes(army.units.length), useRail, ford, terrain: armyTerrainSpeeds(army) };
+export function moverOf(army: Army, useRail = army.useRail, ford = army.ford ?? false, build = army.buildPontoons): Mover {
+  return {
+    speedKmh: armySpeedKmh(army),
+    boardMinutes: boardMinutes(army.units.length),
+    useRail,
+    ford,
+    ...(build ? { build } : {}),
+    terrain: armyTerrainSpeeds(army),
+  };
 }
 
 /**
@@ -58,6 +67,7 @@ export function scheduleRoute(route: RouteLeg, mover: Mover, start: number): Arm
   const terrain: number[] = [];
   const sea: boolean[] = [];
   const waits: number[] = [];
+  const builds: boolean[] = [];
   const pause = (kmh: number, minutes = mover.boardMinutes, ferry = false, ford = false) => {
     points.push(points[points.length - 1]!);
     times.push(times[times.length - 1]! + minutes);
@@ -66,6 +76,7 @@ export function scheduleRoute(route: RouteLeg, mover: Mover, start: number): Arm
     terrain.push(1);
     sea.push(ferry);
     waits.push(ford ? minutes : 0);
+    builds.push(ford && !!mover.build);
   };
   legs.forEach((leg, i) => {
     const before = i > 0 ? legs[i - 1]!.rail : 0;
@@ -83,10 +94,11 @@ export function scheduleRoute(route: RouteLeg, mover: Mover, start: number): Arm
     terrain.push(leg.terrain);
     sea.push(leg.sea);
     waits.push(0);
+    builds.push(false);
   });
   const last = legs.at(-1)?.rail ?? 0;
   if (last > 0) pause(last);
-  return { points, times, onRoad, rail, terrain, ...(sea.some(Boolean) ? { sea } : {}), ...(waits.some((w) => w > 0) ? { waits } : {}) };
+  return { points, times, onRoad, rail, terrain, ...(sea.some(Boolean) ? { sea } : {}), ...(waits.some((w) => w > 0) ? { waits } : {}), ...(builds.some(Boolean) ? { builds } : {}) };
 }
 
 /** Posizione dell'armata al minuto `now`. */

@@ -108,6 +108,7 @@ export function planRoute(
       ...crossings(state, nav),
       pontoons: Object.values(state.pontoons).map((p) => p.at),
       ford: mover.ford ?? false,
+      ...(mover.build ? { build: mover.build } : {}),
       speedKmh: mover.speedKmh,
       terrainFactor,
       rail,

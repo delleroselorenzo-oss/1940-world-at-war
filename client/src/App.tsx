@@ -32,6 +32,8 @@ import {
   moverOf,
   scheduleRoute,
   formatGameTime,
+  countRole,
+  workMinutes,
   type Order,
 } from "@waw/shared";
 import { ArmyPanel, type ArmyMode } from "./ArmyPanel.js";
@@ -103,6 +105,9 @@ function visibleWorks(state: GameState, vision: Vision, map: LoadedMap): MapWork
   };
 }
 
+/** Come passare un fiume senza ponte: a guado, girando intorno o costruendo un ponte di barche (il genio). */
+type Crossing = "ford" | "around" | "build";
+
 export function App() {
   const [map, setMap] = useState<LoadedMap | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -150,13 +155,15 @@ function Game({ map }: { map: LoadedMap }) {
   /** "Distruggi i ponti dopo il passaggio" per il prossimo ordine di marcia. */
   const [blowBridges, setBlowBridges] = useState(false);
   /**
-   * Il percorso più rapido passa un fiume senza ponte: si sceglie tra il guado e il giro intorno (due frecce sulla
-   * mappa con l'orario d'arrivo). `around` è null se non c'è un'altra strada.
+   * Il percorso più rapido passa un fiume senza ponte: si sceglie tra il guado, il giro intorno e (con il genio) la
+   * costruzione di un ponte di barche, con le frecce sulla mappa e l'orario d'arrivo. `around` è null se non c'è
+   * un'altra strada, `build` se l'armata non ha il genio.
    */
   const [fordChoice, setFordChoice] = useState<{
     ford: { points: LngLat[]; eta: number };
     around: { points: LngLat[]; eta: number } | null;
-    send(ford: boolean): void;
+    build: { points: LngLat[]; eta: number } | null;
+    send(kind: Crossing): void;
   } | null>(null);
   // Pannello della squadriglia: il prossimo tocco sulla mappa sceglie la base d'arrivo ("Vola") o il bersaglio ("Attacca").
   const [squadronMode, setSquadronMode] = useState<SquadronMode>(null);
@@ -307,13 +314,15 @@ function Game({ map }: { map: LoadedMap }) {
       const delay = append ? (selectedArmy.departure ? Math.max(0, Math.ceil(selectedArmy.departure.at - now)) : 0) : delayMinutes;
       const rail = append ? selectedArmy.useRail : useRail;
       const blow = append ? (selectedArmy.blowBridges ?? false) : blowBridges;
-      const orderOf = (ford: boolean): Order =>
-        append
-          ? { type: "move", army: selectedArmy.id, target: at, attack: selectedArmy.assault, delayMinutes: delay, rail, via, ford, blow }
-          : { type: "move", army: selectedArmy.id, target: at, attack, delayMinutes: delay, rail, ford, blow };
-      const send = (ford: boolean) => {
+      const orderOf = (kind: Crossing): Order => {
+        const crossing = { ford: kind === "ford", build: kind === "build", blow };
+        return append
+          ? { type: "move", army: selectedArmy.id, target: at, attack: selectedArmy.assault, delayMinutes: delay, rail, via, ...crossing }
+          : { type: "move", army: selectedArmy.id, target: at, attack, delayMinutes: delay, rail, ...crossing };
+      };
+      const send = (kind: Crossing) => {
         setFordChoice(null);
-        const error = game.order(orderOf(ford));
+        const error = game.order(orderOf(kind));
         setOrderError(error);
         // Il pulsante vale per un solo ordine.
         if (!error) {
@@ -322,26 +331,28 @@ function Game({ map }: { map: LoadedMap }) {
           setBlowBridges(false);
         }
       };
-      // Guado o giro: se il percorso più rapido passa un fiume senza ponte, il giocatore sceglie.
+      // Guado, giro o ponte di barche: se il percorso più rapido passa un fiume senza ponte, il giocatore sceglie.
       const from = armyPosition(selectedArmy, now);
-      const plan = (ford: boolean) => marchPlanVia(state, map.nav, state.playerNation, from, via, at, moverOf(selectedArmy, rail, ford));
-      const eta = (route: Parameters<typeof scheduleRoute>[0], ford: boolean) =>
-        scheduleRoute(route, moverOf(selectedArmy, rail, ford), now + delay).times.at(-1)!;
-      const viaFord = plan(true);
-      if (typeof viaFord !== "string" && viaFord.route.waits?.some((w) => w > 0)) {
-        const around = plan(false);
-        const fordEta = eta(viaFord.route, true);
-        const aroundEta = typeof around === "string" ? null : eta(around.route, false);
-        if (aroundEta === null || fordEta < aroundEta) {
-          setFordChoice({
-            ford: { points: viaFord.route.points, eta: fordEta },
-            around: typeof around === "string" || aroundEta === null ? null : { points: around.route.points, eta: aroundEta },
-            send,
-          });
+      const engineers = countRole(selectedArmy, "engineer");
+      const moverFor = (kind: Crossing) =>
+        moverOf(selectedArmy, rail, kind === "ford", kind === "build" && engineers > 0 ? workMinutes("pontoon", engineers) : undefined);
+      const option = (kind: Crossing) => {
+        const plan = marchPlanVia(state, map.nav, state.playerNation, from, via, at, moverFor(kind));
+        if (typeof plan === "string") return null;
+        return { points: plan.route.points, eta: scheduleRoute(plan.route, moverFor(kind), now + delay).times.at(-1)!, waits: plan.route.waits };
+      };
+      const viaFord = option("ford");
+      if (viaFord?.waits?.some((w) => w > 0)) {
+        const around = option("around");
+        // Il ponte di barche si propone solo se conviene: se costruirlo costa più del giro, il percorso gira intorno.
+        const built = engineers > 0 ? option("build") : null;
+        const build = built?.waits?.some((w) => w > 0) ? built : null;
+        if (!around || viaFord.eta < around.eta || (build && build.eta < around.eta)) {
+          setFordChoice({ ford: viaFord, around, build, send });
           return;
         }
       }
-      send(false);
+      send("around");
     },
     [state, selectedArmy, map, game, delayMinutes, useRail, armyMode, blowBridges],
   );
@@ -354,6 +365,7 @@ function Game({ map }: { map: LoadedMap }) {
         ? [
             ...(fordChoice.around ? [{ points: fordChoice.around.points, label: `Giro · ${formatGameTime(fordChoice.around.eta)}`, color: "#f2c14e" }] : []),
             { points: fordChoice.ford.points, label: `Guado · ${formatGameTime(fordChoice.ford.eta)}`, color: "#5aa9e6" },
+            ...(fordChoice.build ? [{ points: fordChoice.build.points, label: `Ponte di barche · ${formatGameTime(fordChoice.build.eta)}`, color: "#b9874b" }] : []),
           ]
         : [],
     [fordChoice],
@@ -696,12 +708,18 @@ function Game({ map }: { map: LoadedMap }) {
         <div className="ford-choice" role="dialog" aria-label="Fiume senza ponte">
           <p>Il percorso più rapido passa un fiume senza ponte.</p>
           <div className="ford-choice-buttons">
-            <button className="ford" onClick={() => fordChoice.send(true)}>
+            <button className="ford" onClick={() => fordChoice.send("ford")}>
               Guado
               <small>arrivo {formatGameTime(fordChoice.ford.eta)}</small>
             </button>
+            {fordChoice.build && (
+              <button className="build" onClick={() => fordChoice.send("build")}>
+                Costruisci ponte di barche
+                <small>arrivo {formatGameTime(fordChoice.build.eta)}</small>
+              </button>
+            )}
             {fordChoice.around && (
-              <button className="around" onClick={() => fordChoice.send(false)}>
+              <button className="around" onClick={() => fordChoice.send("around")}>
                 Giro intorno
                 <small>arrivo {formatGameTime(fordChoice.around.eta)}</small>
               </button>

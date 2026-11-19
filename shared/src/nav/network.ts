@@ -40,6 +40,11 @@ export interface NetworkOptions {
    * `MOVEMENT.fordMinutes`; senza, lì il collegamento è chiuso e si gira intorno.
    */
   ford?: boolean;
+  /**
+   * Il genio costruisce un ponte di barche dove il fiume non ha ponte: la sosta dura questi minuti (al posto del guado)
+   * e alla fine il ponte resta.
+   */
+  build?: number;
   speedKmh: number;
   /** Moltiplicatore della velocità fuori strada nella cella (il terreno). */
   terrainFactor?(cell: number): number;
@@ -363,10 +368,10 @@ export function findNetworkRoute(nav: NavData, from: LngLat, to: LngLat, options
     const bridge = nav.bridges[b.index]!;
     if (bridge.historic !== false && !options.closedBridges?.has(b.index)) return "open";
     if ((options.pontoons ?? []).some((p) => flatKm(p, bridge.at) <= PONTOON_KM)) return "open";
-    return options.ford ? "ford" : "closed";
+    return options.ford || options.build ? "ford" : "closed";
   };
   const bridgeOpen = (b: { index: number }) => crossingOf(b) !== "closed";
-  const fordMinutes = MOVEMENT.fordMinutes / MOVEMENT.speedFactor;
+  const fordMinutes = options.build ?? MOVEMENT.fordMinutes / MOVEMENT.speedFactor;
   const linkOpen = (link: number, lo = 0, hi = Infinity) => {
     const l = net.links[link]!;
     if (!l.provinces.every((p) => options.canEnterProvince(p))) return false;
