@@ -169,6 +169,13 @@ export const ICONS = {
     </>
   ),
   cancel: <path d="M6 6l12 12M18 6L6 18" />,
+  patrol: (
+    <>
+      <circle cx="12" cy="12" r="8" strokeDasharray="3 3" />
+      <path d="M12 4l2.5 2.5L12 9" />
+    </>
+  ),
+  repair: <path d="M14.5 5.5a4 4 0 0 0-5 5L4 16l4 4 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z" />,
 };
 
 /** Finestrella "Dividi" sopra la barra dei comandi (come per le armate). */

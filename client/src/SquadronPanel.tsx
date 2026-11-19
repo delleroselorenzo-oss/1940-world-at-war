@@ -1,6 +1,8 @@
 import { useState, type ReactNode, type Ref } from "react";
 import {
+  AIR,
   AIRCRAFT_TYPES,
+  repairSquadronOption,
   AIRCRAFT_TYPE_IDS,
   airBases,
   armyPosition,
@@ -33,7 +35,7 @@ import { formatAmount, formatCountdown, formatDelay, realKmh } from "./ui/format
 // base; "Basi" apre l'elenco delle basi entro la portata (anche una portaerei), "i" la composizione e il mantenimento.
 
 /** Cosa farà il prossimo tocco sulla mappa: scegliere la base d'arrivo o il bersaglio. */
-export type SquadronMode = "fly" | "strike" | null;
+export type SquadronMode = "fly" | "strike" | "patrol" | null;
 
 interface SquadronPanelProps {
   map: LoadedMap;
@@ -45,6 +47,10 @@ interface SquadronPanelProps {
   onMode(mode: SquadronMode): void;
   onFly(base: string): void;
   onCancelStrike(): void;
+  /** Fa rientrare la squadriglia dalla pattuglia. */
+  onStopPatrol(): void;
+  /** Ripara gli aerei danneggiati (a terra, a pagamento). */
+  onRepair(): void;
   /** Stacca gli aerei indicati in una squadriglia nuova (solo a terra). */
   onSplit(aircraft: string[]): void;
   onSelectProvince(id: string): void;
@@ -62,6 +68,8 @@ export function SquadronPanel({
   onMode,
   onFly,
   onCancelStrike,
+  onStopPatrol,
+  onRepair,
   onSplit,
   onSelectProvince,
   onClose,
@@ -129,7 +137,10 @@ export function SquadronPanel({
       ? "Tocca una delle basi evidenziate, entro il cerchio della portata"
       : mode === "strike"
         ? `Tocca un'armata, una flotta o una provincia nemica (raggio d'azione ${formatAmount(range / 2)} km; più lontano fa scalo)`
-        : null;
+        : mode === "patrol"
+          ? `Tocca il punto da pattugliare (entro ${formatAmount(range / 2)} km): ci gira intorno ${AIR.patrolMinutes} min e attacca i nemici nel cerchio`
+          : null;
+  const repair = mine ? repairSquadronOption(game, sq) : null;
 
   const commands = mine ? (
     <CommandBar
@@ -161,6 +172,25 @@ export function SquadronPanel({
       <CommandButton label="Attacca" tone="attack" active={mode === "strike"} onClick={() => onMode(mode === "strike" ? null : "strike")}>
         {ICONS.attack}
       </CommandButton>
+      <CommandButton
+        label="Pattuglia"
+        tip={`Pattuglia: gira ${AIR.patrolMinutes} min in un cerchio di ${AIR.patrolRadiusKm} km e attacca da sola aerei e armate nemiche`}
+        active={mode === "patrol"}
+        disabled={refueling}
+        onClick={() => onMode(mode === "patrol" ? null : "patrol")}
+      >
+        {ICONS.patrol}
+      </CommandButton>
+      {sq.patrol && (
+        <CommandButton label="Fine pattuglia" tip="Fine pattuglia: la squadriglia rientra" onClick={onStopPatrol}>
+          {ICONS.cancel}
+        </CommandButton>
+      )}
+      {repair && typeof repair !== "string" && (
+        <CommandButton label="Ripara" tip={`Ripara gli aerei in ${formatDelay(repair.minutes)}`} onClick={onRepair}>
+          {ICONS.repair}
+        </CommandButton>
+      )}
       {mission && (
         <CommandButton label="Annulla l'attacco" tip="Annulla l'attacco: la squadriglia rientra" onClick={onCancelStrike}>
           {ICONS.cancel}
@@ -175,7 +205,13 @@ export function SquadronPanel({
   ) : null;
 
   const status =
-    sq.flight?.base === null ? (
+    sq.patrol ? (
+      sq.patrol.since === null ? (
+        <>Verso il punto da pattugliare · arriva tra {countdown(sq.flight!.arriveAt)}</>
+      ) : (
+        <>In pattuglia · rientra tra {countdown(sq.flight!.arriveAt)}</>
+      )
+    ) : sq.flight?.base === null ? (
       <>In volo verso il bersaglio · arriva tra {countdown(sq.flight.arriveAt)}</>
     ) : sq.flight ? (
       <>In volo verso {game.fleets[sq.flight.base] ? "la portaerei" : link(sq.flight.base)} · atterra tra {countdown(sq.flight.arriveAt)}</>
@@ -187,6 +223,12 @@ export function SquadronPanel({
 
   // Note brevi: l'attacco in corso, gli scali.
   const notes: ReactNode[] = [];
+  if (repair && typeof repair !== "string")
+    notes.push(
+      <span key="r" className="repair-note">
+        Ripara: <CostList cost={repair.cost} stock={game.nations[sq.owner]?.stock} /> · {formatDelay(repair.minutes)}
+      </span>,
+    );
   if (mission) {
     notes.push(
       <span key="m">

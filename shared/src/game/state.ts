@@ -193,6 +193,12 @@ export interface Squadron {
   readyAt: number;
   /** Attacco ordinato e non ancora concluso. */
   mission: StrikeMission | null;
+  /**
+   * Pattuglia (19/11/2026): vola sul punto e ci gira intorno (`AIR.patrolRadiusKm`) per `AIR.patrolMinutes`, poi rientra.
+   * Attacca da sola gli aerei nemici che passano nel cerchio (una volta ciascuno) e la prima armata nemica dentro (poi
+   * rientra). `since`: minuto d'inizio del giro sul punto (null mentre ci va).
+   */
+  patrol?: { at: LngLat; since: number | null; fought: SquadronId[] } | null;
 }
 
 /** Attacco a un'armata nemica, ordinato dal giocatore. */
@@ -415,6 +421,8 @@ export type GameEvent =
     }
   /** Squadriglia senza una base raggiungibile dove atterrare. */
   | { time: number; type: "squadronLost"; owner: NationId; at: LngLat; province: ProvinceId | null }
+  /** Combattimento tra aerei: la pattuglia di `by` intercetta la squadriglia di `against`. */
+  | { time: number; type: "airBattle"; by: NationId; against: NationId; at: LngLat; lostBy: number; lostAgainst: number }
   | {
       time: number;
       type: "works";

@@ -312,3 +312,42 @@ describe("aviazione: attacco", () => {
     expect(game.events.some((e) => e.type === "airStrike")).toBe(true);
   });
 });
+
+describe("aviazione: pattuglia, combattimento tra aerei, riparazione", () => {
+  it("la pattuglia attacca da sola la prima armata nemica nel cerchio e poi rientra", () => {
+    let game = squadron(atWarGame(), "A1", ["tacticalBomber"]);
+    game = order(game, { type: "patrol", squadron: "s", at: center("B1") });
+    expect(game.squadrons.s!.patrol).toMatchObject({ since: null });
+    game = advance(game, world, game.squadrons.s!.flight!.arriveAt + COMBAT.sampleMinutes);
+    expect(game.armies.e!.units.reduce((n, u) => n + u.hp, 0)).toBeLessThan(2 * UNIT_TYPES.infantry.hp);
+    expect(game.squadrons.s!.patrol).toBeNull();
+    // Rientra (o è già atterrata) in una base.
+    expect(game.squadrons.s!.flight === null || game.squadrons.s!.flight.base !== null).toBe(true);
+  });
+
+  it("i caccia in pattuglia intercettano gli aerei nemici che passano nel cerchio", () => {
+    let game = squadron({ ...newGame(), relations: WAR }, "A2", ["fighter", "fighter"]);
+    const mid: LngLat = [(center("A2")[0] + center("B1")[0]) / 2, (center("A2")[1] + center("B1")[1]) / 2];
+    game = order(game, { type: "patrol", squadron: "s", at: mid });
+    game = advance(game, world, game.squadrons.s!.flight!.arriveAt);
+    // Un bombardiere di BBB attraversa il cerchio.
+    game = squadron(game, "B1", ["tacticalBomber"], "BBB", "b");
+    game.squadrons.b!.flight = { from: center("B1"), to: center("A1"), base: "B1", departAt: game.time, arriveAt: game.time + 30, fuelKm: 1000 };
+    game = advance(game, world, game.time + 2 * COMBAT.sampleMinutes);
+    const battle = game.events.find((e) => e.type === "airBattle");
+    expect(battle).toMatchObject({ by: "AAA", against: "BBB" });
+    const bomber = game.squadrons.b;
+    expect(!bomber || bomber.aircraft[0]!.hp < AIRCRAFT_TYPES.tacticalBomber.hp).toBe(true);
+  });
+
+  it("gli aerei danneggiati si riparano a terra pagando, e intanto non decollano", () => {
+    let game = squadron(newGame(), "A1", ["fighter"]);
+    game.squadrons.s!.aircraft[0]!.hp = AIRCRAFT_TYPES.fighter.hp / 2;
+    const money = game.nations.AAA!.stock.money;
+    game = order(game, { type: "repairSquadron", squadron: "s" });
+    expect(game.squadrons.s!.aircraft[0]!.hp).toBe(AIRCRAFT_TYPES.fighter.hp);
+    expect(game.squadrons.s!.readyAt).toBeGreaterThan(game.time);
+    expect(game.nations.AAA!.stock.money).toBeLessThan(money);
+    expect(error(game, { type: "repairSquadron", squadron: "s" })).toMatch(/non sono danneggiati/);
+  });
+});

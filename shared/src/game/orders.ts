@@ -22,7 +22,7 @@ import {
   relationOf,
   startWar,
 } from "./diplomacy.js";
-import { abortStrike, planStrike, startStrike, startTransfer, transferMissing } from "./air.js";
+import { abortStrike, planStrike, startStrike, startTransfer, transferMissing, patrolMissing, repairSquadron, repairSquadronOption, startPatrol, stopPatrol } from "./air.js";
 import { buildOptions, recruitMinutes, recruitMissing, repairOption, startProductionLines } from "./buildings.js";
 import { canAfford, pay, refund } from "./economy.js";
 import { mapIndex } from "./mapIndex.js";
@@ -49,6 +49,11 @@ export type Order =
   | { type: "airStrike"; squadron: SquadronId; target: string }
   /** Annulla l'attacco: la squadriglia rientra (o atterra allo scalo verso cui volava). */
   | { type: "cancelStrike"; squadron: SquadronId }
+  /** Pattuglia su un punto entro il raggio d'azione; `stopPatrol` la fa rientrare. */
+  | { type: "patrol"; squadron: SquadronId; at: LngLat }
+  | { type: "stopPatrol"; squadron: SquadronId }
+  /** Ripara gli aerei danneggiati a terra, pagando; la squadriglia resta a terra fino a fine lavori. */
+  | { type: "repairSquadron"; squadron: SquadronId }
   /**
    * Marcia verso un punto. `attack`: al contatto va all'assalto ("Attacca") invece di difendersi ("Muovi").
    * `delayMinutes`: parte dopo questo tempo ("Ritarda"); intanto resta ferma dov'è.
@@ -135,6 +140,37 @@ export function applyOrder(state: GameState, world: World, nation: NationId, ord
       return flyTo(state, world.map, nation, order.squadron, order.base);
     case "airStrike":
       return airStrike(state, world.map, nation, order.squadron, order.target);
+    case "patrol": {
+      const current = state.squadrons[order.squadron];
+      if (!current || current.owner !== nation) return fail("Squadriglia sconosciuta.");
+      const missing = patrolMissing(state, world.map, current, order.at);
+      if (missing) return fail(missing);
+      const sq = { ...current };
+      startPatrol(state, world.map, sq, order.at, state.time);
+      return ok({ ...state, squadrons: { ...state.squadrons, [sq.id]: sq } });
+    }
+    case "stopPatrol": {
+      const current = state.squadrons[order.squadron];
+      if (!current || current.owner !== nation) return fail("Squadriglia sconosciuta.");
+      if (!current.patrol) return fail("La squadriglia non è in pattuglia.");
+      const next = { ...state, squadrons: { ...state.squadrons }, events: [...state.events] };
+      const sq = { ...current };
+      next.squadrons[sq.id] = sq;
+      stopPatrol(next, world.map, sq, state.time);
+      return ok(next);
+    }
+    case "repairSquadron": {
+      const current = state.squadrons[order.squadron];
+      if (!current || current.owner !== nation) return fail("Squadriglia sconosciuta.");
+      const option = repairSquadronOption(state, current);
+      if (typeof option === "string") return fail(option);
+      const stock = { ...state.nations[nation]!.stock };
+      if (!canAfford(stock, option.cost)) return fail("Risorse insufficienti.");
+      pay(stock, option.cost);
+      const sq = { ...current };
+      repairSquadron(sq, option.minutes, state.time);
+      return ok({ ...state, nations: { ...state.nations, [nation]: { ...state.nations[nation]!, stock } }, squadrons: { ...state.squadrons, [sq.id]: sq } });
+    }
     case "cancelStrike":
       return cancelStrike(state, world.map, nation, order.squadron);
     case "stop":

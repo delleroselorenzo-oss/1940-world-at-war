@@ -125,6 +125,14 @@ export function describeEvent(
       }
       return null;
     }
+    case "airBattle": {
+      if (e.by !== me && e.against !== me) return null;
+      const mine = e.by === me ? e.lostBy : e.lostAgainst;
+      const theirs = e.by === me ? e.lostAgainst : e.lostBy;
+      const other = nation(e.by === me ? e.against : e.by);
+      const text = `Combattimento aereo con ${other}: ${theirs} ${theirs === 1 ? "aereo abbattuto" : "aerei abbattuti"}, ${mine} ${mine === 1 ? "perso" : "persi"}`;
+      return { text, tone: theirs >= mine ? "good" : "bad", province: null };
+    }
     case "squadronLost": {
       if (e.owner !== me) return null;
       const where = province(e.province);

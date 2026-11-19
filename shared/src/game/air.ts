@@ -10,7 +10,7 @@ import { seaZoneAt } from "../nav/sea.js";
 import type { NavData } from "../nav/types.js";
 import { buildingLevel, conditionOf, damageBuildings, fortDamageFactor } from "./buildings.js";
 import { buildingDamage, hitBuildingsAt } from "./bombard.js";
-import { applyDamage, armyAntiAir, efficiency, groupWeight, isAttacking, lerp, lowerMorale, moraleDamage, noDamage, spreadDamage } from "./combat.js";
+import { applyDamage, armyAntiAir, efficiency, groupWeight, isAttacking, lerp, lowerMorale, moraleDamage, noDamage, segmentDistanceKm, spreadDamage } from "./combat.js";
 import { atWar, hasAgreement, logEvent, viewersOf } from "./diplomacy.js";
 import { detected } from "./submarines.js";
 import { mapIndex } from "./mapIndex.js";
@@ -22,7 +22,8 @@ import { fleetHealth, fleetPosition } from "./navy.js";
 import type { Aircraft, Army, Fleet, GameState, Squadron, StrikeMission } from "./state.js";
 
 // Aviazione: basi, portata, voli e attacchi delle squadriglie (vedi docs/game-design.md, §9 "Aviazione").
-// Ci sono il trasferimento tra basi e l'attacco alle armate e alle flotte nemiche; convoglio e pattuglia arriveranno dopo.
+// Ci sono il trasferimento tra basi, l'attacco alle armate, alle flotte e alle province nemiche, la pattuglia con il
+// combattimento tra aerei e la riparazione a terra; il convoglio a terra oltre la portata arriverà dopo.
 // Una base è una provincia (aeroporto o fabbrica aeronautica) oppure una flotta con una portaerei (la base si muove con lei:
 // chi ci vola la insegue, finché la portata basta).
 
@@ -170,6 +171,7 @@ export function startTransfer(state: GameState, sq: Squadron, map: MapData, base
   const from = squadronPosition(state, sq, map, t);
   const to = basePosition(state, map, base, t)!;
   sq.mission = null;
+  sq.patrol = null;
   fly(sq, from, to, base, squadronRangeKm(sq), t);
 }
 
@@ -282,6 +284,7 @@ export function planStrike(state: GameState, map: MapData, sq: Squadron, targetI
  */
 export function startStrike(state: GameState, map: MapData, sq: Squadron, plan: StrikePlan, t: number): void {
   sq.mission = plan.mission;
+  sq.patrol = null;
   if (sq.flight) {
     const here = squadronPosition(state, sq, map, t);
     const fuel = squadronFuelKm(state, sq, map, t);
@@ -594,6 +597,10 @@ export function airOps(s: GameState, world: { map: MapData; nav?: NavData }, t: 
     const sq = s.squadrons[id];
     if (!sq) continue;
     const f = sq.flight;
+    if (f && sq.patrol) {
+      changed = patrolOps(s, world, sq, t) || changed;
+      continue;
+    }
     if (f && f.arriveAt <= t) {
       const carrier = f.base !== null ? s.fleets[f.base] : undefined;
       const carrierAt = carrier ? fleetPosition(carrier, t) : null;
@@ -627,6 +634,136 @@ export function nextAirEvent(s: GameState): number {
     else if (sq.mission && sq.readyAt > s.time) next = Math.min(next, sq.readyAt);
   }
   return next;
+}
+
+// --- Pattuglia e combattimento tra aerei ---
+
+/** Perché la squadriglia non può pattugliare il punto (null = può): entro il raggio d'azione da dove si trova, e poi a una base. */
+export function patrolMissing(state: GameState, map: MapData, sq: Squadron, at: LngLat): string | null {
+  if (!sq.flight && sq.readyAt > state.time) return "La squadriglia si sta rifornendo.";
+  const here = squadronPosition(state, sq, map, state.time);
+  const radius = squadronRangeKm(sq) / 2;
+  if (flatKm(here, at) > radius) return `Troppo lontano: il raggio d'azione è di ${Math.round(radius)} km.`;
+  const fuel = squadronFuelKm(state, sq, map, state.time);
+  if (flatKm(here, at) + nearestBaseKm(state, map, sq.owner, at) > fuel) return "Dopo la pattuglia non arriverebbe a nessuna base.";
+  return null;
+}
+
+/** Fa partire la pattuglia (dopo `patrolMissing`): annulla l'attacco in corso. Modifica `sq`. */
+export function startPatrol(state: GameState, map: MapData, sq: Squadron, at: LngLat, t: number): void {
+  const here = squadronPosition(state, sq, map, t);
+  sq.mission = null;
+  sq.patrol = { at, since: null, fought: [] };
+  fly(sq, here, at, null, squadronFuelKm(state, sq, map, t), t);
+}
+
+/** Annulla la pattuglia: la squadriglia rientra alla base più vicina. Modifica `s` e `sq`. */
+export function stopPatrol(s: GameState, map: MapData, sq: Squadron, t: number): void {
+  sq.patrol = null;
+  returnToBase(s, map, sq, squadronPosition(s, sq, map, t), squadronFuelKm(s, sq, map, t), t);
+}
+
+/**
+ * Una squadriglia in pattuglia (chiamata a ogni passo del motore, ogni 5 minuti): arrivata sul punto comincia il giro;
+ * intercetta gli aerei nemici in volo passati nel cerchio dall'ultimo controllo e attacca la prima armata nemica dentro
+ * (poi rientra); finito il tempo rientra. Restituisce true se sono cambiati aerei o unità.
+ */
+function patrolOps(s: GameState, world: { map: MapData; nav?: NavData }, sq: Squadron, t: number): boolean {
+  const { map } = world;
+  const p = sq.patrol!;
+  const f = sq.flight!;
+  if (p.since === null) {
+    if (f.arriveAt > t) return false;
+    // Sul punto: gira intorno per il tempo della pattuglia (resta "in volo" sul posto).
+    sq.patrol = { ...p, since: t };
+    sq.flight = { from: p.at, to: p.at, base: null, departAt: t, arriveAt: t + AIR.patrolMinutes, fuelKm: f.fuelKm };
+  }
+  let changed = false;
+  const from = Math.max(sq.patrol!.since!, t - COMBAT.sampleMinutes);
+  // Aerei nemici passati nel cerchio dall'ultimo controllo (anche veloci: si guarda il tratto percorso).
+  for (const other of Object.values(s.squadrons)) {
+    if (other.owner === sq.owner || !other.flight || !atWar(s, sq.owner, other.owner) || sq.patrol!.fought.includes(other.id)) continue;
+    const a = squadronPosition(s, other, map, from);
+    const b = squadronPosition(s, other, map, t);
+    if (segmentDistanceKm(a, b, p.at) > AIR.patrolRadiusKm) continue;
+    airBattle(s, map, sq, other, b, t);
+    changed = true;
+    if (!s.squadrons[sq.id]) return true;
+    sq.patrol = { ...sq.patrol!, fought: [...sq.patrol!.fought, other.id] };
+  }
+  // La prima armata nemica nel cerchio: la attacca e rientra.
+  const enemy = Object.values(s.armies)
+    .filter((a) => a.units.length > 0 && atWar(s, sq.owner, a.owner) && flatKm(armyPosition(a, t), p.at) <= AIR.patrolRadiusKm)
+    .sort((x, y) => flatKm(armyPosition(x, t), p.at) - flatKm(armyPosition(y, t), p.at) || (x.id < y.id ? -1 : 1))[0];
+  if (enemy) {
+    const at = armyPosition(enemy, t);
+    strikeArmy(s, world, sq, enemy, at, t);
+    if (s.squadrons[sq.id]) {
+      sq.patrol = null;
+      returnToBase(s, map, sq, at, f.fuelKm, t);
+    }
+    return true;
+  }
+  if (sq.flight!.arriveAt <= t) {
+    sq.patrol = null;
+    returnToBase(s, map, sq, p.at, sq.flight!.fuelKm, t);
+    return true;
+  }
+  return changed;
+}
+
+/**
+ * Combattimento tra aerei: la pattuglia attacca (valori `vsAir.attack`), la squadriglia intercettata si difende
+ * (`vsAir.defense`), tutto insieme, con il limite di gruppo e l'efficienza per salute; il danno si ripartisce come per le
+ * armate (`damageAircraft`). Una squadriglia senza più aerei va persa. Modifica `s`.
+ */
+function airBattle(s: GameState, map: MapData, patrol: Squadron, other: Squadron, at: LngLat, t: number) {
+  const fire = (sq: Squadron, attack: boolean) =>
+    moraleDamage(
+      sq.aircraft.map((a) => (attack ? AIRCRAFT_TYPES[a.type].vsAir.attack : AIRCRAFT_TYPES[a.type].vsAir.defense)),
+      efficiency(squadronHealth(sq)),
+    );
+  const toOther = fire(patrol, true);
+  const toPatrol = fire(other, false);
+  const before = { patrol: patrol.aircraft.length, other: other.aircraft.length };
+  other.aircraft = damageAircraft(other.aircraft, toOther);
+  patrol.aircraft = damageAircraft(patrol.aircraft, toPatrol);
+  logEvent(s, {
+    time: t,
+    type: "airBattle",
+    by: patrol.owner,
+    against: other.owner,
+    at,
+    lostBy: before.patrol - patrol.aircraft.length,
+    lostAgainst: before.other - other.aircraft.length,
+  });
+  for (const sq of [other, patrol]) if (sq.aircraft.length === 0) lose(s, map, sq, at, t);
+}
+
+// --- Riparazione ---
+
+/** Riparazione della squadriglia a terra: costo e minuti in proporzione al danno, o il motivo per cui non si può. */
+export function repairSquadronOption(state: GameState, sq: Squadron): { cost: Partial<Record<string, number>>; minutes: number } | string {
+  if (sq.flight) return "Si ripara solo a terra, nella base.";
+  const cost: Record<string, number> = {};
+  let minutes = 0;
+  for (const a of sq.aircraft) {
+    const type = AIRCRAFT_TYPES[a.type];
+    const damage = 1 - a.hp / type.hp;
+    if (damage <= 1e-6) continue;
+    for (const [r, v] of Object.entries(type.cost)) cost[r] = (cost[r] ?? 0) + Math.ceil((v ?? 0) * damage * AIR.repairCostFraction);
+    minutes = Math.max(minutes, type.productionHours * 60 * damage * AIR.repairTimeFraction);
+  }
+  if (minutes === 0) return "Gli aerei non sono danneggiati.";
+  // Un aeroporto con più livelli lavora più in fretta, come per il rifornimento.
+  const level = state.fleets[sq.base] ? 1 : Math.max(1, buildingLevel(state, sq.base, "airfield"));
+  return { cost, minutes: Math.ceil(minutes * (1 - AIR.airfieldTimeCutPerLevel * (level - 1))) };
+}
+
+/** Ripara la squadriglia (dopo `repairSquadronOption`): aerei come nuovi, ma resta a terra fino a fine lavori. Modifica `sq`. */
+export function repairSquadron(sq: Squadron, minutes: number, t: number): void {
+  sq.aircraft = sq.aircraft.map((a) => ({ ...a, hp: AIRCRAFT_TYPES[a.type].hp }));
+  sq.readyAt = Math.max(sq.readyAt, t) + minutes;
 }
 
 /**

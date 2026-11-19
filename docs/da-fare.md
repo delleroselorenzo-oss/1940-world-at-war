@@ -84,8 +84,8 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 - [x] **Navi e aerei come il wiki** (19/11): le navi (`applyShipDamage`) e gli aerei colpiti dalla contraerea (`damageAircraft`)
   usano ancora "prima il più malconcio"; da allineare alla ripartizione delle armate (per tipo, parti uguali sopra metà).
 - [x] **Danno a più armate** entro 5 km dal bersaglio (19/11), come nel wiki.
-- [ ] **Aviazione da finire:** pattuglia con intercettazione tra caccia (combattimento aria-aria), spostamento oltre la
-  portata come convoglio a terra, riparazione degli aerei, controllo del fuoco per gli aerei.
+- [x] **Pattuglia e combattimento tra aerei** (19/11): intercettazione nel cerchio, attacco alla prima armata nemica, riparazione a terra a pagamento.
+- [ ] **Aviazione, il resto:** spostamento oltre la portata come convoglio a terra, unire le squadriglie, controllo del fuoco per gli aerei.
 - [ ] **Morale dell'armata** (legato ai generali).
 - [x] **Valori mancanti nelle schede** (19/11): ogni unità ha ora un valore contro navi, sottomarini, edifici (e le navi
   contro la costa), 0 dove non fa danno; anticarro 0,5 contro le navi, edifici: anticarro 0,25, corazzata 3, incrociatore
@@ -94,7 +94,6 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
   artiglieria e navi bombardano anche una provincia vuota; prima le fortificazioni, poi gli altri; condizione che riduce
   l'effetto, a zero un livello in meno; tasto Ripara a pagamento.
 - [x] **Attacco aereo a una provincia** (19/11): con Attacca si tocca una provincia nemica, anche vuota; contraerea delle armate vicine al centro, poi edifici e morale.
-- [ ] **Combattimento aria-aria:** i valori `vsAir` ci sono ma non si usano (serve la pattuglia).
 - [x] **Difesa in casa e difensori sommati** (19/11), come nel wiki.
 - [x] **Barra dei comandi**: Aggiungi tappa, Muovi, Attacca, Treno, Distruggi i ponti, Dividi e Ritarda in finestrelle a
   parte, Fermati. Promozione dopo la ricerca.

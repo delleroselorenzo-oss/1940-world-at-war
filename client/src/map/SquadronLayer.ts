@@ -1,5 +1,5 @@
 import { Container, Graphics, Text } from "pixi.js";
-import { squadronAltitude, squadronHealth, squadronPosition, squadronRangeKm, type Fleet, type Squadron } from "@waw/shared";
+import { AIR, squadronAltitude, squadronHealth, squadronPosition, squadronRangeKm, type Fleet, type Squadron } from "@waw/shared";
 import type { Camera } from "./camera.js";
 import type { LoadedMap } from "./loadMap.js";
 import { project } from "./projection.js";
@@ -224,6 +224,13 @@ export class SquadronLayer {
     if (!sq) return;
     const px = 1 / cam.scale;
     const [x, y] = project(squadronPosition(this.fleets, sq, this.map.data, now));
+    if (sq.patrol) {
+      // Pattuglia: il cerchio dove attacca da sola (le coordinate proiettate sono in km).
+      const [px0, py0] = project(sq.patrol.at);
+      g.circle(px0, py0, AIR.patrolRadiusKm)
+        .fill({ color: SELECT_COLOR, alpha: 0.08 })
+        .stroke({ width: 1.5 * px, color: SELECT_COLOR, alpha: 0.8 });
+    }
     if (sq.flight) {
       const [ex, ey] = project(sq.flight.to);
       g.moveTo(x, y)

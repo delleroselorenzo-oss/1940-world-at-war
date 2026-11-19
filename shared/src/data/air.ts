@@ -166,6 +166,9 @@ export const AIR = {
   /** Pattugliamento: raggio del cerchio e durata sul posto. */
   patrolRadiusKm: 60,
   patrolMinutes: 25,
+  /** Riparazione a terra (tasto Ripara): costo e tempo come frazione di quelli di costruzione, per la parte danneggiata. */
+  repairCostFraction: 0.5,
+  repairTimeFraction: 0.25,
   /** L'attacco avviene quando la squadriglia arriva entro questa distanza dal bersaglio. */
   strikeKm: 5,
   /** Solo grafica: minuti per salire in quota dopo il decollo e per scendere prima di atterrare (al più metà del volo). */

@@ -259,6 +259,7 @@ function Game({ map }: { map: LoadedMap }) {
   const mySquadronSelected = !!selectedSquadron && selectedSquadron.owner === state?.playerNation;
   const choosingBase = mySquadronSelected && squadronMode === "fly";
   const choosingTarget = mySquadronSelected && squadronMode === "strike";
+  const choosingPatrol = mySquadronSelected && squadronMode === "patrol";
   const choosingSea = !!selectedFleet && selectedFleet.owner === state?.playerNation && fleetMode === "sail";
 
   const sailTo = useCallback(
@@ -430,13 +431,20 @@ function Game({ map }: { map: LoadedMap }) {
         else setOrderError("Tocca una delle basi evidenziate.");
         return;
       }
+      // Pattuglia: il punto toccato.
+      if (choosingPatrol && selectedSquadron) {
+        const error = game.order({ type: "patrol", squadron: selectedSquadron.id, at });
+        setOrderError(error);
+        if (!error) setSquadronMode(null);
+        return;
+      }
       // Una provincia nemica (anche vuota): si bombardano edifici e morale.
       if (choosingTarget) return id ? strike(id) : setOrderError("Tocca un'armata, una flotta o una provincia nemica.");
       // Toccando una provincia costiera la flotta va al suo approdo.
       if (choosingSea) return sailTo((id ? harborOf(map.nav, id) : null) ?? at);
       select(id ? { kind: "province", id } : null);
     },
-    [targeting, selectedArmy, game, armyMode, marchTo, choosingBase, choosingTarget, reachableBases, flyTo, choosingSea, sailTo, map, select],
+    [targeting, selectedArmy, game, armyMode, marchTo, choosingBase, choosingTarget, choosingPatrol, selectedSquadron, reachableBases, flyTo, choosingSea, sailTo, map, select],
   );
 
   // Tocco su un'armata: con un'azione scelta diventa il bersaglio (o la meta, se è tua: le armate si uniscono).
@@ -642,7 +650,7 @@ function Game({ map }: { map: LoadedMap }) {
         engaged={engagedSet}
         playerNation={state?.playerNation ?? null}
         works={works}
-        targeting={targeting || choosingBase || choosingTarget || choosingSea}
+        targeting={targeting || choosingBase || choosingTarget || choosingPatrol || choosingSea}
         selectedId={selectedProvince?.id ?? null}
         selectedArmyId={selectedArmy?.id ?? null}
         selectedSquadronId={selectedSquadron?.id ?? null}
@@ -876,6 +884,8 @@ function Game({ map }: { map: LoadedMap }) {
           }}
           onFly={flyTo}
           onCancelStrike={() => setOrderError(game.order({ type: "cancelStrike", squadron: selectedSquadron.id }))}
+          onStopPatrol={() => setOrderError(game.order({ type: "stopPatrol", squadron: selectedSquadron.id }))}
+          onRepair={() => setOrderError(game.order({ type: "repairSquadron", squadron: selectedSquadron.id }))}
           onSplit={(aircraft) => {
             const id = `s${state.nextId}`;
             const err = game.order({ type: "splitSquadron", squadron: selectedSquadron.id, aircraft });
