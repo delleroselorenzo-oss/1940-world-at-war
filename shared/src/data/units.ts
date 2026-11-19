@@ -53,11 +53,11 @@ export interface UnitType {
   defense: Record<ArmorClass, number>;
   /** Contraerea: danno inflitto agli aerei che attaccano l'armata (o un'armata della stessa nazione vicina). */
   antiAir: number;
-  /** Contro navi e sottomarini (arriveranno con la marina). Assente = nessun danno. */
-  vsShip?: AttackDefense;
-  vsSub?: AttackDefense;
-  /** Danno agli edifici (arriverà con i bombardamenti). Assente = nessuno. */
-  vsBuilding?: number;
+  /** Contro navi e sottomarini (0 = nessun danno; scritto per ogni unità, controllo del 19/11/2026). */
+  vsShip: AttackDefense;
+  vsSub: AttackDefense;
+  /** Danno agli edifici (arriverà con i bombardamenti; 0 = nessuno). */
+  vsBuilding: number;
   /** Punti di morale tolti alla provincia del bersaglio a ogni colpo a distanza (fino a `COMBAT.moraleFloor`). */
   moraleDamage?: number;
   /**
@@ -85,6 +85,8 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitType> = {
     attack: { soft: 2, light: 1, heavy: 0.5 },
     defense: { soft: 3, light: 1.5, heavy: 0.75 },
     antiAir: 0.5,
+    vsShip: { attack: 0, defense: 0 },
+    vsSub: { attack: 0, defense: 0 },
     vsBuilding: 0.25,
     cost: { food: 400, goods: 300, money: 600, manpower: 1000 },
     productionHours: 6,
@@ -102,6 +104,8 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitType> = {
     attack: { soft: 2.5, light: 1.25, heavy: 0.75 },
     defense: { soft: 3.5, light: 1.75, heavy: 1 },
     antiAir: 0.5,
+    vsShip: { attack: 0, defense: 0 },
+    vsSub: { attack: 0, defense: 0 },
     vsBuilding: 0.25,
     cost: { food: 400, goods: 800, oil: 400, money: 1200, manpower: 1000 },
     productionHours: 12,
@@ -119,6 +123,8 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitType> = {
     attack: { soft: 4, light: 1.75, heavy: 0.75 },
     defense: { soft: 2.5, light: 1.25, heavy: 0.75 },
     antiAir: 1,
+    vsShip: { attack: 0, defense: 0 },
+    vsSub: { attack: 0, defense: 0 },
     vsBuilding: 0.25,
     cost: { goods: 400, metal: 500, oil: 300, money: 1000, manpower: 600 },
     productionHours: 10,
@@ -136,6 +142,8 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitType> = {
     attack: { soft: 3.5, light: 2.5, heavy: 1 },
     defense: { soft: 2, light: 2, heavy: 0.75 },
     antiAir: 0.5,
+    vsShip: { attack: 0, defense: 0 },
+    vsSub: { attack: 0, defense: 0 },
     vsBuilding: 0.5,
     cost: { goods: 300, metal: 900, oil: 500, money: 1300, manpower: 600 },
     productionHours: 14,
@@ -153,6 +161,8 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitType> = {
     attack: { soft: 3, light: 3, heavy: 3 },
     defense: { soft: 3, light: 3, heavy: 3 },
     antiAir: 0.5,
+    vsShip: { attack: 0, defense: 0 },
+    vsSub: { attack: 0, defense: 0 },
     vsBuilding: 1,
     cost: { goods: 500, metal: 1500, oil: 700, money: 2000, manpower: 800 },
     productionHours: 20,
@@ -170,6 +180,7 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitType> = {
     attack: { soft: 3, light: 1.5, heavy: 1 },
     defense: { soft: 4, light: 3, heavy: 2 },
     antiAir: 0.5,
+    vsSub: { attack: 0, defense: 0 },
     vsShip: { attack: 1, defense: 1 },
     vsBuilding: 2,
     moraleDamage: 0.1,
@@ -190,6 +201,9 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitType> = {
     attack: { soft: 1.5, light: 2, heavy: 1.5 },
     defense: { soft: 3, light: 4, heavy: 4.5 },
     antiAir: 0.5,
+    vsShip: { attack: 0.5, defense: 0.5 },
+    vsSub: { attack: 0, defense: 0 },
+    vsBuilding: 0.25,
     cost: { goods: 300, metal: 500, money: 800, manpower: 500 },
     productionHours: 8,
     upkeepPerDay: { goods: 30, metal: 20, money: 60 },
@@ -206,6 +220,9 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitType> = {
     attack: { soft: 1, light: 0.5, heavy: 0.5 },
     defense: { soft: 2.5, light: 2, heavy: 2 },
     antiAir: 4,
+    vsShip: { attack: 0, defense: 0 },
+    vsSub: { attack: 0, defense: 0 },
+    vsBuilding: 0,
     cost: { goods: 400, metal: 600, money: 900, manpower: 600 },
     productionHours: 10,
     upkeepPerDay: { goods: 30, metal: 30, money: 70 },
@@ -223,6 +240,8 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitType> = {
     attack: { soft: 1, light: 0.5, heavy: 0.25 },
     defense: { soft: 1.5, light: 0.75, heavy: 0.5 },
     antiAir: 0.25,
+    vsShip: { attack: 0, defense: 0 },
+    vsSub: { attack: 0, defense: 0 },
     vsBuilding: 1,
     cost: { goods: 400, metal: 300, money: 800, manpower: 600 },
     productionHours: 8,
@@ -241,6 +260,9 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitType> = {
     attack: { soft: 0.5, light: 0.25, heavy: 0 },
     defense: { soft: 1, light: 0.5, heavy: 0.25 },
     antiAir: 0,
+    vsShip: { attack: 0, defense: 0 },
+    vsSub: { attack: 0, defense: 0 },
+    vsBuilding: 0,
     cost: { food: 300, goods: 300, money: 700, manpower: 600 },
     productionHours: 8,
     upkeepPerDay: { food: 50, goods: 20, money: 60 },

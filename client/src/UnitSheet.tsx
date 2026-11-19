@@ -75,6 +75,7 @@ export function UnitSheet({ unit, image, stock, onRecruit, onClose }: UnitSheetP
         ["Aerei (contraerea)", null, ship.antiAir || null],
         ["Navi", ...ad(ship.vsShip)],
         ["Sottomarini", ...ad(ship.vsSub)],
+        ["Edifici (costa)", ship.vsBuilding || null, null],
       ]
     : ground
     ? [
@@ -135,7 +136,7 @@ export function UnitSheet({ unit, image, stock, onRecruit, onClose }: UnitSheetP
               : ground
               ? "Danni ogni 30 minuti di combattimento: l'attacco vale quando marcia o va all'assalto, la difesa quando resta ferma. Contro gli aerei è la contraerea; il morale è in punti tolti a ogni colpo."
               : "Danni di un attacco (un solo passaggio sul bersaglio); il morale è in punti tolti a ogni attacco."}{" "}
-            Navi e sottomarini conteranno con il combattimento navale, gli edifici con i bombardamenti. Il trattino vuol dire nessun danno.
+            Il danno agli edifici conterà con i bombardamenti (non ancora nel gioco). Il trattino vuol dire nessun danno.
           </p>
 
           <h3>Caratteristiche</h3>

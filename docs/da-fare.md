@@ -89,9 +89,9 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 - [ ] **Aviazione da finire:** pattuglia con intercettazione tra caccia (combattimento aria-aria), spostamento oltre la
   portata come convoglio a terra, riparazione degli aerei, controllo del fuoco per gli aerei.
 - [ ] **Morale dell'armata** (legato ai generali).
-- [ ] **Valori mancanti nelle schede** (controllo del 19/11): contro le navi solo l'artiglieria tra le unità di terra;
-  danno agli edifici assente per anticarro, contraerea, sanità e per tutte le navi; contro i sottomarini nulla per caccia e
-  bombardiere strategico; costa nulla per sottomarino e portaerei (giusto, ma da scrivere come 0).
+- [x] **Valori mancanti nelle schede** (19/11): ogni unità ha ora un valore contro navi, sottomarini, edifici (e le navi
+  contro la costa), 0 dove non fa danno; anticarro 0,5 contro le navi, edifici: anticarro 0,25, corazzata 3, incrociatore
+  1,5, cacciatorpediniere 0,5.
 - [ ] **Danni agli edifici** (bombardamenti di aerei, artiglieria e navi): i valori `vsBuilding` ci sono ma il motore non
   li usa ancora (la roadmap li dava per fatti).
 - [ ] **Combattimento aria-aria:** i valori `vsAir` ci sono ma non si usano (serve la pattuglia).

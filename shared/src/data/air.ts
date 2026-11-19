@@ -31,10 +31,10 @@ export interface AircraftType {
   attack: Record<ArmorClass, number>;
   /** Contro altri aerei (intercettazione, in arrivo): il caccia attacca, i bombardieri si difendono con i mitraglieri. */
   vsAir: AttackDefense;
-  /** Contro navi e sottomarini (con la marina) ed edifici (con i bombardamenti). Assente = nessun danno. */
-  vsShip?: number;
-  vsSub?: number;
-  vsBuilding?: number;
+  /** Contro navi e sottomarini (con la marina) ed edifici (con i bombardamenti). 0 = nessun danno. */
+  vsShip: number;
+  vsSub: number;
+  vsBuilding: number;
   /** Punti di morale tolti alla provincia del bersaglio a ogni attacco (fino a `COMBAT.moraleFloor`). */
   moraleDamage?: number;
   cost: Partial<Record<ResourceId, number>>;
@@ -59,6 +59,7 @@ export const AIRCRAFT_TYPES: Record<AircraftTypeId, AircraftType> = {
     attack: { soft: 1.5, light: 0.5, heavy: 0.25 },
     vsAir: { attack: 3.5, defense: 3 },
     vsShip: 0.5,
+    vsSub: 0,
     vsBuilding: 0.5,
     moraleDamage: 0.1,
     cost: { goods: 600, metal: 700, oil: 300, money: 1200, manpower: 300 },
@@ -122,6 +123,7 @@ export const AIRCRAFT_TYPES: Record<AircraftTypeId, AircraftType> = {
     attack: { soft: 4, light: 3, heavy: 2 },
     vsAir: { attack: 0, defense: 2 },
     vsShip: 1,
+    vsSub: 0,
     vsBuilding: 8,
     moraleDamage: 1,
     cost: { goods: 900, metal: 1300, oil: 600, money: 2200, manpower: 600 },

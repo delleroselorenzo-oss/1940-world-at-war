@@ -91,15 +91,20 @@ export function fleetDamageTo(fleet: Fleet, target: Fleet, km: number): Record<S
 /** Danno per tick dei cannoni della flotta contro un'armata a terra a `km` di distanza. */
 export function shoreDamageTo(fleet: Fleet, target: Army, km: number): ReturnType<typeof noDamage> {
   const out = noDamage();
-  const guns = fleet.ships.filter((s) => SHIP_TYPES[s.type].shore && SHIP_TYPES[s.type].rangeKm >= km);
+  const guns = fleet.ships.filter((s) => firesAtShore(s.type) && SHIP_TYPES[s.type].rangeKm >= km);
   const n = target.units.length;
   if (guns.length === 0 || n === 0) return out;
   const eff = efficiency(fleetHealth(fleet));
   for (const c of ARMOR_CLASSES) {
     const count = target.units.filter((u) => UNIT_TYPES[u.type].armor === c).length;
-    if (count > 0) out[c] = weighted(guns.map((s) => SHIP_TYPES[s.type].shore![c])) * eff * (count / n);
+    if (count > 0) out[c] = weighted(guns.map((s) => SHIP_TYPES[s.type].shore[c])) * eff * (count / n);
   }
   return out;
+}
+
+/** La nave spara contro la costa (ha almeno un valore di tiro sopra zero). */
+function firesAtShore(type: Ship["type"]): boolean {
+  return Object.values(SHIP_TYPES[type].shore).some((v) => v > 0);
 }
 
 /** Danno alle unità a bordo di un trasporto, diviso per classe di armatura in proporzione a quante ce ne sono. */
@@ -194,7 +199,7 @@ export function navalFight(s: GameState, world: { nav?: NavData }, t: number): b
     for (const a of armies) {
       if (!atWar(s, f.owner, a.owner)) continue;
       const d = flatKm(here, armyAt.get(a.id)!);
-      if (d < shoreKm && f.ships.some((x) => SHIP_TYPES[x.type].shore && SHIP_TYPES[x.type].rangeKm >= d)) [shore, shoreKm] = [a, d];
+      if (d < shoreKm && f.ships.some((x) => firesAtShore(x.type) && SHIP_TYPES[x.type].rangeKm >= d)) [shore, shoreKm] = [a, d];
     }
     if (shore) hits.push({ kind: "army", by: { owner: f.owner, at: here }, target: shore, damage: shoreDamageTo(f, shore, shoreKm) });
   }

@@ -23,8 +23,10 @@ export interface ShipType {
   vsSub: AttackDefense;
   /** Contraerea: danno agli aerei che attaccano la flotta. */
   antiAir: number;
-  /** Tiro contro la costa (armate a terra entro la gittata), per classe di armatura. Assente = nessuno. */
-  shore?: Record<ArmorClass, number>;
+  /** Tiro contro la costa (armate a terra entro la gittata), per classe di armatura. Tutti 0 = nessuno. */
+  shore: Record<ArmorClass, number>;
+  /** Danno agli edifici sulla costa (arriverà con i bombardamenti; 0 = nessuno). */
+  vsBuilding: number;
   /** Gittata dei cannoni in km (0 = solo da vicino, come i siluri). */
   rangeKm: number;
   cost: Partial<Record<ResourceId, number>>;
@@ -49,6 +51,8 @@ export const SHIP_TYPES: Record<ShipTypeId, ShipType> = {
     vsShip: { attack: 6, defense: 1 },
     vsSub: { attack: 1, defense: 1 },
     antiAir: 0.2,
+    shore: { soft: 0, light: 0, heavy: 0 },
+    vsBuilding: 0,
     rangeKm: 0,
     cost: { goods: 800, metal: 1800, oil: 600, money: 2500, manpower: 600 },
     productionHours: 30,
@@ -67,6 +71,7 @@ export const SHIP_TYPES: Record<ShipTypeId, ShipType> = {
     subDetectKm: 15,
     antiAir: 2,
     shore: { soft: 1, light: 0.5, heavy: 0.25 },
+    vsBuilding: 0.5,
     rangeKm: 12,
     cost: { goods: 800, metal: 2000, oil: 800, money: 2800, manpower: 800 },
     productionHours: 30,
@@ -84,6 +89,7 @@ export const SHIP_TYPES: Record<ShipTypeId, ShipType> = {
     vsSub: { attack: 1, defense: 2 },
     antiAir: 3,
     shore: { soft: 3, light: 2, heavy: 1 },
+    vsBuilding: 1.5,
     rangeKm: 20,
     cost: { goods: 1500, metal: 4000, oil: 1500, money: 5000, manpower: 1500 },
     productionHours: 60,
@@ -101,6 +107,7 @@ export const SHIP_TYPES: Record<ShipTypeId, ShipType> = {
     vsSub: { attack: 0, defense: 1 },
     antiAir: 3,
     shore: { soft: 6, light: 4, heavy: 3 },
+    vsBuilding: 3,
     rangeKm: 30,
     cost: { goods: 3000, metal: 9000, oil: 3000, money: 10000, manpower: 3000 },
     productionHours: 120,
@@ -117,6 +124,8 @@ export const SHIP_TYPES: Record<ShipTypeId, ShipType> = {
     vsShip: { attack: 0.5, defense: 2 },
     vsSub: { attack: 0, defense: 1 },
     antiAir: 2,
+    shore: { soft: 0, light: 0, heavy: 0 },
+    vsBuilding: 0,
     rangeKm: 0,
     cost: { goods: 3000, metal: 7000, oil: 2500, money: 9000, manpower: 2500 },
     productionHours: 120,
