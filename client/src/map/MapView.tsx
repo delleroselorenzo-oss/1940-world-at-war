@@ -4,6 +4,7 @@ import type { LoadedMap } from "./loadMap.js";
 import { MapRenderer, type ProvinceStyle } from "./MapRenderer.js";
 import type { MapWorks } from "./TerrainLayer.js";
 import type { RouteChoice } from "./ArmyLayer.js";
+import type { AimMode } from "./SquadronLayer.js";
 
 export interface MapViewHandle {
   zoomBy(factor: number): void;
@@ -31,6 +32,8 @@ interface MapViewProps {
   draftStops?: LngLat[];
   /** Percorsi tra cui scegliere (guado o giro intorno), con l'orario d'arrivo. */
   routeChoices?: RouteChoice[];
+  /** Ordine in scelta per la squadriglia selezionata: la freccia ad arco segue il cursore. */
+  squadronAim?: AimMode | null;
   /** Mostra la rete fissa tra le province (proposta). */
   selectedSquadronId: string | null;
   selectedFleetId: string | null;
@@ -61,6 +64,7 @@ export function MapView({
   selectedArmyId,
   draftStops,
   routeChoices,
+  squadronAim,
   selectedSquadronId,
   selectedFleetId,
   highlighted,
@@ -192,6 +196,10 @@ export function MapView({
   useEffect(() => {
     rendererRef.current?.setRouteChoices(routeChoices ?? []);
   }, [routeChoices]);
+
+  useEffect(() => {
+    rendererRef.current?.setSquadronAim(squadronAim ?? null);
+  }, [squadronAim]);
 
 
   useEffect(() => {

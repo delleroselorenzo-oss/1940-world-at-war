@@ -659,6 +659,7 @@ function Game({ map }: { map: LoadedMap }) {
         selectedFleetId={selectedFleet?.id ?? null}
         highlighted={choosingBase ? reachableBases : highlighted}
         routeChoices={routeChoices}
+        squadronAim={choosingBase ? "fly" : choosingTarget ? "strike" : choosingPatrol ? "patrol" : null}
         onHoverPoint={onHoverPoint}
         now={game.nowExact}
         onSelect={onMapProvince}

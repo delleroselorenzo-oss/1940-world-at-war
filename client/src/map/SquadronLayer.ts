@@ -1,5 +1,5 @@
 import { Container, Graphics, Text } from "pixi.js";
-import { AIR, squadronAltitude, squadronHealth, squadronPosition, squadronRangeKm, type Fleet, type Squadron } from "@waw/shared";
+import { AIR, squadronAltitude, squadronHealth, squadronPosition, squadronRangeKm, type Fleet, type LngLat, type Squadron } from "@waw/shared";
 import type { Camera } from "./camera.js";
 import type { LoadedMap } from "./loadMap.js";
 import { project } from "./projection.js";
@@ -12,7 +12,11 @@ import { COMPACT_ZOOM, CompactMarker, Figure, leadAircraft, Pin, placeTag, tagBo
 // più squadriglie nella stessa base in fila verso sinistra. Da lontano il segnalino sta a sinistra del punto; in volo
 // scorre lungo la rotta e si alza sopra la sua ombra: sale dopo il decollo, resta in quota verso il bersaglio e sopra
 // di lui, scende solo arrivando a una base (`squadronAltitude`).
-// Per la squadriglia selezionata: la rotta fino alla base d'arrivo e, a terra, il cerchio della portata.
+// Per la squadriglia selezionata (come nel gioco di riferimento): il cerchio bianco del raggio d'azione (metà portata,
+// dove può attaccare; con Vola la portata intera) e la freccia ad arco dall'aereo alla meta, spessa all'aereo e sottile
+// in fondo, con la sua ombra dritta sul terreno: verde per lo spostamento, rossa per l'attacco, gialla per la pattuglia.
+// Mentre si sceglie l'ordine la freccia segue il cursore (`setAim`). A terra durante il rifornimento (o la riparazione)
+// accanto al cartellino c'è l'icona della tanica.
 // Le dimensioni sono in pixel dello schermo, un po' più grandi avvicinandosi (`tokenScale`).
 
 const RADIUS = 11;
@@ -29,7 +33,15 @@ const COMPACT_GAP = 22;
 /** Altezza in quota della figura sopra la sua ombra. */
 const CRUISE_PX = 30;
 const SELECT_COLOR = "#ffd23f";
-const RANGE_COLOR = "#2f6fb0";
+const RANGE_COLOR = "#ffffff";
+/** Colori della freccia di volo. */
+const ARC_COLOR = { fly: "#3f9a35", strike: "#d23a2c", patrol: "#e8b923" } as const;
+export type AimMode = keyof typeof ARC_COLOR;
+/** Spessore della freccia all'aereo e in fondo, in pixel. */
+const ARC_START_PX = 13;
+const ARC_END_PX = 2;
+/** Altezza dell'arco rispetto alla sua lunghezza. */
+const ARC_RISE = 0.28;
 const HIT_RADIUS = 14;
 
 interface Badge {
@@ -52,6 +64,8 @@ interface Badge {
   hasFigure: boolean;
   /** Mostra il segnalino piccolo adesso. */
   small: boolean;
+  /** Tanica accanto al cartellino durante il rifornimento a terra. */
+  fuel: Graphics;
   /** Punto da toccare a terra; in volo si alza con la figura. */
   hitDy: number;
   lift: number;
@@ -70,6 +84,9 @@ export class SquadronLayer {
   private playerNation: string | null = null;
   private selected: string | null = null;
   private size = 1;
+  /** Ordine che si sta scegliendo e punto sotto il cursore (la freccia lo segue). */
+  private aimMode: AimMode | null = null;
+  private aimAt: LngLat | null = null;
 
   /** Le armate (aggiornate prima) dicono fin dove arrivano a sinistra della base. */
   constructor(private readonly map: LoadedMap, private readonly armies?: ArmyLayer) {
@@ -90,6 +107,21 @@ export class SquadronLayer {
 
   setSelected(id: string | null): void {
     this.selected = id;
+  }
+
+  /** Ordine in scelta per la squadriglia selezionata (null: nessuno). */
+  setAimMode(mode: AimMode | null): void {
+    this.aimMode = mode;
+    if (!mode) this.aimAt = null;
+  }
+
+  get aiming(): AimMode | null {
+    return this.aimMode;
+  }
+
+  /** Punto sotto il cursore mentre si sceglie l'ordine. */
+  setAim(at: LngLat | null): void {
+    this.aimAt = at;
   }
 
   /** Da chiamare a ogni fotogramma: aggiorna posizioni, rotta e portata. */
@@ -124,6 +156,9 @@ export class SquadronLayer {
         }
       }
       if (badge.hasFigure) placeTagSide(badge, grounded && !badge.small);
+      const refuel = grounded && !sq.road && sq.readyAt > now && badge.hasFigure && !badge.small;
+      badge.fuel.visible = refuel;
+      if (refuel) badge.fuel.position.set(badge.tag.container.x - FUEL_W - 2, badge.tag.container.y);
       badge.x = x + dx * size * inv;
       badge.y = y + dy * size * inv;
       // Il segnaposto serve solo da lontano: da vicino la figura posa i piedi accanto alla base, come le armate.
@@ -165,7 +200,9 @@ export class SquadronLayer {
       const fig = new Figure();
       const tag = new UnitTag();
       const body = new Container();
-      body.addChild(fig.outline, fig.sprite, tag.container, label);
+      const fuel = drawFuel(new Graphics());
+      fuel.visible = false;
+      body.addChild(fig.outline, fig.sprite, tag.container, label, fuel);
       // L'ombra resta a terra mentre la figura si alza.
       const full = new Container();
       full.addChild(fig.shadow, bg, body);
@@ -173,7 +210,7 @@ export class SquadronLayer {
       const pin = new Pin();
       container.addChild(pin.graphics, full, marker.container);
       this.container.addChild(container);
-      badge = { container, bg, body, tag, label, fig, full, marker, pin, hasFigure: false, small: false, hitDy: 0, lift: 0, look: "", x: 0, y: 0 };
+      badge = { container, bg, body, tag, label, fig, full, marker, pin, fuel, hasFigure: false, small: false, hitDy: 0, lift: 0, look: "", x: 0, y: 0 };
       this.badges.set(sq.id, badge);
     }
     const color = this.map.nations.get(sq.owner)?.color ?? "#888888";
@@ -217,7 +254,7 @@ export class SquadronLayer {
     return badge;
   }
 
-  /** Squadriglia selezionata: in volo la rotta fino all'arrivo, a terra il cerchio della portata. */
+  /** Squadriglia selezionata: cerchio del raggio d'azione, freccia di volo (o la strada del convoglio), pattuglia. */
   private drawSelected(cam: Camera, now: number): void {
     const g = this.path.clear();
     const sq = this.squadrons.find((s) => s.id === this.selected);
@@ -238,28 +275,102 @@ export class SquadronLayer {
       }
       return;
     }
-    if (sq.patrol) {
-      // Pattuglia: il cerchio dove attacca da sola (le coordinate proiettate sono in km).
-      const [px0, py0] = project(sq.patrol.at);
-      g.circle(px0, py0, AIR.patrolRadiusKm)
-        .fill({ color: SELECT_COLOR, alpha: 0.08 })
-        .stroke({ width: 1.5 * px, color: SELECT_COLOR, alpha: 0.8 });
+    // Raggio d'azione (le coordinate proiettate sono in km): dove può attaccare, misurato dalla base (o da dove ha
+    // ricevuto l'ordine d'attacco); scegliendo dove volare, la portata intera.
+    const full = this.aimMode === "fly";
+    const [cx, cy] = sq.mission && !full ? project(sq.mission.anchor) : [x, y];
+    const radius = squadronRangeKm(sq) / (full ? 1 : 2);
+    g.circle(cx, cy, radius).fill({ color: RANGE_COLOR, alpha: 0.05 });
+    g.circle(cx, cy, radius - 5 * px).stroke({ width: 10 * px, color: RANGE_COLOR, alpha: 0.22 });
+    g.circle(cx, cy, radius).stroke({ width: 2 * px, color: RANGE_COLOR, alpha: 0.75 });
+
+    // La freccia parte dalla figura (a terra sta accanto alla base), alzata quanto l'aereo è in quota.
+    const badge = this.badges.get(sq.id);
+    const [fx, fy] = badge ? [badge.x, badge.y] : [x, y];
+    const lift = badge && !badge.small ? (badge.lift + (badge.hasFigure ? badge.fig.height * 0.4 : 0)) * this.size * px : 0;
+    const aiming = this.aimMode && this.aimAt;
+    if (this.aimMode === "patrol" && this.aimAt) {
+      const [ax, ay] = project(this.aimAt);
+      drawPatrolCircle(g, ax, ay, px, 0.5);
     }
-    if (sq.flight) {
+    if (sq.patrol && !aiming) {
+      const [ax, ay] = project(sq.patrol.at);
+      drawPatrolCircle(g, ax, ay, px, 1);
+    }
+    if (aiming) {
+      const [ex, ey] = project(this.aimAt!);
+      drawFlightArc(g, fx, fy, lift, ex, ey, ARC_COLOR[this.aimMode!], px);
+    } else if (sq.flight) {
       const [ex, ey] = project(sq.flight.to);
-      g.moveTo(x, y)
-        .lineTo(ex, ey)
-        .stroke({ width: 2.5 * px, color: SELECT_COLOR, alpha: 0.9, cap: "round" });
-      g.circle(ex, ey, 6 * px)
-        .fill({ color: SELECT_COLOR, alpha: 0.35 })
-        .stroke({ width: 2 * px, color: SELECT_COLOR });
-      return;
+      const kind: AimMode = sq.patrol ? "patrol" : sq.mission ? "strike" : "fly";
+      drawFlightArc(g, fx, fy, lift, ex, ey, ARC_COLOR[kind], px);
     }
-    // Le coordinate proiettate sono in km: il raggio del cerchio è la portata.
-    g.circle(x, y, squadronRangeKm(sq))
-      .fill({ color: RANGE_COLOR, alpha: 0.06 })
-      .stroke({ width: 1.5 * px, color: RANGE_COLOR, alpha: 0.7 });
   }
+}
+
+/** Cerchio della pattuglia: dove la squadriglia attacca da sola. */
+function drawPatrolCircle(g: Graphics, x: number, y: number, px: number, alpha: number): void {
+  g.circle(x, y, AIR.patrolRadiusKm)
+    .fill({ color: ARC_COLOR.patrol, alpha: 0.08 * alpha })
+    .stroke({ width: 1.5 * px, color: ARC_COLOR.patrol, alpha: 0.8 * alpha });
+}
+
+/**
+ * Freccia di volo come nel gioco di riferimento: un arco che sale dall'aereo (spesso) e scende sulla meta (sottile),
+ * e sotto la sua ombra dritta sul terreno. (x, y): punto a terra dell'aereo; `lift`: quota della figura (unità della mappa).
+ */
+function drawFlightArc(g: Graphics, x: number, y: number, lift: number, ex: number, ey: number, color: string, px: number): void {
+  const len = Math.hypot(ex - x, ey - y);
+  if (len < 4 * px) return;
+  taperedBand(g, (t) => [x + (ex - x) * t, y + (ey - y) * t], ARC_START_PX * px, ARC_END_PX * px).fill({ color: "#000000", alpha: 0.2 });
+  const sy = y - lift;
+  // Punto di controllo della curva: a metà strada, alzato verso l'alto dello schermo.
+  const mx = (x + ex) / 2;
+  const my = (sy + ey) / 2 - len * ARC_RISE;
+  const at = (t: number): [number, number] => {
+    const u = 1 - t;
+    return [u * u * x + 2 * u * t * mx + t * t * ex, u * u * sy + 2 * u * t * my + t * t * ey];
+  };
+  taperedBand(g, at, ARC_START_PX * px, ARC_END_PX * px)
+    .fill({ color, alpha: 0.88 })
+    .stroke({ width: 1 * px, color: "#000000", alpha: 0.45, join: "round" });
+}
+
+/** Striscia lungo la curva `at` (t da 0 a 1), larga `w0` all'inizio e `w1` in fondo. */
+function taperedBand(g: Graphics, at: (t: number) => [number, number], w0: number, w1: number): Graphics {
+  const N = 40;
+  const left: number[] = [];
+  const right: number[] = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    const [px, py] = at(t);
+    const [ax, ay] = at(Math.max(0, t - 0.01));
+    const [bx, by] = at(Math.min(1, t + 0.01));
+    const dl = Math.hypot(bx - ax, by - ay) || 1;
+    const nx = -(by - ay) / dl;
+    const ny = (bx - ax) / dl;
+    const w = (w0 + (w1 - w0) * t) / 2;
+    left.push(px + nx * w, py + ny * w);
+    right.push(px - nx * w, py - ny * w);
+  }
+  const points = [...left];
+  for (let i = right.length - 2; i >= 0; i -= 2) points.push(right[i]!, right[i + 1]!);
+  return g.poly(points);
+}
+
+/** Larghezza dell'icona della tanica. */
+const FUEL_W = 12;
+
+/** Icona del rifornimento: una tanica scura su un riquadro chiaro, come il cartellino. */
+function drawFuel(g: Graphics): Graphics {
+  g.roundRect(1, 1.5, FUEL_W, FUEL_W, 2).fill({ color: "#000000", alpha: 0.28 });
+  g.roundRect(0, 0, FUEL_W, FUEL_W, 2).fill({ color: "#e98a2a" }).stroke({ width: 0.8, color: "#2b2b2b", alpha: 0.6 });
+  // Tanica: corpo, tappo e beccuccio.
+  g.roundRect(3, 3.5, 6, 6.5, 0.8).fill("#2b2b2b");
+  g.rect(4, 2, 2.5, 1.5).fill("#2b2b2b");
+  g.moveTo(7.5, 3.2).lineTo(9.6, 1.6).stroke({ width: 1, color: "#2b2b2b", cap: "round" });
+  g.moveTo(4.2, 5).lineTo(7.8, 8.5).stroke({ width: 0.7, color: "#e98a2a" });
+  return g;
 }
 
 /** Cartellino a destra della figura (in volo) o a sinistra (a terra, dal lato opposto delle armate). */

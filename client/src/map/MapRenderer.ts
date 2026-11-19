@@ -6,7 +6,7 @@ import { ArmyLayer, type RouteChoice } from "./ArmyLayer.js";
 import { CityLayer } from "./CityLayer.js";
 import { FleetLayer } from "./FleetLayer.js";
 import { SeaLayer } from "./SeaLayer.js";
-import { SquadronLayer } from "./SquadronLayer.js";
+import { SquadronLayer, type AimMode } from "./SquadronLayer.js";
 import { TerrainLayer, type MapWorks } from "./TerrainLayer.js";
 import { clampToBounds, centerOn, fitBounds, pan, screenToWorld, zoomAt, type Camera, type Viewport } from "./camera.js";
 import { HitIndex, type ProjectedShape } from "./geometry.js";
@@ -259,6 +259,11 @@ export class MapRenderer {
 
   setSquadrons(squadrons: Squadron[], playerNation: string | null, fleets: Fleet[]): void {
     this.squadronLayer.setSquadrons(squadrons, playerNation, fleets);
+  }
+
+  /** Ordine in scelta per la squadriglia selezionata: la freccia di volo segue il cursore. */
+  setSquadronAim(mode: AimMode | null): void {
+    this.squadronLayer.setAimMode(mode);
   }
 
   setSelectedSquadron(id: string | null): void {
@@ -542,7 +547,11 @@ export class MapRenderer {
       this.callbacks.onPointerMove(pos.x, pos.y);
       const prev = this.pointers.get(e.pointerId);
       if (!prev) {
-        if (e.pointerType === "mouse") this.setHovered(this.provinceAt(pos.x, pos.y));
+        if (e.pointerType === "mouse") {
+          const province = this.provinceAt(pos.x, pos.y);
+          this.setHovered(province);
+          this.aimSquadron(province, pos.x, pos.y);
+        }
         return;
       }
       if (this.pointers.size === 1) {
@@ -624,6 +633,14 @@ export class MapRenderer {
       canvas.removeEventListener("wheel", onWheel);
       canvas.removeEventListener("dblclick", onDoubleClick);
     });
+  }
+
+  /** Freccia di volo verso il cursore: scegliendo la base va al centro della provincia evidenziata sotto il cursore. */
+  private aimSquadron(province: string | null, sx: number, sy: number): void {
+    const mode = this.squadronLayer.aiming;
+    if (!mode) return;
+    const base = mode === "fly" && province && this.highlighted.has(province) ? this.map.provinces.get(province)?.center : undefined;
+    this.squadronLayer.setAim(base ?? unproject(screenToWorld(this.cam, sx, sy)));
   }
 
   private provinceAt(sx: number, sy: number): string | null {
