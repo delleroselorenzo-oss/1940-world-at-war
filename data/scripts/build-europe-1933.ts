@@ -52,8 +52,8 @@ const MIN_PART_CELLS = 8;
 const DOMINANT_SHARE = 0.95;
 /** Pezzi di bordo più piccoli di così (e sotto il 5% della suddivisione) sono scarti di ritaglio. */
 const SLIVER_KM2 = 500;
-/** Contatti minimi sulla griglia per considerare due province confinanti. */
-const MIN_BORDER_CONTACTS = 2;
+/** Confine in comune minimo (km) per considerare due province confinanti. */
+const MIN_SHARED_BORDER_KM = 2;
 /** Contatti minimi con celle di mare per considerare una provincia costiera. */
 const MIN_COAST_CONTACTS = 4;
 /** Un'area d'acqua è "mare" (e non lago o fessura) sopra questa superficie, in celle della griglia. */
@@ -430,7 +430,7 @@ async function main() {
   assignResources(provinces, config.resources, config.economy.oilFields);
   estimatePopulation(provinces, cities, population, finalAt, config.economy, pairIds);
 
-  // Confini tra province, con le distanze tra i centri.
+  // Coste (i confini tra province si leggono dopo, dalle forme con i lati in comune).
   const coast = new Map<Province, number>();
   for (const [key, count] of finalRaster.contacts()) {
     const [a, b] = key.split("|").map(Number) as [number, number];
@@ -439,14 +439,8 @@ async function main() {
       if (other > 0) coast.set(provinces[other - 1]!, (coast.get(provinces[other - 1]!) ?? 0) + count);
       continue;
     }
-    if (a <= 0 || b <= 0 || count < MIN_BORDER_CONTACTS) continue;
-    const pa = provinces[a - 1]!;
-    const pb = provinces[b - 1]!;
-    pa.neighbors.push({ id: pb.id, distanceKm: Math.round(haversineKm(pa.center, pb.center)) });
-    pb.neighbors.push({ id: pa.id, distanceKm: Math.round(haversineKm(pa.center, pb.center)) });
   }
   for (const p of provinces) p.coastal = (coast.get(p) ?? 0) >= MIN_COAST_CONTACTS;
-  for (const p of provinces) p.neighbors.sort((a, b) => a.id.localeCompare(b.id));
   provinces.sort((a, b) => a.id.localeCompare(b.id));
 
   // 6. Output.
@@ -463,6 +457,26 @@ async function main() {
     if (!geometry) throw new Error(`La provincia ${p.id} non ha forma sulla griglia fine`);
     return turf.feature(geometry, { id: p.id });
   });
+  // Confinanti: province con un tratto di confine in comune lungo almeno MIN_SHARED_BORDER_KM (non solo un angolo).
+  const shared = new Map<string, number>();
+  for (const c of topo.chains) {
+    if (c.left <= 0 || c.right <= 0) continue;
+    const key = c.left < c.right ? `${c.left}|${c.right}` : `${c.right}|${c.left}`;
+    let km = 0;
+    for (let k = 1; k < c.points.length; k++) km += haversineKm(c.points[k - 1] as LngLat, c.points[k] as LngLat);
+    shared.set(key, (shared.get(key) ?? 0) + km);
+  }
+  for (const p of provinces) p.neighbors = [];
+  for (const [key, km] of shared) {
+    if (km < MIN_SHARED_BORDER_KM) continue;
+    const [a, b] = key.split("|").map(Number) as [number, number];
+    const pa = provinces[a - 1]!;
+    const pb = provinces[b - 1]!;
+    const distanceKm = Math.round(haversineKm(pa.center, pb.center));
+    pa.neighbors.push({ id: pb.id, distanceKm });
+    pb.neighbors.push({ id: pa.id, distanceKm });
+  }
+  for (const p of provinces) p.neighbors.sort((a, b) => a.id.localeCompare(b.id));
   const side = (v: number) => (v > 0 ? provinces[v - 1]!.id : v === OUTSIDE_FOREIGN ? "*" : "");
   // `a` è sempre una provincia (il mare e la terra straniera stanno in `b`).
   const borders = topo.chains.map((c) =>

@@ -8,8 +8,10 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 - [x] **Province-città** ritagliate (18/11, `docs/province-citta.md`).
 - [ ] **Conquista dal nodo** (deciso il 18/11, `docs/province-citta.md`): una provincia si conquista passando dal suo
   nodo, anche se ci sono nemici altrove dentro.
-- [x] **Strade rifatte** senza incroci (19/11): tolta la più lunga di due strade che si incrociano se resta un giro al
-  massimo doppio (129 strade), le altre piegate; 2 tolte e 6 piegate a mano in `links.config.json`.
+- [x] **Strade rifatte** (19/11): ogni provincia collegata a tutte le confinanti (966 strade), dritte o con un gomito sul
+  confine in comune; approdi dritti dal centro al punto in mare.
+- [ ] **9 incroci rimasti** tra strade, dove una provincia è in due pezzi o a corridoio (Tirolo e Alta Austria, Piccola
+  Polonia con Moravia/Ostrava/Banská Bystrica, Paesi Baschi–Palencia, Petsamo): da piegare a mano (`bends`).
 - [x] **Quinta città** per Regno Unito (Bristol) e Jugoslavia (Lubiana) (18/11).
 - [ ] **Punti vittoria e soglia** nella partita (10 per città, 35% di default) e **scelta delle nazioni giocabili** nella
   "Nuova partita" (poi nella lobby).

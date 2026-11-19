@@ -2007,8 +2007,16 @@
       "coastal": true,
       "neighbors": [
         {
+          "id": "ESP_burgos",
+          "distanceKm": 112
+        },
+        {
           "id": "ESP_paesi_baschi",
           "distanceKm": 77
+        },
+        {
+          "id": "ESP_palencia",
+          "distanceKm": 178
         }
       ],
       "city": "Bilbao"
@@ -2030,6 +2038,10 @@
       "areaKm2": 14471,
       "coastal": false,
       "neighbors": [
+        {
+          "id": "ESP_bilbao",
+          "distanceKm": 112
+        },
         {
           "id": "ESP_paesi_baschi",
           "distanceKm": 169
@@ -2701,6 +2713,10 @@
       "coastal": true,
       "neighbors": [
         {
+          "id": "ESP_bilbao",
+          "distanceKm": 178
+        },
+        {
           "id": "ESP_burgos",
           "distanceKm": 85
         },
@@ -3203,20 +3219,12 @@
           "distanceKm": 131
         },
         {
-          "id": "FIN_kainuu",
-          "distanceKm": 337
-        },
-        {
           "id": "SOV_carelia_nord",
           "distanceKm": 367
         },
         {
           "id": "SOV_carelia_sud",
           "distanceKm": 154
-        },
-        {
-          "id": "SOV_ingria",
-          "distanceKm": 257
         }
       ]
     },
@@ -3299,10 +3307,6 @@
         {
           "id": "FIN_savo_settentrionale",
           "distanceKm": 158
-        },
-        {
-          "id": "SOV_carelia_sud",
-          "distanceKm": 208
         }
       ]
     },
@@ -3472,10 +3476,6 @@
       "areaKm2": 24324,
       "coastal": false,
       "neighbors": [
-        {
-          "id": "FIN_carelia",
-          "distanceKm": 337
-        },
         {
           "id": "FIN_carelia_settentrionale",
           "distanceKm": 211
@@ -9155,6 +9155,10 @@
         {
           "id": "SWE_jamtland",
           "distanceKm": 390
+        },
+        {
+          "id": "SWE_vasterbotten",
+          "distanceKm": 598
         }
       ]
     },
@@ -11659,6 +11663,10 @@
         {
           "id": "SOV_sverdlovsk",
           "distanceKm": 476
+        },
+        {
+          "id": "SOV_tatarstan",
+          "distanceKm": 553
         }
       ],
       "oilMtPerYear": 1
@@ -11855,10 +11863,6 @@
         {
           "id": "FIN_carelia",
           "distanceKm": 154
-        },
-        {
-          "id": "FIN_carelia_settentrionale",
-          "distanceKm": 208
         },
         {
           "id": "SOV_arcangelo_nord_ovest",
@@ -12202,10 +12206,6 @@
           "distanceKm": 219
         },
         {
-          "id": "FIN_carelia",
-          "distanceKm": 257
-        },
-        {
           "id": "FIN_carelia_meridionale",
           "distanceKm": 197
         },
@@ -12463,10 +12463,6 @@
         {
           "id": "SOV_vologda_est",
           "distanceKm": 192
-        },
-        {
-          "id": "SOV_vologda_ovest",
-          "distanceKm": 448
         }
       ]
     },
@@ -13628,6 +13624,10 @@
           "distanceKm": 349
         },
         {
+          "id": "SOV_baschiria_sud",
+          "distanceKm": 553
+        },
+        {
           "id": "SOV_kirov_sud",
           "distanceKm": 246
         },
@@ -14145,10 +14145,6 @@
           "distanceKm": 288
         },
         {
-          "id": "SOV_kostroma",
-          "distanceKm": 448
-        },
-        {
           "id": "SOV_novgorod",
           "distanceKm": 358
         },
@@ -14304,10 +14300,6 @@
       "areaKm2": 669,
       "coastal": true,
       "neighbors": [
-        {
-          "id": "SWE_smaland_e_halland",
-          "distanceKm": 127
-        },
         {
           "id": "SWE_vastergotland",
           "distanceKm": 57
@@ -14551,10 +14543,6 @@
       "coastal": true,
       "neighbors": [
         {
-          "id": "SWE_goteborg",
-          "distanceKm": 127
-        },
-        {
           "id": "SWE_jonkoping",
           "distanceKm": 145
         },
@@ -14766,6 +14754,10 @@
       "areaKm2": 58394,
       "coastal": true,
       "neighbors": [
+        {
+          "id": "NOR_m_re_e_tr_ndelag",
+          "distanceKm": 598
+        },
         {
           "id": "NOR_nordland",
           "distanceKm": 168

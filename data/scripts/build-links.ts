@@ -7,10 +7,10 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { FeatureCollection, MultiPolygon, Polygon } from "geojson";
+import { Raster } from "./lib/raster.js";
 import { buildProvinceLinks, cellTerrain, decodeNav, flatKm, linksCross, terrainSpeeds, type FerrySpec, type LngLat, type MapData, type NavFile } from "@waw/shared";
 
-/** Una strada che ne incrocia un'altra si toglie se il giro per arrivare lo stesso è al massimo questo multiplo. */
-const MAX_DETOUR = 2;
 const OUT = join(dirname(fileURLToPath(import.meta.url)), "../maps/europe-1933");
 
 const map = JSON.parse(readFileSync(join(OUT, "map.json"), "utf8")) as MapData;
@@ -36,11 +36,43 @@ const terrain = (cell: number) => infantry[cellTerrain(nav, cell) ?? "plains"];
 const land = buildProvinceLinks(nav, centers, terrain);
 const linked = new Set(land.links.map((l) => [l.a, l.b].sort().join("|")));
 const ferries = [...straitFerries.filter((f) => !linked.has([f.a, f.b].sort().join("|"))), ...config.ferries];
-// Strade che si incrociano: si toglie la più lunga se resta un giro lungo al massimo il doppio, le altre si piegano
-// (deciso il 19/11/2026).
-const built = buildProvinceLinks(nav, centers, terrain, ferries, { maxDetour: MAX_DETOUR });
-const { skipped, removed } = built;
-console.log(`${removed.length} strade tolte perché ne incrociavano altre, ${built.crossings.length} incroci rimasti da sistemare a mano.`);
+// Strade che si incrociano: si piegano intorno alle altre, nessuna si toglie.
+// Ogni provincia è collegata a tutte le confinanti di map.json (deciso il 19/11/2026).
+const neighbors = map.provinces.flatMap((p) => p.neighbors.filter((n) => p.id < n.id).map((n) => [p.id, n.id] as const));
+// Forme vere delle province (griglia di 0,02°) e punti dei confini in comune (borders.json, ogni 3 km): le strade
+// passano dal confine tra le due province e ogni metà resta nella sua, così la rete non ha incroci.
+const geo = JSON.parse(readFileSync(join(OUT, "provinces.geojson"), "utf8")) as FeatureCollection<Polygon | MultiPolygon, { id: string }>;
+const bbox = JSON.parse(readFileSync(join(OUT, "config.json"), "utf8")).bbox as [number, number, number, number];
+const shapeGrid = new Raster(bbox, 0.02);
+geo.features.forEach((f, i) => shapeGrid.fill(f.geometry, i + 1));
+const provinceAt = (p: LngLat) => {
+  const v = shapeGrid.valueAt(p[0], p[1]);
+  return v > 0 ? geo.features[v - 1]!.properties.id : null;
+};
+const { borders } = JSON.parse(readFileSync(join(OUT, "borders.json"), "utf8")) as { borders: { a: string; b: string; points: LngLat[] }[] };
+const borderPoints = new Map<string, LngLat[]>();
+for (const br of borders) {
+  if (!br.b || br.b === "*") continue;
+  const key = [br.a, br.b].sort().join("|");
+  const list = borderPoints.get(key) ?? [];
+  for (let k = 0; k < br.points.length; k++) {
+    const p = br.points[k]!;
+    list.push(p);
+    const q = br.points[k + 1];
+    if (!q) continue;
+    const steps = Math.floor(flatKm(p, q) / 3);
+    for (let t = 1; t <= steps; t++) list.push([p[0] + ((q[0] - p[0]) * t) / (steps + 1), p[1] + ((q[1] - p[1]) * t) / (steps + 1)]);
+  }
+  borderPoints.set(key, list);
+}
+const shapes = { provinceAt, borderPoints: (a: string, b: string) => borderPoints.get([a, b].sort().join("|")) ?? [] };
+const built = buildProvinceLinks(nav, centers, terrain, ferries, { neighbors, shapes });
+const { skipped } = built;
+console.log(`${built.crossings.length} incroci rimasti dopo i gomiti automatici, da sistemare a mano.`);
+console.log(`${built.offBorder.length} strade con il gomito sul confine che escono un po' dalle loro province (punto scelto per non incrociare).`);
+const linkedPairs = new Set(built.links.map((l) => [l.a, l.b].sort().join("|")));
+const unlinked = neighbors.filter(([a, b]) => !linkedPairs.has([a, b].sort().join("|")));
+if (unlinked.length) console.warn(`  ! confinanti senza strada: ${unlinked.map(([a, b]) => `${a} – ${b}`).join(", ")}`);
 
 // Correzioni a mano (links.config.json): strade tolte e gomiti.
 const find = (f: LinkFix) => built.links.find((l) => (l.a === f.a && l.b === f.b) || (l.a === f.b && l.b === f.a));
