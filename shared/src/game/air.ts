@@ -8,7 +8,7 @@ import type { LngLat, MapData, NationId, Province, ProvinceId } from "../map/typ
 import { flatKm, provinceIdAt } from "../nav/grid.js";
 import { seaZoneAt } from "../nav/sea.js";
 import type { NavData } from "../nav/types.js";
-import { buildingLevel, conditionOf, fortDamageFactor } from "./buildings.js";
+import { buildingLevel, conditionOf, damageBuildings, fortDamageFactor } from "./buildings.js";
 import { buildingDamage, hitBuildingsAt } from "./bombard.js";
 import { applyDamage, armyAntiAir, efficiency, groupWeight, isAttacking, lerp, lowerMorale, moraleDamage, noDamage, spreadDamage } from "./combat.js";
 import { atWar, hasAgreement, logEvent, viewersOf } from "./diplomacy.js";
@@ -185,9 +185,18 @@ function fly(sq: Squadron, from: LngLat, to: LngLat, base: string | null, fuelKm
 // --- Attacco ---
 
 /** Bersaglio di un attacco: un'armata o una flotta. */
-type Target = { kind: "army"; army: Army; owner: NationId } | { kind: "fleet"; fleet: Fleet; owner: NationId };
+type Target =
+  | { kind: "army"; army: Army; owner: NationId }
+  | { kind: "fleet"; fleet: Fleet; owner: NationId }
+  /** Una provincia nemica (anche vuota): si bombardano gli edifici e il morale (deciso il 19/11/2026). */
+  | { kind: "province"; id: ProvinceId; at: LngLat; owner: NationId };
 
-function targetOf(state: GameState, id: string): Target | undefined {
+function targetOf(state: GameState, map: MapData, id: string): Target | undefined {
+  const province = state.provinces[id];
+  if (province) {
+    const p = mapIndex(map).provinces.get(id);
+    return p ? { kind: "province", id, at: p.center, owner: province.owner } : undefined;
+  }
   const army = state.armies[id];
   if (army) return army.units.length > 0 ? { kind: "army", army, owner: army.owner } : undefined;
   const fleet = state.fleets[id];
@@ -196,12 +205,13 @@ function targetOf(state: GameState, id: string): Target | undefined {
 }
 
 function targetPosition(target: Target, t: number): LngLat {
+  if (target.kind === "province") return target.at;
   return target.kind === "army" ? armyPosition(target.army, t) : fleetPosition(target.fleet, t);
 }
 
 /** Il bersaglio si può ancora attaccare: esiste, non è distrutto, è di una nazione in guerra con chi attacca e (un sottomarino) è scoperto. */
 function validTarget(state: GameState, nation: NationId, target: Target | undefined, t = state.time): target is Target {
-  return !!target && atWar(state, nation, target.owner) && (target.kind === "army" || detected(state, viewersOf(state, nation), target.fleet, t));
+  return !!target && atWar(state, nation, target.owner) && (target.kind !== "fleet" || detected(state, viewersOf(state, nation), target.fleet, t));
 }
 
 /**
@@ -227,10 +237,10 @@ export interface StrikePlan {
  * si trova e se dopo l'attacco la portata rimasta basta per arrivare a una base: niente missioni di sola andata.
  */
 export function planStrike(state: GameState, map: MapData, sq: Squadron, targetId: string, t: number): StrikePlan | string {
-  const target = targetOf(state, targetId);
+  const target = targetOf(state, map, targetId);
   if (!target) return "Bersaglio sconosciuto.";
   if (target.owner === sq.owner) return "Non puoi attaccare le tue forze.";
-  if (!atWar(state, sq.owner, target.owner)) return "Puoi attaccare solo armate e flotte delle nazioni con cui sei in guerra.";
+  if (!atWar(state, sq.owner, target.owner)) return "Puoi attaccare solo armate, flotte e province delle nazioni con cui sei in guerra.";
   if (!validTarget(state, sq.owner, target, t)) return "Bersaglio non visibile.";
   const range = squadronRangeKm(sq);
   const radius = range / 2;
@@ -277,7 +287,7 @@ export function startStrike(state: GameState, map: MapData, sq: Squadron, plan: 
     const fuel = squadronFuelKm(state, sq, map, t);
     const next = plan.mission.via[0];
     if (next) fly(sq, here, mapIndex(map).provinces.get(next)!.center, next, fuel, t);
-    else fly(sq, here, aimAt(sq, here, targetOf(state, plan.mission.target)!, t), null, fuel, t);
+    else fly(sq, here, aimAt(sq, here, targetOf(state, map, plan.mission.target)!, t), null, fuel, t);
   } else if (sq.readyAt <= t) launch(state, map, sq, t);
 }
 
@@ -293,7 +303,7 @@ export function abortStrike(s: GameState, map: MapData, sq: Squadron, t: number)
 /** Decollo al minuto `t` di una squadriglia a terra con un attacco in attesa: verso il prossimo scalo o verso il bersaglio. */
 function launch(s: GameState, map: MapData, sq: Squadron, t: number): void {
   const m = sq.mission!;
-  const target = targetOf(s, m.target);
+  const target = targetOf(s, map, m.target);
   if (!validTarget(s, sq.owner, target)) {
     sq.mission = null;
     return;
@@ -332,7 +342,7 @@ function strikeArrival(s: GameState, world: { map: MapData; nav?: NavData }, sq:
   const { map } = world;
   const f = sq.flight!;
   const m = sq.mission;
-  const target = m ? targetOf(s, m.target) : undefined;
+  const target = m ? targetOf(s, map, m.target) : undefined;
   if (!m || !validTarget(s, sq.owner, target, t)) {
     returnToBase(s, map, sq, f.to, f.fuelKm, t);
     return false;
@@ -351,6 +361,7 @@ function strikeArrival(s: GameState, world: { map: MapData; nav?: NavData }, sq:
 /** Un passaggio sul bersaglio, armata o flotta. Modifica `s`. */
 function strike(s: GameState, world: { map: MapData; nav?: NavData }, sq: Squadron, target: Target, at: LngLat, t: number) {
   if (target.kind === "army") strikeArmy(s, world, sq, target.army, at, t);
+  else if (target.kind === "province") strikeProvince(s, sq, target, t);
   else strikeFleet(s, world, sq, target.fleet, at, t);
 }
 
@@ -521,6 +532,42 @@ function strikeArmy(s: GameState, world: { map: MapData; nav?: NavData }, sq: Sq
     logEvent(s, { time: t, type: "armyDestroyed", owner: target.owner, by: sq.owner, at, province });
     delete s.armies[target.id];
   }
+  if (squadronDestroyed) delete s.squadrons[sq.id];
+}
+
+/**
+ * Attacco a una provincia (anche vuota): prima spara la contraerea delle armate del padrone vicine al centro, poi gli
+ * aerei rimasti colpiscono gli edifici (valori "contro edifici", prima le fortificazioni) e abbassano il morale.
+ */
+function strikeProvince(s: GameState, sq: Squadron, target: Extract<Target, { kind: "province" }>, t: number) {
+  const before = sq.aircraft.length;
+  let antiAir = 0;
+  for (const a of Object.values(s.armies))
+    if (a.owner === target.owner && flatKm(armyPosition(a, t), target.at) <= COMBAT.contactKm) antiAir += armyAntiAir(a);
+  sq.aircraft = damageAircraft(sq.aircraft, antiAir);
+  const eff = efficiency(squadronHealth(sq));
+  damageBuildings(s, target.id, buildingDamage(sq.aircraft.map((a) => AIRCRAFT_TYPES[a.type].vsBuilding), eff));
+  lowerMorale(
+    s,
+    target.id,
+    moraleDamage(
+      sq.aircraft.map((a) => AIRCRAFT_TYPES[a.type].moraleDamage ?? 0),
+      eff,
+    ),
+  );
+  const squadronDestroyed = sq.aircraft.length === 0;
+  logEvent(s, {
+    time: t,
+    type: "airStrike",
+    by: sq.owner,
+    against: target.owner,
+    at: target.at,
+    province: target.id,
+    aircraftLost: before - sq.aircraft.length,
+    unitsLost: 0,
+    squadronDestroyed,
+    armyDestroyed: false,
+  });
   if (squadronDestroyed) delete s.squadrons[sq.id];
 }
 

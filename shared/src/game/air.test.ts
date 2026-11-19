@@ -193,6 +193,17 @@ function atWarGame(units: UnitTypeId[] = ["infantry", "infantry"]): GameState {
 }
 
 describe("aviazione: attacco", () => {
+  it("si può attaccare una provincia nemica anche vuota: edifici e morale", () => {
+    let game = squadron({ ...newGame(), relations: WAR }, "A1", ["tacticalBomber", "tacticalBomber"]);
+    game.buildings.B1 = { fortifications: 1, industry: 1 };
+    game = order(game, { type: "airStrike", squadron: "s", target: "B1" });
+    game = advance(game, world, game.squadrons.s!.flight!.arriveAt + 1);
+    expect(game.buildingCondition?.B1?.fortifications ?? 1).toBeLessThan(1);
+    expect(game.provinces.B1!.morale).toBeLessThan(100);
+    expect(game.events.some((e) => e.type === "airStrike" && e.province === "B1")).toBe(true);
+    expect(error(squadron(newGame(), "A1", ["tacticalBomber"]), { type: "airStrike", squadron: "s", target: "B1" })).toMatch(/in guerra/);
+  });
+
   it("si attaccano solo le armate delle nazioni in guerra", () => {
     const game = squadron(place(newGame(), "e", "BBB", center("B1"), ["infantry"]), "A1", ["tacticalBomber"]);
     expect(error(game, { type: "airStrike", squadron: "s", target: "e" })).toMatch(/in guerra/);

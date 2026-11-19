@@ -128,7 +128,7 @@ export function SquadronPanel({
     mode === "fly"
       ? "Tocca una delle basi evidenziate, entro il cerchio della portata"
       : mode === "strike"
-        ? `Tocca un'armata o una flotta nemica (raggio d'azione ${formatAmount(range / 2)} km; più lontano fa scalo)`
+        ? `Tocca un'armata, una flotta o una provincia nemica (raggio d'azione ${formatAmount(range / 2)} km; più lontano fa scalo)`
         : null;
 
   const commands = mine ? (
@@ -193,6 +193,8 @@ export function SquadronPanel({
         Attacco:{" "}
         {target
           ? `armata di ${map.nations.get(target.owner)?.name ?? target.owner} (${target.units.length} unità)`
+          : mission.target in game.provinces
+            ? `edifici e morale di ${name(mission.target)}`
           : targetFleet
             ? `${targetFleet.convoy ? "convoglio" : targetFleet.transport ? "trasporto" : "flotta"} di ${map.nations.get(targetFleet.owner)?.name ?? targetFleet.owner}${targetZone ? `, ${targetZone}` : ""}`
             : "—"}

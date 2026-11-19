@@ -93,8 +93,7 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 - [x] **Danni agli edifici** (19/11): combattimento, artiglieria, aerei e navi vicino al centro di una provincia nemica;
   artiglieria e navi bombardano anche una provincia vuota; prima le fortificazioni, poi gli altri; condizione che riduce
   l'effetto, a zero un livello in meno; tasto Ripara a pagamento.
-- [ ] **Attacco aereo a una provincia** (anche vuota) per colpirne gli edifici: serve un bersaglio "provincia" negli
-  ordini della squadriglia (oggi gli aerei colpiscono gli edifici solo attaccando un'armata vicino al centro).
+- [x] **Attacco aereo a una provincia** (19/11): con Attacca si tocca una provincia nemica, anche vuota; contraerea delle armate vicine al centro, poi edifici e morale.
 - [ ] **Combattimento aria-aria:** i valori `vsAir` ci sono ma non si usano (serve la pattuglia).
 - [x] **Difesa in casa e difensori sommati** (19/11), come nel wiki.
 - [x] **Barra dei comandi**: Aggiungi tappa, Muovi, Attacca, Treno, Distruggi i ponti, Dividi e Ritarda in finestrelle a

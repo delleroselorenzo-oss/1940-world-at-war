@@ -430,7 +430,8 @@ function Game({ map }: { map: LoadedMap }) {
         else setOrderError("Tocca una delle basi evidenziate.");
         return;
       }
-      if (choosingTarget) return setOrderError("Tocca un'armata nemica.");
+      // Una provincia nemica (anche vuota): si bombardano edifici e morale.
+      if (choosingTarget) return id ? strike(id) : setOrderError("Tocca un'armata, una flotta o una provincia nemica.");
       // Toccando una provincia costiera la flotta va al suo approdo.
       if (choosingSea) return sailTo((id ? harborOf(map.nav, id) : null) ?? at);
       select(id ? { kind: "province", id } : null);
