@@ -933,9 +933,10 @@
       "NOR_trondheim": {
         "name": "Møre e Trøndelag",
         "node": [
-          6.26328,
-          62.459799
-        ]
+          10.283,
+          63.04
+        ],
+        "town": "Støren"
       },
       "POL_katowice": {
         "name": "Piccola Polonia",

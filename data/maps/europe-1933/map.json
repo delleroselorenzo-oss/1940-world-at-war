@@ -8947,7 +8947,7 @@
       "terrain": "mountains",
       "resource": "food",
       "population": 100,
-      "gdpPerCapita": 4342,
+      "gdpPerCapita": 4340,
       "center": [
         5.324522,
         60.391002
@@ -8970,8 +8970,8 @@
       "isCapital": false,
       "terrain": "forest",
       "resource": "goods",
-      "population": 45,
-      "gdpPerCapita": 4342,
+      "population": 46,
+      "gdpPerCapita": 4340,
       "center": [
         10.199232,
         59.738481
@@ -8994,8 +8994,8 @@
       "isCapital": false,
       "terrain": "hills",
       "resource": null,
-      "population": 49,
-      "gdpPerCapita": 4342,
+      "population": 50,
+      "gdpPerCapita": 4340,
       "center": [
         24.263,
         69.605
@@ -9025,8 +9025,8 @@
       "isCapital": false,
       "terrain": "hills",
       "resource": null,
-      "population": 231,
-      "gdpPerCapita": 4342,
+      "population": 237,
+      "gdpPerCapita": 4340,
       "center": [
         11.581,
         61.28
@@ -9036,7 +9036,7 @@
       "neighbors": [
         {
           "id": "NOR_m_re_e_tr_ndelag",
-          "distanceKm": 308
+          "distanceKm": 207
         },
         {
           "id": "NOR_stlandet",
@@ -9064,8 +9064,8 @@
       "isCapital": false,
       "terrain": "mountains",
       "resource": null,
-      "population": 291,
-      "gdpPerCapita": 4342,
+      "population": 299,
+      "gdpPerCapita": 4340,
       "center": [
         6.42,
         60.63
@@ -9079,7 +9079,7 @@
         },
         {
           "id": "NOR_m_re_e_tr_ndelag",
-          "distanceKm": 204
+          "distanceKm": 336
         },
         {
           "id": "NOR_s_rlandet",
@@ -9103,42 +9103,42 @@
       "isCapital": false,
       "terrain": "hills",
       "resource": "goods",
-      "population": 375,
-      "gdpPerCapita": 4342,
+      "population": 334,
+      "gdpPerCapita": 4340,
       "center": [
-        6.26328,
-        62.459799
+        10.283,
+        63.04
       ],
       "areaKm2": 54533,
       "coastal": true,
       "neighbors": [
         {
           "id": "NOR_hedmark",
-          "distanceKm": 308
+          "distanceKm": 207
         },
         {
           "id": "NOR_hordaland",
-          "distanceKm": 204
+          "distanceKm": 336
         },
         {
           "id": "NOR_nordland",
-          "distanceKm": 515
+          "distanceKm": 340
         },
         {
           "id": "NOR_stlandet",
-          "distanceKm": 412
+          "distanceKm": 402
         },
         {
           "id": "NOR_trondheim",
-          "distanceKm": 235
+          "distanceKm": 42
         },
         {
           "id": "SWE_jamtland",
-          "distanceKm": 390
+          "distanceKm": 180
         },
         {
           "id": "SWE_vasterbotten",
-          "distanceKm": 598
+          "distanceKm": 391
         }
       ]
     },
@@ -9150,8 +9150,8 @@
       "isCapital": false,
       "terrain": "mountains",
       "resource": "food",
-      "population": 73,
-      "gdpPerCapita": 4342,
+      "population": 74,
+      "gdpPerCapita": 4340,
       "center": [
         13.971,
         65.645
@@ -9161,7 +9161,7 @@
       "neighbors": [
         {
           "id": "NOR_m_re_e_tr_ndelag",
-          "distanceKm": 515
+          "distanceKm": 340
         },
         {
           "id": "NOR_troms",
@@ -9190,7 +9190,7 @@
       "terrain": "forest",
       "resource": "goods",
       "population": 218,
-      "gdpPerCapita": 4342,
+      "gdpPerCapita": 4340,
       "center": [
         10.7522,
         59.9139
@@ -9213,8 +9213,8 @@
       "isCapital": false,
       "terrain": "hills",
       "resource": "food",
-      "population": 407,
-      "gdpPerCapita": 4342,
+      "population": 415,
+      "gdpPerCapita": 4340,
       "center": [
         7.99,
         58.15
@@ -9245,7 +9245,7 @@
       "terrain": "hills",
       "resource": "metal",
       "population": 81,
-      "gdpPerCapita": 4342,
+      "gdpPerCapita": 4340,
       "center": [
         5.680004,
         58.970004
@@ -9268,8 +9268,8 @@
       "isCapital": false,
       "terrain": "mountains",
       "resource": "food",
-      "population": 450,
-      "gdpPerCapita": 4342,
+      "population": 459,
+      "gdpPerCapita": 4340,
       "center": [
         10.66,
         59.43
@@ -9287,7 +9287,7 @@
         },
         {
           "id": "NOR_m_re_e_tr_ndelag",
-          "distanceKm": 412
+          "distanceKm": 402
         },
         {
           "id": "NOR_oslo",
@@ -9315,8 +9315,8 @@
       "isCapital": false,
       "terrain": "mountains",
       "resource": null,
-      "population": 407,
-      "gdpPerCapita": 4342,
+      "population": 415,
+      "gdpPerCapita": 4340,
       "center": [
         9.61,
         59.21
@@ -9351,7 +9351,7 @@
       "terrain": "mountains",
       "resource": null,
       "population": 54,
-      "gdpPerCapita": 4342,
+      "gdpPerCapita": 4340,
       "center": [
         19.65,
         68.834
@@ -9386,7 +9386,7 @@
       "terrain": "forest",
       "resource": "goods",
       "population": 68,
-      "gdpPerCapita": 4342,
+      "gdpPerCapita": 4340,
       "center": [
         10.416666,
         63.416657
@@ -9396,7 +9396,7 @@
       "neighbors": [
         {
           "id": "NOR_m_re_e_tr_ndelag",
-          "distanceKm": 235
+          "distanceKm": 42
         }
       ],
       "city": "Trondheim"
@@ -14340,7 +14340,7 @@
         },
         {
           "id": "NOR_m_re_e_tr_ndelag",
-          "distanceKm": 390
+          "distanceKm": 180
         },
         {
           "id": "SWE_dalarna",
@@ -14748,7 +14748,7 @@
       "neighbors": [
         {
           "id": "NOR_m_re_e_tr_ndelag",
-          "distanceKm": 598
+          "distanceKm": 391
         },
         {
           "id": "NOR_nordland",

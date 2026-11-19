@@ -68,7 +68,7 @@ nessun centro nei dati l'ho scelto io. **?** = scelta di cui non sono sicuro.
 | Drammen | Telemark | Skien |
 | Oslo | Østlandet | Moss |
 | Stavanger | Sørlandet | Kristiansand |
-| Trondheim | Møre e Trøndelag | Ålesund |
+| Trondheim | Møre e Trøndelag | Støren (19/11: spostato da Ålesund, sulla costa a fiordi, perché le strade non passassero sul mare) |
 | Katowice | Piccola Polonia | Kielce |
 | Leopoli | Galizia orientale | Drohobyč |
 | Łódź | Polonia centrale | Piotrków **?** |
