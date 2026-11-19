@@ -1,4 +1,4 @@
-import type { ResourceId } from "@waw/shared";
+import { MOVEMENT, type ResourceId } from "@waw/shared";
 
 // useGrouping: in italiano di norma "6000" non ha il punto; lo vogliamo uguale a "18.000".
 const whole = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 0, useGrouping: true });
@@ -34,4 +34,12 @@ export function formatDelay(minutes: number): string {
   const m = Math.round(minutes % 60);
   if (h === 0) return `${m} min`;
   return m === 0 ? `${h} h` : `${h} h ${m}`;
+}
+
+/**
+ * Velocità vera (realistica) da mostrare sulle schede: nel gioco gli spostamenti vanno `MOVEMENT.speedFactor` volte più
+ * veloci per scorrere meglio (orari d'arrivo e percorsi usano quelle), ma le schede restano storiche.
+ */
+export function realKmh(effectiveKmh: number): number {
+  return Math.round((effectiveKmh / MOVEMENT.speedFactor) * 10) / 10;
 }

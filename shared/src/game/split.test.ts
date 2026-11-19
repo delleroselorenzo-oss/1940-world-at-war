@@ -70,7 +70,7 @@ describe("dividere i gruppi", () => {
     let game = place(newGame(), "a", "AAA", cell(1, 2), ["infantry", "artillery"]);
     game = order(game, { type: "move", army: "a", target: cell(14, 2) });
     const arrivalBefore = game.armies.a!.move!.times.at(-1)!;
-    game = advance(game, world, 60);
+    game = advance(game, world, Math.floor(arrivalBefore / 3));
     const here = armyPosition(game.armies.a!, game.time);
     game = order(game, { type: "splitArmy", army: "a", units: ["au1"] });
     const artillery = Object.values(game.armies).find((x) => x.id !== "a")!;

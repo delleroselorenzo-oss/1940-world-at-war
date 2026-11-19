@@ -32,12 +32,11 @@ import {
   type UnitTypeId,
   type LngLat,
   type WorkType,
-  travelKmh,
   remainingVia,
 } from "@waw/shared";
 import type { LoadedMap } from "./map/loadMap.js";
 import { CostList } from "./ui/CostList.js";
-import { formatAmount, formatCountdown, formatDelay } from "./ui/format.js";
+import { formatAmount, formatCountdown, formatDelay, realKmh } from "./ui/format.js";
 import { Flag } from "./ui/Flag.js";
 import { unitImageUrl } from "./ui/unitImages.js";
 import { UnitSheet } from "./UnitSheet.js";
@@ -85,7 +84,8 @@ export function ArmyPanel(props: ArmyPanelProps) {
   const maxHp = army.units.reduce((n, u) => n + UNIT_TYPES[u.type].hp, 0);
   const range = armyRangeKm(army);
   const fighting = foes.length > 0;
-  const speed = armySpeedKmh(army);
+  // Sulle schede le velocità vere (realistiche): il gioco le moltiplica per `MOVEMENT.speedFactor`.
+  const speed = realKmh(armySpeedKmh(army));
   const doctrine = doctrineOf(army.owner);
   // Terreno dove si trova adesso: cambia la velocità fuori strada e la forza.
   const terrain = terrainAt(map.nav, armyPosition(army, now));
@@ -370,8 +370,8 @@ function ArmyInfo({ army, terrain, speed, onClose }: { army: Army; terrain: Terr
                         <span style={{ width: `${hp * 100}%` }} />
                       </span>
                     </td>
-                    <td className={travelKmh(t.speedKmh) === speed && army.units.some((u) => travelKmh(UNIT_TYPES[u.type].speedKmh) > speed) ? "slowest" : undefined}>
-                      {travelKmh(t.speedKmh)}
+                    <td className={t.speedKmh === speed && army.units.some((u) => UNIT_TYPES[u.type].speedKmh > speed) ? "slowest" : undefined}>
+                      {t.speedKmh}
                     </td>
                     <td>{ARMOR_CLASSES.map((c) => t.attack[c].toLocaleString("it-IT")).join(" / ")}</td>
                     <td>{ARMOR_CLASSES.map((c) => t.defense[c].toLocaleString("it-IT")).join(" / ")}</td>
@@ -381,7 +381,7 @@ function ArmyInfo({ army, terrain, speed, onClose }: { army: Army; terrain: Terr
               })}
             </tbody>
           </table>
-          {army.units.some((u) => travelKmh(UNIT_TYPES[u.type].speedKmh) > speed) && (
+          {army.units.some((u) => UNIT_TYPES[u.type].speedKmh > speed) && (
             <p className="muted small-print">In evidenza l'unità più lenta: l'armata va alla sua velocità.</p>
           )}
 

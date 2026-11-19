@@ -252,9 +252,9 @@ describe("aviazione: attacco", () => {
   it("in volo cambia subito rotta verso il bersaglio", () => {
     let game = squadron(atWarGame(), "A1", ["fighter"]);
     game = order(game, { type: "fly", squadron: "s", base: "A2" });
-    game = advance(game, world, 1);
+    game = advance(game, world, 0.5);
     game = order(game, { type: "airStrike", squadron: "s", target: "e" });
-    expect(game.squadrons.s!.flight).toMatchObject({ base: null, departAt: 1, to: center("B1") });
+    expect(game.squadrons.s!.flight).toMatchObject({ base: null, departAt: 0.5, to: center("B1") });
   });
 
   it("se il bersaglio esce dal raggio d'azione l'attacco decade e la squadriglia rientra", () => {
@@ -272,7 +272,7 @@ describe("aviazione: attacco", () => {
   it("annullare l'attacco in volo fa rientrare la squadriglia", () => {
     let game = squadron(atWarGame(), "A1", ["fighter"]);
     game = order(game, { type: "airStrike", squadron: "s", target: "e" });
-    game = advance(game, world, 5);
+    game = advance(game, world, 2);
     game = order(game, { type: "cancelStrike", squadron: "s" });
     expect(game.squadrons.s).toMatchObject({ mission: null, flight: { base: "A2" } });
     expect(error(game, { type: "cancelStrike", squadron: "s" })).toBe("Nessun attacco da annullare.");

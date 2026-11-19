@@ -72,8 +72,9 @@ describe("movimento", () => {
     let game = newGame();
     const army = capitalArmy(game);
     game = order(game, { type: "move", army: army.id, target: cell(8, 2) });
-    game = advance(game, world, 60);
-    const here = armyPosition(game.armies[army.id]!, 60);
+    const half = Math.floor(arrivalTime(game.armies[army.id]!)! / 2);
+    game = advance(game, world, half);
+    const here = armyPosition(game.armies[army.id]!, half);
     game = order(game, { type: "stop", army: army.id });
     expect(game.armies[army.id]!.move).toBeNull();
     expect(game.armies[army.id]!.position).toEqual(here);

@@ -111,7 +111,7 @@ describe("marina", () => {
     fleet.ships.push(newShip(game, "submarine"));
     expect(applyOrder(game, world, "BBB", { type: "sail", fleet: fleet.id, target: cell(5, 2) }).ok).toBe(false);
     game = order(game, "BBB", { type: "sail", fleet: fleet.id, target: cell(20, 4) });
-    game = advance(game, world, 20);
+    game = advance(game, world, Math.floor(game.fleets[fleet.id]!.voyage!.times.at(-1)! / 2));
     game = order(game, "BBB", { type: "stopFleet", fleet: fleet.id });
     const stopped = game.fleets[fleet.id]!;
     expect(stopped.voyage).toBeNull();

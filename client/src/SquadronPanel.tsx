@@ -18,12 +18,11 @@ import {
   transferMissing,
   type GameState,
   type Squadron,
-  travelKmh,
 } from "@waw/shared";
 import type { LoadedMap } from "./map/loadMap.js";
 import { CostList } from "./ui/CostList.js";
 import { SplitForm } from "./ui/SplitForm.js";
-import { formatAmount, formatCountdown, formatDelay } from "./ui/format.js";
+import { formatAmount, formatCountdown, formatDelay, realKmh } from "./ui/format.js";
 
 // Pannello della squadriglia: stato (a terra, in rifornimento, in volo), trasferimento a un'altra base, anche una portaerei
 // (dall'elenco o toccando sulla mappa una delle basi evidenziate o la flotta), attacco a un'armata o a una flotta nemica
@@ -67,7 +66,8 @@ export function SquadronPanel({
   const nation = map.nations.get(sq.owner);
   const mine = sq.owner === game.playerNation;
   const range = squadronRangeKm(sq);
-  const speed = squadronSpeedKmh(sq);
+  // Sulle schede le velocità vere (realistiche): il gioco le moltiplica per `MOVEMENT.speedFactor`.
+  const speed = realKmh(squadronSpeedKmh(sq));
   const countdown = (t: number) => formatCountdown(((t - now) * 60) / game.clock.speed);
   const name = (id: string) => map.provinces.get(id)?.name ?? id;
   const onBase = (id: string) => (game.fleets[id] ? "sulla portaerei" : <>a {link(id)}</>);
@@ -289,7 +289,7 @@ export function SquadronPanel({
                       <span style={{ width: `${health * 100}%` }} />
                     </span>
                   </td>
-                  <td className={groups.length > 1 && travelKmh(t.speedKmh) === speed ? "slowest" : undefined}>{travelKmh(t.speedKmh)}</td>
+                  <td className={groups.length > 1 && t.speedKmh === speed ? "slowest" : undefined}>{t.speedKmh}</td>
                   <td className={groups.length > 1 && t.rangeKm === range ? "slowest" : undefined}>{formatAmount(t.rangeKm)}</td>
                   <td>{formatDelay(t.refuelMinutes)}</td>
                 </tr>

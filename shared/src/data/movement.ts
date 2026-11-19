@@ -6,8 +6,10 @@ export const MOVEMENT = {
    * convogli e aerei. Le distanze restano vere, i tempi si accorciano (l'Europa è grande). Non tocca produzione,
    * costruzioni, lavori e rifornimenti. Anche le soste per salire e scendere dal treno si accorciano allo stesso modo,
    * così il treno conviene sulle stesse distanze di prima. Vedi docs/proposta-rete-strade.md.
+   * Dal 19/11/2026 ×6 (prima ×3): il gioco scorreva poco. Le schede dell'interfaccia mostrano le velocità vere
+   * (`realKmh` nel client); orari d'arrivo e percorsi usano quelle moltiplicate.
    */
-  speedFactor: 3,
+  speedFactor: 6,
   /** Fuori strada si va a questa frazione della velocità dell'unità. */
   offRoadFactor: 0.5,
   /** Su strada si va alla velocità piena dell'unità. */

@@ -59,7 +59,7 @@ describe("convogli", () => {
     // Sulla mappa vera le rotte sono lunghe centinaia di km; qui il tratto dalla porta al porto, col fattore di velocità,
     // dura meno di un turno di combattimento: lo si rallenta come fosse più lungo.
     const [c] = convoys(game);
-    c!.voyage!.times = c!.voyage!.times.map((t) => DAY + (t - DAY) * 4);
+    c!.voyage!.times = c!.voyage!.times.map((t) => DAY + (t - DAY) * 8);
     game = advance(game, world, DAY + 6 * 60);
     expect(convoys(game)).toHaveLength(0);
     expect(game.events.some((e) => e.type === "convoySunk" && e.owner === "AAA" && e.by === "BBB")).toBe(true);

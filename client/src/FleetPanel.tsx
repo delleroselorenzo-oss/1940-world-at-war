@@ -29,13 +29,12 @@ import {
   type Fleet,
   type GameState,
   type LngLat,
-  travelKmh,
 } from "@waw/shared";
 import type { LoadedMap } from "./map/loadMap.js";
 import { CostList } from "./ui/CostList.js";
 import { SplitForm } from "./ui/SplitForm.js";
 import { ResourceIcon } from "./ui/ResourceIcon.js";
-import { formatAmount, formatCountdown } from "./ui/format.js";
+import { formatAmount, formatCountdown, realKmh } from "./ui/format.js";
 
 // Pannello della flotta: dove si trova (porto, zona di mare, rotta), "Naviga" (il prossimo tocco sulla mappa dà la meta:
 // un punto di mare o una provincia costiera, dove la flotta va al suo approdo), "Ferma", porti vicini, composizione, mantenimento.
@@ -105,7 +104,7 @@ function ConvoyPanel({ map, fleet, game, now, onSelectProvince, onClose, ref }: 
           </p>
           <p className="muted small">
             {gate ? `Entrato da: ${gate}. ` : ""}
-            {travelKmh(CONVOY.kmh)} km/h. Il convoglio non spara: lo attaccano le navi nemiche entro la loro vista (sottomarini compresi), l'artiglieria della
+            {CONVOY.kmh} km/h. Il convoglio non spara: lo attaccano le navi nemiche entro la loro vista (sottomarini compresi), l'artiglieria della
             costa e gli aerei; arriva solo il carico rimasto. Una scorta di navi da guerra vicina combatte per lui.
           </p>
         </div>
@@ -180,7 +179,7 @@ function TransportPanel({ map, fleet, game, now, onSelectProvince, onClose, ref 
             )}
           </p>
           <p className="muted small">
-            {travelKmh(NAVAL.transportKmh)} km/h. Il trasporto non spara: in mare lo colpiscono navi e aerei nemici, durante l'imbarco e lo sbarco anche le
+            {NAVAL.transportKmh} km/h. Il trasporto non spara: in mare lo colpiscono navi e aerei nemici, durante l'imbarco e lo sbarco anche le
             armate nemiche vicine alla costa. Una scorta di navi da guerra vicina combatte per lui.
           </p>
         </div>
@@ -200,7 +199,8 @@ function TransportPanel({ map, fleet, game, now, onSelectProvince, onClose, ref 
 function WarFleetPanel({ map, fleet, game, now, error, mode, onMode, onSail, onStop, onSplit, onSelectSquadron, onSelectProvince, onClose, ref }: FleetPanelProps) {
   const nation = map.nations.get(fleet.owner);
   const mine = fleet.owner === game.playerNation;
-  const speed = fleetSpeedKmh(fleet);
+  // Sulle schede le velocità vere (realistiche): il gioco le moltiplica per `MOVEMENT.speedFactor`.
+  const speed = realKmh(fleetSpeedKmh(fleet));
   const health = fleetHealth(fleet);
   const countdown = (t: number) => formatCountdown(((t - now) * 60) / game.clock.speed);
   const link = (id: string) => (
@@ -361,7 +361,7 @@ function WarFleetPanel({ map, fleet, game, now, error, mode, onMode, onSail, onS
                       <span style={{ width: `${h * 100}%` }} />
                     </span>
                   </td>
-                  <td className={groups.length > 1 && travelKmh(t.speedKmh) === speed ? "slowest" : undefined}>{travelKmh(t.speedKmh)}</td>
+                  <td className={groups.length > 1 && t.speedKmh === speed ? "slowest" : undefined}>{t.speedKmh}</td>
                   <td>{t.sightKm}</td>
                   <td>{t.rangeKm || "—"}</td>
                 </tr>
