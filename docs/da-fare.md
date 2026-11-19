@@ -82,7 +82,7 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 - [x] **Ripartizione del danno come nel wiki del riferimento** (19/11) (pagina COMBAT): per classe in base al numero di unità,
   dentro la classe per tipo di unità in base al numero, dentro il tipo divisa in parti uguali; le unità di un tipo muoiono
   solo quando la vita del tipo scende sotto il 50%. Il fuoco mirato è una regola nostra (lì non c'è): da decidere dopo.
-- [ ] **Navi e aerei come il wiki:** le navi (`applyShipDamage`) e gli aerei colpiti dalla contraerea (`damageAircraft`)
+- [x] **Navi e aerei come il wiki** (19/11): le navi (`applyShipDamage`) e gli aerei colpiti dalla contraerea (`damageAircraft`)
   usano ancora "prima il più malconcio"; da allineare alla ripartizione delle armate (per tipo, parti uguali sopra metà).
 - [ ] **Danno a più armate** (wiki: chi attacca colpisce anche le altre armate nemiche entro 5 km dal bersaglio, diviso
   in base al numero di unità).

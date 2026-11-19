@@ -5,7 +5,7 @@ import type { LngLat } from "../map/types.js";
 import { flatKm, provinceIdAt } from "../nav/grid.js";
 import { seaZoneAt } from "../nav/sea.js";
 import type { NavData } from "../nav/types.js";
-import { applyDamage, armyHealth, canFireAtRange, damageAgainst, efficiency, groupWeight, isAttacking, noDamage } from "./combat.js";
+import { applyDamage, armyHealth, canFireAtRange, damageAgainst, efficiency, groupWeight, isAttacking, noDamage, spreadDamage } from "./combat.js";
 import { atWar, logEvent, pairKey, relationOf, viewersOf } from "./diplomacy.js";
 import { detected, revealSubmarine } from "./submarines.js";
 import { armyPosition } from "./movement.js";
@@ -127,17 +127,17 @@ export function artilleryDamageTo(army: Army, target: Fleet, km: number): Record
   return { surface: total * (surface / n), sub: 0 };
 }
 
-/** Applica il danno alle navi (dentro ogni classe prima la più malconcia). Restituisce le navi rimaste a galla. */
+/**
+ * Applica il danno alle navi, come per le armate (wiki del riferimento, `spreadDamage`): dentro ogni classe tra i tipi di
+ * nave in base al numero, in parti uguali sopra metà vita del tipo, poi una nave alla volta. Restituisce quelle a galla.
+ */
 export function applyShipDamage(ships: Ship[], damage: Record<ShipClass, number>): Ship[] {
-  for (const c of SHIP_CLASSES) {
-    let left = damage[c];
-    for (const s of ships.filter((x) => shipClass(x.type) === c).sort((a, b) => a.hp - b.hp || (a.id < b.id ? -1 : 1))) {
-      if (left <= 0) break;
-      const hit = Math.min(s.hp, left);
-      s.hp -= hit;
-      left -= hit;
-    }
-  }
+  for (const c of SHIP_CLASSES)
+    spreadDamage(
+      ships.filter((x) => shipClass(x.type) === c),
+      damage[c],
+      (t) => SHIP_TYPES[t as Ship["type"]].hp,
+    );
   return ships.filter((s) => s.hp > 1e-6);
 }
 

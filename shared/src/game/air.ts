@@ -9,7 +9,7 @@ import { flatKm, provinceIdAt } from "../nav/grid.js";
 import { seaZoneAt } from "../nav/sea.js";
 import type { NavData } from "../nav/types.js";
 import { buildingLevel, fortDamageFactor } from "./buildings.js";
-import { applyDamage, armyAntiAir, efficiency, groupWeight, isAttacking, lerp, lowerMorale, moraleDamage, noDamage } from "./combat.js";
+import { applyDamage, armyAntiAir, efficiency, groupWeight, isAttacking, lerp, lowerMorale, moraleDamage, noDamage, spreadDamage } from "./combat.js";
 import { atWar, hasAgreement, logEvent, viewersOf } from "./diplomacy.js";
 import { detected } from "./submarines.js";
 import { mapIndex } from "./mapIndex.js";
@@ -519,15 +519,12 @@ function strikeArmy(s: GameState, world: { map: MapData; nav?: NavData }, sq: Sq
   if (squadronDestroyed) delete s.squadrons[sq.id];
 }
 
-/** Danno della contraerea agli aerei: colpisce prima il più malconcio, così le perdite arrivano una alla volta. Modifica gli aerei. */
+/**
+ * Danno della contraerea agli aerei, come per le armate (wiki del riferimento, `spreadDamage`): tra i tipi di aereo in
+ * base al numero, in parti uguali sopra metà vita del tipo, poi uno alla volta. Modifica gli aerei.
+ */
 function damageAircraft(aircraft: Aircraft[], damage: number): Aircraft[] {
-  let left = damage;
-  for (const a of [...aircraft].sort((x, y) => x.hp - y.hp || (x.id < y.id ? -1 : 1))) {
-    if (left <= 0) break;
-    const hit = Math.min(a.hp, left);
-    a.hp -= hit;
-    left -= hit;
-  }
+  spreadDamage(aircraft, damage, (t) => AIRCRAFT_TYPES[t as Aircraft["type"]].hp);
   return aircraft.filter((a) => a.hp > 1e-6);
 }
 

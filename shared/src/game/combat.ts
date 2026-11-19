@@ -136,29 +136,48 @@ export function lowerMorale(s: GameState, province: string | null, amount: numbe
  * Il danno che avanza (un tipo distrutto) passa agli altri tipi della stessa classe. Restituisce le unità sopravvissute.
  */
 export function applyDamage(units: Unit[], damage: Record<ArmorClass, number>): Unit[] {
-  for (const c of ARMOR_CLASSES) {
-    let left = damage[c];
-    if (left <= 0) continue;
-    // Si ripete finché avanza danno e ci sono unità vive della classe (un tipo distrutto passa il resto agli altri).
-    for (let round = 0; round < 8 && left > 1e-9; round++) {
-      const alive = units.filter((u) => UNIT_TYPES[u.type].armor === c && u.hp > 1e-6);
-      if (alive.length === 0) break;
-      const types = [...new Set(alive.map((u) => u.type))].sort();
-      let spent = 0;
-      for (const t of types) {
-        const ofType = alive.filter((u) => u.type === t);
-        spent += damageType(ofType, (left * ofType.length) / alive.length);
-      }
-      left -= spent;
-    }
-  }
+  for (const c of ARMOR_CLASSES)
+    spreadDamage(
+      units.filter((u) => UNIT_TYPES[u.type].armor === c),
+      damage[c],
+      (t) => UNIT_TYPES[t as Unit["type"]].hp,
+    );
   // Sotto un centesimo di punto l'unità è persa (evita resti dovuti agli arrotondamenti).
   return units.filter((u) => u.hp > 1e-6);
 }
 
+/** Qualsiasi cosa con punti vita e un tipo: unità di terra, navi, aerei. */
+export interface Damageable {
+  id: string;
+  type: string;
+  hp: number;
+}
+
+/**
+ * Ripartizione del wiki del riferimento per un gruppo dello stesso bersaglio (una classe di armatura, una classe di
+ * navi, gli aerei di una squadriglia): il danno `d` si divide tra i tipi in base al numero, dentro il tipo in parti
+ * uguali sopra `COMBAT.lossThreshold` della sua vita, poi una alla volta; quello che avanza da un tipo distrutto passa
+ * agli altri. Modifica `items` (le unità morte restano a 0: le toglie chi chiama). Restituisce il danno assorbito.
+ */
+export function spreadDamage<T extends Damageable>(items: T[], d: number, maxHp: (type: string) => number): number {
+  let left = d;
+  for (let round = 0; round < 8 && left > 1e-9; round++) {
+    const alive = items.filter((u) => u.hp > 1e-6);
+    if (alive.length === 0) break;
+    const types = [...new Set(alive.map((u) => u.type))].sort();
+    let spent = 0;
+    for (const t of types) {
+      const ofType = alive.filter((u) => u.type === t);
+      spent += damageType(ofType, (left * ofType.length) / alive.length, maxHp(t));
+    }
+    left -= spent;
+  }
+  return d - left;
+}
+
 /** Danno `d` alle unità di un solo tipo (modifica le unità); restituisce il danno davvero assorbito. */
-function damageType(ofType: Unit[], d: number): number {
-  const max = UNIT_TYPES[ofType[0]!.type].hp * ofType.length;
+function damageType<T extends Damageable>(ofType: T[], d: number, unitHp: number): number {
+  const max = unitHp * ofType.length;
   let left = d;
   // 1. Sopra la soglia: in parti uguali, senza perdite (ognuna resta con almeno un centesimo di punto).
   const hp = ofType.reduce((n, u) => n + u.hp, 0);
