@@ -8,20 +8,19 @@ import { COMPACT_ZOOM, CompactMarker, Figure, leadAircraft, Pin, placeTag, tagBo
 
 // Squadriglie sulla mappa: una pedina dipinta (l'aereo più numeroso, a parità il più costoso, con la sua stazza) voltata
 // nel senso del volo, con accanto il cartellino (aerei, salute, colore della nazione); senza la figura, un gettone tondo
-// con la sagoma di un aereo. A terra sta accanto al centro della base (a destra); se nella base ci sono armate ferme si
-// mette in fila dopo di loro, alla stessa altezza, perché sono corpi diversi e devono vedersi tutti (`ArmyLayer`); in volo
+// con la sagoma di un aereo. A terra sta dal lato opposto delle armate: a sinistra del centro della base (in città a
+// sinistra dello stemma), con i piedi alla stessa altezza e il cartellino a sinistra della figura, senza segnaposto;
+// più squadriglie nella stessa base in fila verso sinistra. Da lontano il segnalino sta a sinistra del punto; in volo
 // scorre lungo la rotta e si alza sopra la sua ombra: sale dopo il decollo, resta in quota verso il bersaglio e sopra
 // di lui, scende solo arrivando a una base (`squadronAltitude`).
 // Per la squadriglia selezionata: la rotta fino alla base d'arrivo e, a terra, il cerchio della portata.
 // Le dimensioni sono in pixel dello schermo, un po' più grandi avvicinandosi (`tokenScale`).
 
 const RADIUS = 11;
-/** Spostamento a destra del centro della base, per stare accanto alle armate. */
-const GROUND_OFFSET_X = 26;
-/** Distanza orizzontale tra squadriglie in fila dopo le armate ferme nella base. */
+/** Segnalino della vista da lontano: spostamento a sinistra del centro della base (le armate stanno sopra). */
+const GROUND_OFFSET_X = 16;
+/** Distanza orizzontale tra più squadriglie a terra nella stessa base (figura e cartellino). */
 const ROW_GAP = 80;
-/** Distanza verticale tra più squadriglie nella stessa base. */
-const STACK_GAP = 40;
 /** Distanza tra i segnalini piccoli impilati (vista da lontano). */
 const COMPACT_GAP = 22;
 /** Altezza in quota della figura sopra la sua ombra. */
@@ -69,7 +68,7 @@ export class SquadronLayer {
   private selected: string | null = null;
   private size = 1;
 
-  /** Le armate si aggiornano prima: dicono dove finisce la loro fila in ogni base. */
+  /** Le armate dicono quanto spazio lascia lo stemma della città sul punto. */
   constructor(private readonly map: LoadedMap, private readonly armies?: ArmyLayer) {
     this.container.sortableChildren = true;
   }
@@ -105,27 +104,27 @@ export class SquadronLayer {
       const [x, y] = project(squadronPosition(this.fleets, sq, this.map.data, now));
       let dx = 0;
       let dy = 0;
-      let inRow = false;
-      if (!sq.flight) {
+      const grounded = !sq.flight;
+      if (grounded) {
         const k = stacked.get(sq.base) ?? 0;
         stacked.set(sq.base, k + 1);
-        const slot = badge.small ? null : this.armies?.groundSlotAfterArmies(x, y);
-        if (slot) {
-          // In fila dopo le armate (posto già in pixel dello schermo, scalato).
-          dx = slot.dx / size + k * ROW_GAP;
-          dy = slot.dy / size;
-          inRow = true;
+        if (badge.small) {
+          dx = -GROUND_OFFSET_X;
+          dy = -k * COMPACT_GAP;
         } else {
-          dx = badge.small ? GROUND_OFFSET_X * 0.6 : GROUND_OFFSET_X;
-          dy = -k * (badge.small ? COMPACT_GAP : STACK_GAP);
+          // A sinistra: la figura appena fuori dallo stemma (o dal punto), il cartellino ancora più a sinistra.
+          const clearance = this.armies?.clearanceAt(x, y) ?? 0;
+          const half = badge.hasFigure ? badge.fig.width / 2 : RADIUS;
+          dx = -(clearance / size + half + 2) - k * ROW_GAP;
+          dy = clearance > 0 ? 3 / size : 0;
         }
       }
+      if (badge.hasFigure) placeTagSide(badge, grounded && !badge.small);
       badge.x = x + dx * size * inv;
       badge.y = y + dy * size * inv;
-      // A terra la squadriglia sta accanto alla base: il segnaposto è sulla base.
-      // In fila con le armate niente linea: attraverserebbe i loro cartellini, e la fila dice già dove sta.
+      // Il segnaposto serve solo da lontano: da vicino la figura posa i piedi accanto alla base, come le armate.
       badge.pin.set(-dx, -dy, this.map.nations.get(sq.owner)?.color ?? "#888888", sq.owner === this.playerNation);
-      badge.pin.graphics.visible = !inRow;
+      badge.pin.graphics.visible = !grounded || badge.small;
       badge.container.position.set(badge.x, badge.y);
       badge.container.scale.set(inv * size);
       const altitude = badge.hasFigure && !badge.small ? squadronAltitude(this.fleets, sq, this.map.data, now) : 0;
@@ -236,6 +235,12 @@ export class SquadronLayer {
       .fill({ color: RANGE_COLOR, alpha: 0.06 })
       .stroke({ width: 1.5 * px, color: RANGE_COLOR, alpha: 0.7 });
   }
+}
+
+/** Cartellino a destra della figura (in volo) o a sinistra (a terra, dal lato opposto delle armate). */
+function placeTagSide(badge: Badge, left: boolean): void {
+  placeTag(badge.tag, badge.fig);
+  if (left) badge.tag.container.x = -badge.fig.width / 2 - 2 - badge.tag.width;
 }
 
 /** Sagoma stilizzata di un aereo visto dall'alto, al centro del gettone. */
