@@ -20,6 +20,7 @@ import type { Feature, FeatureCollection, MultiPolygon, Point, Polygon, Position
 import { haversineKm, type LngLat, type MainResourceId, type MapData, type Nation, type Province } from "@waw/shared";
 import { EMPTY, FOREIGN_LAND, Raster, SEA } from "./lib/raster.js";
 import { renderPreview } from "./lib/preview.js";
+import { OUTSIDE_FOREIGN, provinceTopology } from "./lib/topology.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const RAW = join(ROOT, "raw");
@@ -41,6 +42,12 @@ const SOURCES = {
 const INPUT_SIMPLIFY = 0.01;
 /** Semplificazione delle forme in uscita per il client (gradi, ~2 km). */
 const OUTPUT_SIMPLIFY = 0.02;
+/** Passo della griglia fine da cui si ricavano le forme con i lati in comune (gradi, ~1 km). */
+const SHAPE_STEP = 0.01;
+/** Passate di riempimento delle fessure tra le forme (celle): chiude fessure fino a ~6 km, i laghi più larghi restano. */
+const GAP_FILL_PASSES = 3;
+/** Pezzi staccati di una provincia sotto questa grandezza (celle) passano al vicino. */
+const MIN_PART_CELLS = 8;
 /** Un pezzo di suddivisione è considerato "tutto dentro" una nazione oltre questa quota. */
 const DOMINANT_SHARE = 0.95;
 /** Pezzi di bordo più piccoli di così (e sotto il 5% della suddivisione) sono scarti di ritaglio. */
@@ -443,10 +450,26 @@ async function main() {
   provinces.sort((a, b) => a.id.localeCompare(b.id));
 
   // 6. Output.
-  const shapes = provinces.map((p) => {
-    const simplified = turf.simplify(turf.feature(fullShapes.get(p)!), { tolerance: OUTPUT_SIMPLIFY, highQuality: false });
-    return turf.feature(roundCoords(simplified.geometry), { id: p.id });
+  // Forme con i lati in comune tra province vicine (niente fessure), dalla griglia fine; i tratti di confine vanno in
+  // borders.json per il disegno dei confini tra province e tra stati.
+  console.log("· Forme con i lati in comune");
+  const shapeRaster = new Raster(config.bbox, SHAPE_STEP);
+  for (const g of [...foreignLand, ...excludedLand]) shapeRaster.fill(g, FOREIGN_LAND);
+  provinces.forEach((p, i) => shapeRaster.fill(fullShapes.get(p)!, i + 1));
+  shapeRaster.markSea(MIN_SEA_CELLS * (config.rasterStepDeg / SHAPE_STEP) ** 2);
+  const topo = provinceTopology(shapeRaster, { fillPasses: GAP_FILL_PASSES, minPartCells: MIN_PART_CELLS, tolerance: OUTPUT_SIMPLIFY });
+  const shapes = provinces.map((p, i) => {
+    const geometry = topo.shapes.get(i + 1);
+    if (!geometry) throw new Error(`La provincia ${p.id} non ha forma sulla griglia fine`);
+    return turf.feature(geometry, { id: p.id });
   });
+  const side = (v: number) => (v > 0 ? provinces[v - 1]!.id : v === OUTSIDE_FOREIGN ? "*" : "");
+  // `a` è sempre una provincia (il mare e la terra straniera stanno in `b`).
+  const borders = topo.chains.map((c) =>
+    c.left > 0 ? { a: side(c.left), b: side(c.right), points: c.points } : { a: side(c.right), b: side(c.left), points: [...c.points].reverse() },
+  );
+  writeFileSync(join(OUT, "borders.json"), JSON.stringify({ borders }) + "\n");
+  console.log(`  ${borders.length} tratti di confine, ${borders.reduce((n, b) => n + b.points.length, 0)} punti`);
   const map: MapData = {
     id: config.id,
     name: config.name,
@@ -931,13 +954,6 @@ function clipToBbox(f: Feature<Shape>, bbox: [number, number, number, number]): 
 
 function simplify<T extends Feature<Shape>>(f: T): T {
   return turf.simplify(f, { tolerance: INPUT_SIMPLIFY, highQuality: false, mutate: false }) as T;
-}
-
-function roundCoords(shape: Shape): Shape {
-  const r = (ring: Position[]) => ring.map(([lng, lat]) => [round(lng!), round(lat!)]);
-  return shape.type === "Polygon"
-    ? { type: "Polygon", coordinates: shape.coordinates.map(r) }
-    : { type: "MultiPolygon", coordinates: shape.coordinates.map((rings) => rings.map(r)) };
 }
 
 function round(n: number): number {

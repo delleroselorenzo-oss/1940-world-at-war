@@ -6,18 +6,16 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 ## 1. Aspetto della mappa (adesso)
 
 - [x] **Province-città** ritagliate (18/11, `docs/province-citta.md`).
-- [ ] **Conquista dal nodo** e **strade rifatte** (deciso il 18/11, `docs/province-citta.md`): le 86 città
-  diventano province piccole a sé (forma irregolare ~20 km), la campagna intorno prende il nome della regione storica e
-  il nodo sul centro abitato più grande; popolazione e produzione divise in proporzione; Danzica e Lussemburgo restano
-  solo città. Una provincia si conquista passando dal suo nodo, anche se ci sono nemici altrove dentro. Poi si rifà la
-  rete delle strade (oggi ci sono linee sovrapposte, es. South West e Norfolk).
+- [ ] **Conquista dal nodo** (deciso il 18/11, `docs/province-citta.md`): una provincia si conquista passando dal suo
+  nodo, anche se ci sono nemici altrove dentro.
+- [x] **Strade rifatte** senza incroci (19/11): tolta la più lunga di due strade che si incrociano se resta un giro al
+  massimo doppio (129 strade), le altre piegate; 2 tolte e 6 piegate a mano in `links.config.json`.
 - [x] **Quinta città** per Regno Unito (Bristol) e Jugoslavia (Lubiana) (18/11).
 - [ ] **Punti vittoria e soglia** nella partita (10 per città, 35% di default) e **scelta delle nazioni giocabili** nella
   "Nuova partita" (poi nella lobby).
 
-- [ ] **Confini delle province e degli stati.** Da vicino ci sono spazi vuoti e triangoli sbagliati lungo i confini. Forme più
-  semplici (si può rinunciare a un po' di precisione geografica) con i lati in comune tra province vicine; confini tra
-  stati spessi e scuri, quelli tra province sottili e scuri, visibili anche nella mappa del rilievo.
+- [x] **Confini delle province e degli stati** (19/11): lati in comune tra province vicine (da una griglia fine,
+  semplificati a ~2 km), confini tra stati spessi e scuri, tra province sottili e scuri, in tutte le modalità.
 - [x] **Nomi delle nazioni** in grande quando si guarda da lontano, e livelli di dettaglio per zoom (18/11).
 - [ ] **Colori.** Decidere se la mappa di partenza colora per nazione o per rapporto con te (tu chiaro, nemici rossi, gli
   altri verdi, come nell'originale; da noi è la modalità Diplomazia).

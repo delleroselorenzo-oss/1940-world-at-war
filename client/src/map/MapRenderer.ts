@@ -13,7 +13,7 @@ import { HitIndex, type ProjectedShape } from "./geometry.js";
 import { placeLabels, type LabelCandidate } from "./labels.js";
 import { NationLabels } from "./NationLabels.js";
 import type { LoadedMap } from "./loadMap.js";
-import { borderEdges, type BorderEdge } from "./nationBorders.js";
+import { isNationBorder } from "./nationBorders.js";
 import { FILL_ALPHA, moraleColor, STANDING_COLORS, type MapMode, type Standing } from "./mapModes.js";
 import { project, unproject } from "./projection.js";
 
@@ -50,10 +50,12 @@ export interface MapRendererCallbacks {
 
 const SEA_COLOR = "#a9c4d4";
 const BORDER_COLOR = "#2a2a2a";
+/** Spessore in pixel dei confini tra province (e delle coste), uguale a ogni zoom. */
+const PROVINCE_BORDER_PX = 1.3;
 /** Confini tra stati, sopra quelli delle province. */
 const NATION_BORDER_COLOR = "#1c1c1c";
 /** Spessore in pixel dei confini tra stati, uguale a ogni zoom. */
-const NATION_BORDER_PX = 2.4;
+const NATION_BORDER_PX = 3;
 /** Nebbia di guerra: velo sulle province che non si vedono. */
 const FOG_COLOR = "#59626d";
 const FOG_ALPHA = 0.3;
@@ -101,8 +103,7 @@ export class MapRenderer {
   private readonly provinceBorders = new Graphics();
   /** Confini tra stati: lati delle province che toccano una provincia di un'altra nazione. */
   private readonly nationBorders = new Graphics();
-  private readonly edges: BorderEdge[];
-  /** Scala a cui sono stati disegnati i confini tra stati (si ridisegnano quando cambia lo zoom). */
+  /** Scala a cui sono stati disegnati i confini (si ridisegnano quando cambia lo zoom). */
   private nationBorderScale = 0;
   private readonly fog = new Graphics();
   private style: ProvinceStyle = { mode: "political", owners: {}, morale: {}, standings: {}, visible: null };
@@ -143,7 +144,6 @@ export class MapRenderer {
     this.terrain = new TerrainLayer(map.nav);
     this.links = new LinkLayer(map.links);
     this.sea = new SeaLayer(map.nav);
-    this.edges = borderEdges(map.shapes, (id) => map.provinces.get(id)?.neighbors.map((n) => n.id) ?? []);
   }
 
   async mount(host: HTMLElement): Promise<void> {
@@ -305,9 +305,6 @@ export class MapRenderer {
   }
 
   private drawProvinces(): void {
-    for (const shape of this.map.shapes)
-      for (const rings of shape.polygons)
-        for (const ring of rings) this.provinceBorders.poly(ring).stroke({ width: 1, color: BORDER_COLOR, alpha: 0.8, pixelLine: true });
     this.drawFills();
     this.drawNationBorders();
     this.nationLabels.setOwners(this.style.owners);
@@ -341,8 +338,6 @@ export class MapRenderer {
     const fills = this.fills.clear();
     // I colori stanno sopra il rilievo, semitrasparenti; nella modalità Rilievo non ci sono.
     fills.alpha = FILL_ALPHA[this.style.mode];
-    // Nella mappa politica le province hanno già il colore della nazione: i loro confini restano marcati.
-    this.provinceBorders.alpha = this.style.mode === "political" ? 0.7 : 0.35;
     if (this.style.mode === "terrain") return;
     for (const shape of this.ordered()) {
       const color = this.fillColor(shape.id);
@@ -350,16 +345,25 @@ export class MapRenderer {
     }
   }
 
-  /** Lati tra province di nazioni diverse, con uno spessore fisso in pixel (si ridisegnano quando cambia lo zoom). */
+  /**
+   * Confini con uno spessore fisso in pixel (si ridisegnano quando cambia lo zoom): sottili tra le province e lungo le
+   * coste, spessi tra province di nazioni diverse. Tratti in comune tra le province, quindi senza buchi.
+   */
   private drawNationBorders(): void {
-    const g = this.nationBorders.clear();
-    const width = NATION_BORDER_PX / this.cam.scale;
-    for (const e of this.edges) {
-      if (this.ownerOf(e.province) === this.ownerOf(e.neighbor)) continue;
-      const [x1, y1, x2, y2] = e.coords;
-      g.moveTo(x1, y1).lineTo(x2, y2);
+    const thin = this.provinceBorders.clear();
+    const thick = this.nationBorders.clear();
+    const owner = (id: string) => this.ownerOf(id);
+    const thinStyle = { width: PROVINCE_BORDER_PX / this.cam.scale, color: BORDER_COLOR, alpha: 0.85, cap: "round", join: "round" } as const;
+    const thickStyle = { width: NATION_BORDER_PX / this.cam.scale, color: NATION_BORDER_COLOR, alpha: 0.8, cap: "round", join: "round" } as const;
+    // Un tratto alla volta: un solo percorso con decine di migliaia di punti supera il limite dei vertici di un disegno.
+    for (const e of this.map.borders) {
+      const nation = isNationBorder(e, owner);
+      const g = nation ? thick : thin;
+      const c = e.coords;
+      g.moveTo(c[0]!, c[1]!);
+      for (let i = 2; i < c.length; i += 2) g.lineTo(c[i]!, c[i + 1]!);
+      g.stroke(nation ? thickStyle : thinStyle);
     }
-    g.stroke({ width, color: NATION_BORDER_COLOR, alpha: 0.7, cap: "round", join: "round" });
     this.nationBorderScale = this.cam.scale;
   }
 

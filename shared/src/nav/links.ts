@@ -25,6 +25,8 @@ const SIMPLIFY_DEG = 0.01;
 const STRAIGHTEN_TOLERANCES = [Infinity, 0.35, 0.2, 0.12, 0.07, 0.04, 0.02];
 /** Passo del controllo che una linea resti dove deve (km). */
 const CHECK_KM = 1;
+/** Punti del percorso vero così vicini ai centri (km) non diventano gomiti. */
+const TRIM_KM = 5;
 /** C'è una ferrovia se in treno si fa almeno questa parte del collegamento. */
 const RAIL_SHARE = 0.6;
 
@@ -41,6 +43,18 @@ export interface LinkBuildResult {
   links: ProvinceLink[];
   /** Confini senza un passaggio ragionevole. */
   skipped: number;
+  /** Strade tolte perché ne incrociavano altre (con `maxDetour`). */
+  removed: ProvinceLink[];
+  /** Incroci rimasti anche dopo i gomiti (con `maxDetour`). */
+  crossings: [ProvinceLink, ProvinceLink][];
+}
+
+export interface LinkBuildOptions {
+  /**
+   * Senza incroci (`pruneCrossings`): una strada che ne incrocia un'altra si toglie se resta un giro lungo al massimo
+   * questo multiplo; quelle che restano e si incrociano ancora si piegano con un gomito intorno all'altra.
+   */
+  maxDetour?: number;
 }
 
 /**
@@ -52,6 +66,7 @@ export function buildProvinceLinks(
   centers: ReadonlyMap<string, LngLat>,
   terrainFactor?: (cell: number) => number,
   ferries: readonly FerrySpec[] = [],
+  options: LinkBuildOptions = {},
 ): LinkBuildResult {
   const { width, height, province } = nav.grid;
   const ids = nav.provinceIds;
@@ -77,6 +92,8 @@ export function buildProvinceLinks(
     }
 
   const links: ProvinceLink[] = [];
+  /** Per ogni strada, come rifarne la linea evitando dei tratti (per i gomiti intorno agli incroci). */
+  const redo = new Map<ProvinceLink, Remake>();
   let skipped = 0;
   for (const [k, cells] of border) {
     if (cells < MIN_BORDER_CELLS) continue;
@@ -118,13 +135,22 @@ export function buildProvinceLinks(
       flags.push(route.onRoad[s - 1]!);
     }
     if (pts.length < 2) continue;
+    // Via gli uncini vicino ai centri (la strada vera che esce dalla città e torna indietro): sono i punti a meno di
+    // TRIM_KM dagli estremi; la linea dritta parte direttamente dal centro.
+    for (let s = pts.length - 2; s >= 1; s--) {
+      if (flatKm(pts[s]!, from) >= TRIM_KM && flatKm(pts[s]!, to) >= TRIM_KM) continue;
+      pts.splice(s, 1);
+      flags.splice(s, 1);
+    }
     // Le province che il percorso vero attraversa (per le deviazioni anche altre): la linea dritta non esce da lì.
     const allowed = new Set<number>([i, j]);
     if (detour) for (const p of pts) allowed.add(province[cellAt(nav, p)]!);
     allowed.delete(0);
-    const straight = straighten(nav, pts, flags, (c) => allowed.has(province[c]!), (route.bridges ?? []).map((n) => nav.bridges[n]!.at));
+    const bridgeAt = (route.bridges ?? []).map((n) => nav.bridges[n]!.at);
+    const inPair = (c: number) => allowed.has(province[c]!);
+    const straight = straighten(nav, pts, flags, inPair, bridgeAt);
     const { points, onRoad } = straight;
-    links.push({
+    const link: ProvinceLink = {
       a,
       b,
       km: Math.round(route.km * 10) / 10,
@@ -135,7 +161,9 @@ export function buildProvinceLinks(
       bridges: (route.bridges ?? []).map((n) => nav.bridges[n]!.id),
       rail: train !== null && railKm >= RAIL_SHARE * train.km,
       stretch: straight.stretch,
-    });
+    };
+    links.push(link);
+    redo.set(link, (avoid, anywhere) => straighten(nav, pts, flags, anywhere ? anyLand : inPair, bridgeAt, avoid));
   }
   links.push(...harborLinks(nav, center, terrainFactor));
   for (const f of ferries) {
@@ -143,8 +171,58 @@ export function buildProvinceLinks(
     if (link) links.push(link);
     else skipped++;
   }
-  links.sort((p, q) => p.a.localeCompare(q.a) || p.b.localeCompare(q.b));
-  return { links, skipped };
+  let result = links;
+  let removed: ProvinceLink[] = [];
+  let crossings: [ProvinceLink, ProvinceLink][] = [];
+  if (options.maxDetour !== undefined) {
+    ({ links: result, removed, crossings } = pruneCrossings(links, options.maxDetour));
+    crossings = bendAround(result, crossings, redo);
+  }
+  result.sort((p, q) => p.a.localeCompare(q.a) || p.b.localeCompare(q.b));
+  return { links: result, skipped, removed, crossings };
+}
+
+/** Rifà la linea di una strada evitando dei tratti; `anywhere` la lascia passare anche fuori dalle due province. */
+type Remake = (avoid: (p: LngLat, q: LngLat) => boolean, anywhere: boolean) => ReturnType<typeof straighten>;
+
+/**
+ * Gomiti intorno agli incroci rimasti: per ogni coppia che si incrocia si rifà la linea di una delle due (prima la più
+ * lunga) evitando tutte le altre strade; si tiene se così non incrocia più niente. Dà gli incroci che restano.
+ */
+function bendAround(
+  links: ProvinceLink[],
+  crossings: [ProvinceLink, ProvinceLink][],
+  redo: ReadonlyMap<ProvinceLink, Remake>,
+): [ProvinceLink, ProvinceLink][] {
+  const roads = () => links.filter((l) => !l.harbor && !l.ferry);
+  for (const pair of crossings) {
+    if (!linksCross(pair[0], pair[1])) continue;
+    // Prima restando nelle due province, poi (se non basta) passando anche per le province accanto.
+    attempts: for (const anywhere of [false, true])
+      for (const l of [...pair].sort((p, q) => q.km - p.km)) {
+        const remake = redo.get(l);
+        if (!remake) continue;
+        const others = roads().filter((m) => m !== l && m !== pair[0] && m !== pair[1]).concat(pair.filter((m) => m !== l));
+        const probe = { ...l };
+        const avoid = (p: LngLat, q: LngLat) => {
+          probe.points = [p, q];
+          return others.some((m) => linksCross(probe, m));
+        };
+        const bent = remake(avoid, anywhere);
+        const candidate = { ...l, points: bent.points, onRoad: bent.onRoad, stretch: bent.stretch };
+        if (others.some((m) => linksCross(candidate, m))) continue;
+        const at = links.indexOf(l);
+        links[at] = candidate;
+        // La coppia punta ancora alla linea vecchia: si aggiornano anche gli altri incroci che la nominano.
+        for (const c of crossings) for (let k = 0; k < 2; k++) if (c[k] === l) c[k] = candidate;
+        break attempts;
+      }
+  }
+  const kept = roads();
+  const left: [ProvinceLink, ProvinceLink][] = [];
+  for (let i = 0; i < kept.length; i++)
+    for (let j = i + 1; j < kept.length; j++) if (linksCross(kept[i]!, kept[j]!)) left.push([kept[i]!, kept[j]!]);
+  return left;
 }
 
 /**
@@ -159,6 +237,8 @@ export function straighten(
   onRoad: boolean[],
   allowed: (cell: number) => boolean,
   bridges: LngLat[] = [],
+  /** Tratti da evitare (es. perché incrociano un'altra strada). */
+  avoid?: (a: LngLat, b: LngLat) => boolean,
 ): { points: LngLat[]; onRoad: boolean[]; stretch: number } {
   const trueKm = points.slice(1).reduce((km, p, i) => km + flatKm(points[i]!, p), 0);
   // I ponti entrano nella linea come punti (sul tratto più vicino), e restano fissi.
@@ -188,6 +268,7 @@ export function straighten(
   });
   const at = (k: number) => fixed.get(k) ?? points[k]!;
   const clear = (a: LngLat, b: LngLat) => {
+    if (avoid?.(a, b)) return false;
     const steps = Math.max(1, Math.ceil(flatKm(a, b) / CHECK_KM));
     for (let t = 0; t <= steps; t++) {
       const c = cellAt(nav, [a[0] + ((b[0] - a[0]) * t) / steps, a[1] + ((b[1] - a[1]) * t) / steps]);
@@ -442,4 +523,69 @@ function segmentDistance(p: LngLat, a: LngLat, b: LngLat): number {
   const len = dx * dx + dy * dy;
   const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len));
   return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+}
+
+/**
+ * Toglie le strade che si incrociano, come nel gioco di riferimento dove la rete non ha incroci: dalla più lunga alla più
+ * corta, una strada che ne incrocia un'altra si toglie se le sue due province restano collegate da un giro lungo al
+ * massimo `maxDetour` volte la strada (in km veri, anche con traghetti). Approdi e traghetti restano sempre. Dà anche gli
+ * incroci rimasti, da sistemare a mano.
+ */
+export function pruneCrossings(
+  links: readonly ProvinceLink[],
+  maxDetour: number,
+): { links: ProvinceLink[]; removed: ProvinceLink[]; crossings: [ProvinceLink, ProvinceLink][] } {
+  const alive = new Set(links);
+  const roads = links.filter((l) => !l.harbor && !l.ferry);
+  const removed: ProvinceLink[] = [];
+  const byLength = [...roads].sort((p, q) => q.km - p.km || p.a.localeCompare(q.a) || p.b.localeCompare(q.b));
+  for (const l of byLength) {
+    if (!roads.some((m) => m !== l && alive.has(m) && linksCross(l, m))) continue;
+    alive.delete(l);
+    if (detourKm(alive, l.a, l.b, l.km * maxDetour) <= l.km * maxDetour) removed.push(l);
+    else alive.add(l);
+  }
+  const kept = roads.filter((l) => alive.has(l));
+  const crossings: [ProvinceLink, ProvinceLink][] = [];
+  for (let i = 0; i < kept.length; i++)
+    for (let j = i + 1; j < kept.length; j++) if (linksCross(kept[i]!, kept[j]!)) crossings.push([kept[i]!, kept[j]!]);
+  return { links: links.filter((l) => alive.has(l)), removed, crossings };
+}
+
+/** Le due linee si incrociano (non contano i punti in comune, come i centri delle province)? */
+export function linksCross(l: ProvinceLink, m: ProvinceLink): boolean {
+  for (let i = 1; i < l.points.length; i++)
+    for (let j = 1; j < m.points.length; j++) if (segmentsCross(l.points[i - 1]!, l.points[i]!, m.points[j - 1]!, m.points[j]!)) return true;
+  return false;
+}
+
+function segmentsCross(p: LngLat, q: LngLat, r: LngLat, s: LngLat): boolean {
+  const same = (x: LngLat, y: LngLat) => Math.abs(x[0] - y[0]) < 1e-4 && Math.abs(x[1] - y[1]) < 1e-4;
+  if (same(p, r) || same(p, s) || same(q, r) || same(q, s)) return false;
+  const side = (a: LngLat, b: LngLat, c: LngLat) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+  return side(p, q, r) * side(p, q, s) < 0 && side(r, s, p) * side(r, s, q) < 0;
+}
+
+/** Km del giro più corto tra due province sulla rete rimasta (Dijkstra, fermo oltre `limit`). */
+function detourKm(alive: ReadonlySet<ProvinceLink>, from: string, to: string, limit: number): number {
+  const next = new Map<string, ProvinceLink[]>();
+  for (const l of alive) {
+    if (l.harbor) continue;
+    for (const id of [l.a, l.b]) next.set(id, [...(next.get(id) ?? []), l]);
+  }
+  const dist = new Map([[from, 0]]);
+  const done = new Set<string>();
+  for (;;) {
+    let here: string | undefined;
+    let best = Infinity;
+    for (const [id, d] of dist) if (!done.has(id) && d < best) [here, best] = [id, d];
+    if (here === undefined || best > limit) return Infinity;
+    if (here === to) return best;
+    done.add(here);
+    for (const l of next.get(here) ?? []) {
+      const other = l.a === here ? l.b : l.a;
+      const d = best + l.km;
+      if (d < (dist.get(other) ?? Infinity)) dist.set(other, d);
+    }
+  }
 }

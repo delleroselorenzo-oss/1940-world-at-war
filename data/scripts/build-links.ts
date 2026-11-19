@@ -7,14 +7,22 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildProvinceLinks, cellTerrain, decodeNav, flatKm, terrainSpeeds, type FerrySpec, type MapData, type NavFile } from "@waw/shared";
+import { buildProvinceLinks, cellTerrain, decodeNav, flatKm, linksCross, terrainSpeeds, type FerrySpec, type LngLat, type MapData, type NavFile } from "@waw/shared";
 
+/** Una strada che ne incrocia un'altra si toglie se il giro per arrivare lo stesso è al massimo questo multiplo. */
+const MAX_DETOUR = 2;
 const OUT = join(dirname(fileURLToPath(import.meta.url)), "../maps/europe-1933");
 
 const map = JSON.parse(readFileSync(join(OUT, "map.json"), "utf8")) as MapData;
 const nav = decodeNav(JSON.parse(readFileSync(join(OUT, "nav.json"), "utf8")) as NavFile);
 const infantry = terrainSpeeds(["infantry"]);
-const config = JSON.parse(readFileSync(join(OUT, "links.config.json"), "utf8")) as { ferries: FerrySpec[] };
+interface LinkFix {
+  a: string;
+  b: string;
+  /** Punti intermedi della linea, da `a` verso `b`. */
+  via?: LngLat[];
+}
+const config = JSON.parse(readFileSync(join(OUT, "links.config.json"), "utf8")) as { ferries: FerrySpec[]; remove?: LinkFix[]; bends?: LinkFix[] };
 
 // Traghetti: negli stretti tra ogni coppia di rive di province diverse (se non sono già vicine via terra, lo si vede
 // dopo), più quelli scritti a mano in links.config.json.
@@ -28,7 +36,36 @@ const terrain = (cell: number) => infantry[cellTerrain(nav, cell) ?? "plains"];
 const land = buildProvinceLinks(nav, centers, terrain);
 const linked = new Set(land.links.map((l) => [l.a, l.b].sort().join("|")));
 const ferries = [...straitFerries.filter((f) => !linked.has([f.a, f.b].sort().join("|"))), ...config.ferries];
-const { links, skipped } = buildProvinceLinks(nav, centers, terrain, ferries);
+// Strade che si incrociano: si toglie la più lunga se resta un giro lungo al massimo il doppio, le altre si piegano
+// (deciso il 19/11/2026).
+const built = buildProvinceLinks(nav, centers, terrain, ferries, { maxDetour: MAX_DETOUR });
+const { skipped, removed } = built;
+console.log(`${removed.length} strade tolte perché ne incrociavano altre, ${built.crossings.length} incroci rimasti da sistemare a mano.`);
+
+// Correzioni a mano (links.config.json): strade tolte e gomiti.
+const find = (f: LinkFix) => built.links.find((l) => (l.a === f.a && l.b === f.b) || (l.a === f.b && l.b === f.a));
+const links = built.links.filter((l) => !(config.remove ?? []).some((f) => find(f) === l));
+for (const f of config.remove ?? []) if (!find(f)) console.warn(`  ! strada da togliere non trovata: ${f.a} – ${f.b}`);
+for (const f of config.bends ?? []) {
+  const l = find(f);
+  if (!l || !f.via) {
+    console.warn(`  ! strada da piegare non trovata: ${f.a} – ${f.b}`);
+    continue;
+  }
+  const lineKm = (pts: LngLat[]) => pts.slice(1).reduce((km, p, i) => km + flatKm(pts[i]!, p), 0);
+  const trueKm = (l.stretch ?? 1) * lineKm(l.points);
+  const via = l.a === f.a ? f.via : [...f.via].reverse();
+  const points: LngLat[] = [l.points[0]!, ...via, l.points[l.points.length - 1]!];
+  const i = links.indexOf(l);
+  links[i] = { ...l, points, onRoad: points.slice(1).map(() => l.road >= 0.5), stretch: Math.round(Math.max(1, trueKm / lineKm(points)) * 1000) / 1000 };
+}
+const roadsLeft = links.filter((l) => !l.harbor && !l.ferry);
+const left: string[] = [];
+for (let i = 0; i < roadsLeft.length; i++)
+  for (let j = i + 1; j < roadsLeft.length; j++)
+    if (linksCross(roadsLeft[i]!, roadsLeft[j]!)) left.push(`${roadsLeft[i]!.a} – ${roadsLeft[i]!.b}  ×  ${roadsLeft[j]!.a} – ${roadsLeft[j]!.b}`);
+console.log(`Incroci rimasti dopo le correzioni a mano: ${left.length}`);
+for (const s of left) console.log(`  ${s}`);
 writeFileSync(join(OUT, "links.json"), JSON.stringify({ mapId: nav.mapId, links }) + "\n");
 
 const roads = links.filter((l) => !l.harbor);

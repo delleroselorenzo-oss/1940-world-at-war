@@ -6,7 +6,9 @@ File generati da `npm run map:build`: **non modificarli a mano**, cambia `config
 |---|---|
 | `config.json` | Parametri: data dei confini, nazioni incluse (con nome e colore), soglie di area, nomi storici |
 | `map.json` | Dati di gioco (`MapData` di `@waw/shared`): nazioni, province, confinanti con distanze in km |
-| `provinces.geojson` | Forme delle province (semplificate ~2 km) per il rendering nel client |
+| `provinces.geojson` | Forme delle province (semplificate ~2 km, con i lati in comune tra vicine) per il rendering nel client |
+| `borders.json` | Tratti di confine in comune: per ognuno la provincia `a` e cosa c'è dall'altra parte `b` (un'altra provincia, `""` il mare, `"*"` la terra fuori dal gioco) |
+| `links.config.json` | Traghetti scritti a mano e correzioni della rete delle strade (`remove`, `bends`) |
 | `preview.html` | Anteprima per controllare la bozza a occhio (apribile con doppio clic) |
 | `terrain.config.json` | Parametri del terreno delle province (soglie e correzioni a mano con il motivo) |
 | `nav.config.json` | Parametri della rete di movimento: quali fiumi fanno da ostacolo, quali strade e ferrovie |
@@ -30,6 +32,7 @@ Lo script è [`data/scripts/build-europe-1933.ts`](../../scripts/build-europe-19
    dopo il ritaglio; i dati economici scritti per la provincia di prima valgono per città e campagna insieme.
 6. **Risorse principali**: prima i riferimenti storici e i giacimenti di petrolio (`economy.oilFields`), poi le città di ogni nazione prendono risorse diverse tra loro, e circa un terzo delle province rurali riceve una risorsa (mai il petrolio).
 7. **Popolazione e sviluppo** (`economy` in `config.json`): popolazione del 1933, quota urbana e PIL pro capite per nazione; la popolazione si divide tra le province secondo le città (parte urbana) e la superficie (parte rurale, meno a nord e a est), con alcune correzioni a mano; lo sviluppo è quello nazionale con correzioni regionali.
+8. **Forme con i lati in comune** ([`lib/topology.ts`](../../scripts/lib/topology.ts)): le province si dipingono su una griglia di 0,01° (~1 km), le fessure fino a ~6 km tra le forme di CShapes e Natural Earth si riempiono con la provincia più vicina, i pezzetti staccati passano a chi li circonda; poi si leggono i confini tra le celle in tratti che separano esattamente due cose, ognuno semplificato una volta sola (~2 km) con gli estremi fissi. Le due province che condividono un tratto lo usano identico: niente buchi né triangoli lungo i confini.
 
 ## Terreno
 

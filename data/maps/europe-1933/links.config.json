@@ -1,8 +1,147 @@
 {
   "_note": "Traghetti della rete fissa tra le province (build-links.ts). Quelli degli stretti di sea.config.json si aggiungono da soli tra le rive non collegate via terra; qui gli altri passaggi brevi tra isole e continente. Le isole lontane (Baleari, Creta, Egeo, Gotland, Orcadi, Shetland, Ebridi) restano raggiungibili solo con i trasporti.",
   "ferries": [
-    { "a": "FRA_corse", "b": "ITA_sardegna", "name": "Bocche di Bonifacio" },
-    { "a": "EST_hiiumaa", "b": "EST_saaremaa", "name": "Soela" },
-    { "a": "EST_saaremaa", "b": "EST_estonia_occidentale", "name": "Stretto di Muhu" }
+    {
+      "a": "FRA_corse",
+      "b": "ITA_sardegna",
+      "name": "Bocche di Bonifacio"
+    },
+    {
+      "a": "EST_hiiumaa",
+      "b": "EST_saaremaa",
+      "name": "Soela"
+    },
+    {
+      "a": "EST_saaremaa",
+      "b": "EST_estonia_occidentale",
+      "name": "Stretto di Muhu"
+    }
+  ],
+  "_note_fixes": "Correzioni a mano degli incroci rimasti dopo pruneCrossings (19/11/2026): strade da togliere (remove) e gomiti scritti a mano (bends: punti intermedi da a verso b; i tempi restano quelli della strada vera).",
+  "remove": [
+    {
+      "a": "CZE_ostrava",
+      "b": "POL_piccola_polonia",
+      "why": "passa per altre province; si arriva da Katowice"
+    },
+    {
+      "a": "GBR_powys",
+      "b": "GBR_south_west",
+      "why": "gira intorno a Bristol attraverso il Somerset e incrocia le altre"
+    }
+  ],
+  "bends": [
+    {
+      "a": "FIN_ostrobotnia",
+      "b": "FIN_ostrobotnia_settentrionale",
+      "via": [
+        [
+          24.6,
+          64.4
+        ]
+      ]
+    },
+    {
+      "a": "FIN_ostrobotnia_settentrionale",
+      "b": "FIN_regione_della_lapponia_sud",
+      "via": [
+        [
+          25.2,
+          64.6
+        ],
+        [
+          25.75,
+          64.85
+        ],
+        [
+          25.85,
+          65.05
+        ],
+        [
+          25.35,
+          65.55
+        ],
+        [
+          24.65,
+          65.95
+        ],
+        [
+          25.3,
+          66.21
+        ],
+        [
+          25.47,
+          66.46
+        ],
+        [
+          26.23,
+          66.7
+        ]
+      ]
+    },
+    {
+      "a": "FRA_alta_normandia",
+      "b": "FRA_orne",
+      "via": [
+        [
+          0.25,
+          49.5
+        ],
+        [
+          0.45,
+          49.45
+        ]
+      ]
+    },
+    {
+      "a": "GBR_bristol",
+      "b": "GBR_south_west",
+      "via": [
+        [
+          -3.2,
+          51.0
+        ]
+      ]
+    },
+    {
+      "a": "GBR_lancashire",
+      "b": "GBR_midlands_occidentali",
+      "via": [
+        [
+          -2.85,
+          53.35
+        ],
+        [
+          -2.567,
+          53.25
+        ],
+        [
+          -2.375,
+          53.02
+        ]
+      ]
+    },
+    {
+      "a": "ITA_udine",
+      "b": "YUG_regione_istriana",
+      "via": [
+        [
+          12.489,
+          45.623
+        ],
+        [
+          12.851,
+          45.788
+        ],
+        [
+          13.65,
+          45.85
+        ],
+        [
+          13.77,
+          45.65
+        ]
+      ]
+    }
   ]
 }

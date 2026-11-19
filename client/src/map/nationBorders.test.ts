@@ -1,25 +1,26 @@
 import { describe, expect, it } from "vitest";
-import type { ProjectedShape } from "./geometry.js";
-import { borderEdges } from "./nationBorders.js";
+import { isNationBorder, projectBorders } from "./nationBorders.js";
 
-function square(id: string, x0: number, y0: number, x1: number, y1: number): ProjectedShape {
-  return { id, polygons: [[[x0, y0, x1, y0, x1, y1, x0, y1, x0, y0]]], bounds: { minX: x0, minY: y0, maxX: x1, maxY: y1 }, area: (x1 - x0) * (y1 - y0) };
-}
+describe("confini tra province e tra stati", () => {
+  const edges = projectBorders(
+    [
+      { a: "A", b: "B", points: [[0, 0], [0, 1]] },
+      { a: "A", b: "", points: [[0, 1], [1, 1]] },
+      { a: "B", b: "*", points: [[1, 0], [2, 0]] },
+    ],
+    ([lng, lat]) => [lng * 10, -lat * 10],
+  );
 
-describe("confini tra province", () => {
-  it("trova i lati che toccano una provincia confinante, anche con una piccola fessura, e non le coste", () => {
-    // A e B affiancate con 1 km di fessura; il resto dei loro contorni è costa.
-    const a = square("A", 0, 0, 100, 100);
-    const b = square("B", 101, 0, 200, 100);
-    const edges = borderEdges([a, b], (id) => (id === "A" ? ["B"] : ["A"]));
-    const fromA = edges.filter((e) => e.province === "A");
-    expect(fromA).toHaveLength(1);
-    expect(fromA[0]!.neighbor).toBe("B");
-    expect(fromA[0]!.coords[0]).toBe(100); // il lato destro di A
-    expect(edges.filter((e) => e.province === "B")).toHaveLength(1);
+  it("proietta i punti e riconosce mare e terra straniera", () => {
+    expect(edges[0]).toMatchObject({ province: "A", neighbor: "B", foreign: false, coords: [0, -0, 0, -10] });
+    expect(edges[1]).toMatchObject({ neighbor: null, foreign: false });
+    expect(edges[2]).toMatchObject({ neighbor: null, foreign: true });
   });
 
-  it("senza confinanti non ci sono lati di confine", () => {
-    expect(borderEdges([square("A", 0, 0, 10, 10)], () => [])).toEqual([]);
+  it("è confine di stato tra proprietari diversi e con la terra straniera, mai sulla costa", () => {
+    const same = (id: string) => ({ A: "X", B: "X" })[id];
+    const split = (id: string) => ({ A: "X", B: "Y" })[id];
+    expect(edges.map((e) => isNationBorder(e, same))).toEqual([false, false, true]);
+    expect(edges.map((e) => isNationBorder(e, split))).toEqual([true, false, true]);
   });
 });
