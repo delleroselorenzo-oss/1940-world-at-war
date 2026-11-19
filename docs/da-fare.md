@@ -10,8 +10,8 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
   nodo, anche se ci sono nemici altrove dentro.
 - [x] **Strade rifatte** (19/11): ogni provincia collegata a tutte le confinanti (966 strade), dritte o con un gomito sul
   confine in comune; approdi dritti dal centro al punto in mare.
-- [ ] **9 incroci rimasti** tra strade, dove una provincia è in due pezzi o a corridoio (Tirolo e Alta Austria, Piccola
-  Polonia con Moravia/Ostrava/Banská Bystrica, Paesi Baschi–Palencia, Petsamo): da piegare a mano (`bends`).
+- [x] **Province in un pezzo solo** (19/11): i pezzi staccati passano alla confinante principale (le isole restano);
+  con le città di passaggio, la rete non ha più incroci.
 - [x] **Quinta città** per Regno Unito (Bristol) e Jugoslavia (Lubiana) (18/11).
 - [ ] **Punti vittoria e soglia** nella partita (10 per città, 35% di default) e **scelta delle nazioni giocabili** nella
   "Nuova partita" (poi nella lobby).

@@ -659,10 +659,19 @@ function throughCities(
     const km = route?.km ?? flatKm(from, to);
     let roadKm = 0;
     if (route) for (let k = 1; k < route.points.length; k++) if (route.onRoad[k - 1]) roadKm += flatKm(route.points[k - 1]!, route.points[k]!);
-    // Gomito sul confine tra N e la campagna, il più vicino alla linea dritta verso la città.
+    // Dritta verso la città, o con un gomito sul confine tra N e la campagna (il più vicino alla linea dritta), senza
+    // incrociare le altre strade; se non si può, la strada resta quella di prima.
     const border = [...shapes.borderPoints(best.from, best.to)].sort((p, q) => flatKm(from, p) + flatKm(p, to) - flatKm(from, q) - flatKm(q, to));
-    const elbow = border[0];
-    const points: LngLat[] = (elbow ? [from, elbow, to] : [from, to]).map(([x, y]) => [round4(x), round4(y)]);
+    // Le strade ancora da sistemare sul confine (`loose`) si spostano dopo: non contano.
+    const others = links.filter((m) => m !== l && isRoad(m) && !loose.has(m));
+    const probe = { ...l };
+    const tries: LngLat[][] = [[from, to], ...border.map((x) => [from, x, to])];
+    const line = tries.find((pts) => {
+      probe.points = pts;
+      return !others.some((m) => linksCross(probe, m));
+    });
+    if (!line) continue;
+    const points: LngLat[] = line.map(([x, y]) => [round4(x), round4(y)]);
     const lineKm = points.slice(1).reduce((sum, p, k) => sum + flatKm(points[k]!, p), 0);
     const road = Math.round((roadKm / Math.max(km, 1e-6)) * 100) / 100;
     const replaced: ProvinceLink = {

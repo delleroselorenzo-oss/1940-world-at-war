@@ -35,6 +35,11 @@ export interface TopologyOptions {
   minPartCells: number;
   /** Tolleranza della semplificazione (gradi). */
   tolerance: number;
+  /**
+   * Province in un pezzo solo: ogni pezzo staccato (che tocca altre province, quindi non le isole) passa alla provincia
+   * con cui confina di più, se possibile non a una di `avoid` (le città, che restano piccole).
+   */
+  singlePiece?: { avoid: ReadonlySet<number> };
 }
 
 /**
@@ -44,6 +49,7 @@ export interface TopologyOptions {
 export function provinceTopology(raster: Raster, options: TopologyOptions): TopologyResult {
   fillGaps(raster, options.fillPasses);
   absorbFragments(raster, options.minPartCells);
+  if (options.singlePiece) for (let pass = 0; pass < 3; pass++) if (!mergeDetached(raster, options.singlePiece.avoid)) break;
   const chains = traceChains(raster).map((c) => ({ ...c, points: simplifyChain(c.points, options.tolerance) }));
   return { shapes: assemble(chains), chains };
 }
@@ -121,6 +127,52 @@ function absorbFragments(raster: Raster, minCells: number): void {
     for (const [v, count] of around) if (v > 0 && count > bestCount) [best, bestCount] = [v, count];
     if (best > 0) for (const i of part) cells[i] = best;
   }
+}
+
+/** Pezzi staccati delle province (vedi `TopologyOptions.singlePiece`). Dice se ha spostato qualcosa. */
+function mergeDetached(raster: Raster, avoid: ReadonlySet<number>): boolean {
+  const { width, height, cells } = raster;
+  const seen = new Uint8Array(cells.length);
+  const parts: { value: number; cells: number[]; around: Map<number, number> }[] = [];
+  const stack: number[] = [];
+  for (let start = 0; start < cells.length; start++) {
+    const value = cells[start]!;
+    if (seen[start] || value <= 0) continue;
+    const part = { value, cells: [] as number[], around: new Map<number, number>() };
+    stack.push(start);
+    seen[start] = 1;
+    while (stack.length) {
+      const i = stack.pop()!;
+      part.cells.push(i);
+      const col = i % width;
+      const row = (i - col) / width;
+      for (const n of [col > 0 ? i - 1 : -1, col < width - 1 ? i + 1 : -1, row > 0 ? i - width : -1, row < height - 1 ? i + width : -1]) {
+        if (n < 0) continue;
+        const v = cells[n]!;
+        if (v === value) {
+          if (!seen[n]) {
+            seen[n] = 1;
+            stack.push(n);
+          }
+        } else part.around.set(v, (part.around.get(v) ?? 0) + 1);
+      }
+    }
+    parts.push(part);
+  }
+  const largest = new Map<number, number>();
+  for (const p of parts) largest.set(p.value, Math.max(largest.get(p.value) ?? 0, p.cells.length));
+  let moved = false;
+  for (const p of parts) {
+    if (p.cells.length === largest.get(p.value)) continue;
+    const others = [...p.around].filter(([v]) => v > 0);
+    if (!others.length) continue; // isola: resta
+    const pick = (list: [number, number][]) => list.reduce((b, c) => (c[1] > b[1] ? c : b));
+    const preferred = others.filter(([v]) => !avoid.has(v));
+    const [to] = pick(preferred.length ? preferred : others);
+    for (const i of p.cells) cells[i] = to;
+    moved = true;
+  }
+  return moved;
 }
 
 /**

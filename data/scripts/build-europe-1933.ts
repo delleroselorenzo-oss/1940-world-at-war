@@ -451,10 +451,19 @@ async function main() {
   for (const g of [...foreignLand, ...excludedLand]) shapeRaster.fill(g, FOREIGN_LAND);
   provinces.forEach((p, i) => shapeRaster.fill(fullShapes.get(p)!, i + 1));
   shapeRaster.markSea(MIN_SEA_CELLS * (config.rasterStepDeg / SHAPE_STEP) ** 2);
-  const topo = provinceTopology(shapeRaster, { fillPasses: GAP_FILL_PASSES, minPartCells: MIN_PART_CELLS, tolerance: OUTPUT_SIMPLIFY });
+  // Ogni provincia in un pezzo solo (le isole a parte): i pezzi staccati vanno alla confinante principale (19/11/2026).
+  const cityValues = new Set(provinces.flatMap((p, i) => (p.type === "urban" ? [i + 1] : [])));
+  const topo = provinceTopology(shapeRaster, {
+    fillPasses: GAP_FILL_PASSES,
+    minPartCells: MIN_PART_CELLS,
+    tolerance: OUTPUT_SIMPLIFY,
+    singlePiece: { avoid: cityValues },
+  });
   const shapes = provinces.map((p, i) => {
     const geometry = topo.shapes.get(i + 1);
     if (!geometry) throw new Error(`La provincia ${p.id} non ha forma sulla griglia fine`);
+    // La superficie della forma finale (i pezzi staccati possono essere passati a un'altra provincia).
+    p.areaKm2 = Math.round(turf.area(geometry) / 1e6);
     return turf.feature(geometry, { id: p.id });
   });
   // Confinanti: province con un tratto di confine in comune lungo almeno MIN_SHARED_BORDER_KM (non solo un angolo).
