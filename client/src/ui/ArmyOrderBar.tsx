@@ -157,7 +157,6 @@ export function ArmyOrderBar(props: ArmyOrderBarProps) {
           <svg viewBox="0 0 24 24" aria-hidden>
             <path d="M6 3h12M6 21h12" />
             <path d="M7.5 3v1.5c0 3 4.5 5 4.5 7.5s-4.5 4.5-4.5 7.5V21M16.5 3v1.5c0 3-4.5 5-4.5 7.5s4.5 4.5 4.5 7.5V21" />
-            <path d="M9.5 19.5c.8-1.6 1.6-2.3 2.5-2.6.9.3 1.7 1 2.5 2.6z" />
           </svg>
         </button>
         <button className="order-button" disabled={!marching} data-tip={marching ? "Fermati qui" : "È già ferma"} aria-label="Fermati qui" onClick={onStop}>
