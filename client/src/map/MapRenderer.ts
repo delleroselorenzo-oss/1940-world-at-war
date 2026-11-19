@@ -69,6 +69,13 @@ const DRAG_THRESHOLD = 5;
  * grandezza delle figure) non dipendono dalla grandezza della finestra. 0,2 è circa l'Europa intera su uno schermo da portatile.
  */
 const TOKEN_ZOOM_UNIT = 0.2;
+/**
+ * Sensibilità dello zoom con la rotella: uno scatto di rotella (100) ingrandisce di circa il 35% (prima il 16%, troppo
+ * lento); il pizzico del trackpad un po' di più per evento, perché i suoi valori sono piccoli.
+ */
+const WHEEL_ZOOM = 0.003;
+const WHEEL_PINCH_ZOOM = 0.012;
+const WHEEL_MAX_DELTA = 120;
 /** Limiti di zoom rispetto alla vista d'insieme. */
 const MIN_ZOOM = 0.7;
 const MAX_ZOOM = 30;
@@ -583,10 +590,14 @@ export class MapRenderer {
       e.preventDefault();
       this.animation = null;
       const pos = local(e);
-      // Le rotelle "a righe" (deltaMode 1) hanno valori molto più piccoli dei trackpad.
-      const delta = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+      // Le rotelle "a righe" (deltaMode 1) hanno valori molto più piccoli dei trackpad. Ogni evento si limita a
+      // `WHEEL_MAX_DELTA`, così una rotella veloce o un mouse con valori enormi non fanno salti.
+      const raw = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+      const delta = Math.max(-WHEEL_MAX_DELTA, Math.min(WHEEL_MAX_DELTA, raw));
+      // Il pizzico del trackpad arriva come rotella con ctrl e valori piccoli: va un po' più svelto.
+      const k = e.ctrlKey ? WHEEL_PINCH_ZOOM : WHEEL_ZOOM;
       const [min, max] = limits();
-      this.setCamera(zoomAt(this.cam, pos.x, pos.y, Math.exp(-delta * 0.0015), min, max));
+      this.setCamera(zoomAt(this.cam, pos.x, pos.y, Math.exp(-delta * k), min, max));
     };
 
     const onDoubleClick = (e: MouseEvent) => {
