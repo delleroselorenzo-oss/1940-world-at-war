@@ -179,10 +179,8 @@ export function ArmyPanel(props: ArmyPanelProps) {
           )}
 
           {known && (
-            <div className="army-banner-health">
-              <span className="progress health" aria-hidden>
-                <span style={{ width: `${health * 100}%` }} />
-              </span>
+            <div className="army-banner-health" title={`Salute ${Math.round(health * 100)}%`}>
+              {/* Una barra sola per tipo di unità (sotto le foto); qui il totale in punti. */}
               <strong>
                 {formatAmount(Math.round(hp * 10) / 10)}/{maxHp}
               </strong>

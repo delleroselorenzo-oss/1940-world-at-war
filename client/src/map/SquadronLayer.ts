@@ -3,6 +3,7 @@ import { squadronAltitude, squadronHealth, squadronPosition, squadronRangeKm, ty
 import type { Camera } from "./camera.js";
 import type { LoadedMap } from "./loadMap.js";
 import { project } from "./projection.js";
+import type { ArmyLayer } from "./ArmyLayer.js";
 import { COMPACT_ZOOM, CompactMarker, Figure, leadAircraft, Pin, placeTag, tagBorder, tagIconsReady, tokenScale, tokenTexture, tokenUrl, UnitTag } from "./tokens.js";
 
 // Squadriglie sulla mappa: una pedina dipinta (l'aereo più numeroso, a parità il più costoso, con la sua stazza) voltata
@@ -17,6 +18,8 @@ import { COMPACT_ZOOM, CompactMarker, Figure, leadAircraft, Pin, placeTag, tagBo
 const RADIUS = 11;
 /** Segnalino della vista da lontano: spostamento a sinistra del centro della base (le armate stanno sopra). */
 const GROUND_OFFSET_X = 16;
+/** Spazio tra la squadriglia e la figura dell'armata accanto, in pixel. */
+const GAP_PX = 4;
 /** Spazio libero a sinistra del punto per la metà della figura di un'armata ferma lì, in pixel. */
 const GROUND_CLEAR = 26;
 /** Distanza orizzontale tra più squadriglie a terra nella stessa base (figura e cartellino). */
@@ -68,7 +71,8 @@ export class SquadronLayer {
   private selected: string | null = null;
   private size = 1;
 
-  constructor(private readonly map: LoadedMap) {
+  /** Le armate (aggiornate prima) dicono fin dove arrivano a sinistra della base. */
+  constructor(private readonly map: LoadedMap, private readonly armies?: ArmyLayer) {
     this.container.sortableChildren = true;
   }
 
@@ -114,7 +118,9 @@ export class SquadronLayer {
           // A sinistra del punto, dove le armate (che posano i piedi sul punto, col cartellino a destra) non arrivano:
           // la figura appena oltre metà della figura di un'armata, il cartellino ancora più a sinistra.
           const half = badge.hasFigure ? badge.fig.width / 2 : RADIUS;
-          dx = -(GROUND_CLEAR + half) - k * ROW_GAP;
+          // Oltre il bordo sinistro delle armate lì vicino (un camion o un carro sono più larghi di un fante).
+          const edge = Math.min(-GROUND_CLEAR * size, (this.armies?.leftEdgeNear(x, y, cam.scale) ?? 0) - GAP_PX * size);
+          dx = edge / size - half - k * ROW_GAP;
         }
       }
       if (badge.hasFigure) placeTagSide(badge, grounded && !badge.small);

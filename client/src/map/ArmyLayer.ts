@@ -93,8 +93,25 @@ export class ArmyLayer {
   private engaged: ReadonlySet<string> = new Set();
   private selected: string | null = null;
   private size = 1;
+  /** Ingombro delle armate a terra all'ultimo aggiornamento: piedi (km) e metà larghezza della figura (pixel). */
+  private footprints: { x: number; y: number; halfPx: number }[] = [];
 
   constructor(private readonly map: LoadedMap) {}
+
+  /**
+   * Bordo sinistro, in pixel dal punto (x, y) in km, delle armate che stanno lì vicino (entro `nearPx` in verticale e
+   * con la figura che arriva a sinistra del punto): le squadriglie a terra si mettono più a sinistra. 0 se non ce ne sono.
+   */
+  leftEdgeNear(x: number, y: number, scale: number, nearPx = 40): number {
+    let edge = 0;
+    for (const f of this.footprints) {
+      const dx = (f.x - x) * scale;
+      const dy = (f.y - y) * scale;
+      if (Math.abs(dy) > nearPx || dx - f.halfPx > nearPx) continue;
+      edge = Math.min(edge, dx - f.halfPx);
+    }
+    return edge;
+  }
 
   setArmies(armies: Army[], playerNation: string | null, engaged: ReadonlySet<string>): void {
     this.armies = armies;
@@ -152,6 +169,7 @@ export class ArmyLayer {
     const compact = zoom < COMPACT_ZOOM;
     const inv = 1 / cam.scale;
     const stacked = new Map<string, number>(); // punto -> armate ferme già piazzate lì
+    this.footprints = [];
     for (const army of this.armies) {
       const badge = this.badgeFor(army);
       badge.small = compact && badge.hasFigure;
@@ -170,6 +188,7 @@ export class ArmyLayer {
       }
       badge.x = x + dx * inv;
       badge.y = y + dy * inv;
+      if (!badge.small) this.footprints.push({ x: badge.x, y: badge.y, halfPx: ((badge.hasFigure ? badge.fig.width : BADGE_W) / 2) * size });
       badge.container.position.set(badge.x, badge.y);
       badge.container.scale.set(inv * size);
       badge.dot.position.set(-dx / size, -dy / size);
