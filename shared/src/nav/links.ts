@@ -265,7 +265,9 @@ export function buildProvinceLinks(
       );
     placeOnBorder(links, loose, options.shapes);
     secondElbow(links, options.shapes);
+    forkFrom(links, options.shapes);
     viaNeighbor(nav, links, center, options.shapes, terrainFactor);
+    forkFrom(links, options.shapes);
     alongTheCoast(nav, links, options.shapes, terrainFactor);
     const roads = links.filter((l) => !l.harbor && !l.ferry);
     for (let n = 0; n < roads.length; n++)
@@ -967,6 +969,76 @@ function seaKm(points: readonly LngLat[], shapes: Shapes): number {
     for (const x of pts.slice(1)) if (shapes.provinceAt(x) === null) km += step;
   }
   return km;
+}
+
+/** Punti provati lungo una strada da cui diramarsi (frazioni della sua lunghezza). */
+const FORK_STEPS = 20;
+
+/**
+ * Strade che passano sul mare (C–N): la linea segue per un tratto un'altra strada che parte da C (o da N) e da lì gira
+ * verso l'altro capo, come una strada che si biforca (es. Bristol–Powys parte sulla strada Bristol–Midlands e poi piega
+ * verso Powys, invece di attraversare l'estuario del Severn). Il collegamento resta C–N; si sceglie la linea più corta
+ * senza mare e senza incroci.
+ */
+function forkFrom(links: ProvinceLink[], shapes: Shapes): void {
+  const isRoad = (l: ProvinceLink) => !l.harbor && !l.ferry;
+  for (const l of [...links]) {
+    if (
+      !isRoad(l) ||
+      !links.includes(l) ||
+      seaKm(l.points, shapes) <= SEA_SLACK_KM
+    )
+      continue;
+    const others = links.filter((m) => m !== l && isRoad(m));
+    let best: { points: LngLat[]; km: number } | null = null;
+    for (const [c, n] of [
+      [l.a, l.b],
+      [l.b, l.a],
+    ] as const) {
+      const start = c === l.a ? l.points[0]! : l.points[l.points.length - 1]!;
+      const end = c === l.a ? l.points[l.points.length - 1]! : l.points[0]!;
+      for (const m of others) {
+        if (m.a !== c && m.b !== c) continue;
+        if (m.a === n || m.b === n) continue;
+        // La strada da seguire, a partire da C.
+        const path = m.a === c ? m.points : [...m.points].reverse();
+        const cum = [0];
+        for (let k = 1; k < path.length; k++)
+          cum.push(cum[k - 1]! + flatKm(path[k - 1]!, path[k]!));
+        const total = cum[cum.length - 1]!;
+        for (let step = 1; step < FORK_STEPS; step++) {
+          const d = (total * step) / FORK_STEPS;
+          let k = 1;
+          while (k < path.length - 1 && cum[k]! < d) k++;
+          const t = (d - cum[k - 1]!) / Math.max(cum[k]! - cum[k - 1]!, 1e-9);
+          const fork: LngLat = [
+            round4(path[k - 1]![0] + (path[k]![0] - path[k - 1]![0]) * t),
+            round4(path[k - 1]![1] + (path[k]![1] - path[k - 1]![1]) * t),
+          ];
+          const pts: LngLat[] = [start, ...path.slice(1, k), fork, end];
+          const km = pts
+            .slice(1)
+            .reduce((sum, p, i) => sum + flatKm(pts[i]!, p), 0);
+          if (best && km >= best.km) continue;
+          if (seaKm(pts, shapes) > SEA_SLACK_KM) continue;
+          const probe = { ...l, points: c === l.a ? pts : [...pts].reverse() };
+          if (others.some((o) => linksCross(probe, o))) continue;
+          best = { points: probe.points, km };
+        }
+      }
+    }
+    if (!best) continue;
+    const trueKm =
+      (l.stretch ?? 1) *
+      l.points.slice(1).reduce((sum, p, i) => sum + flatKm(l.points[i]!, p), 0);
+    links[links.indexOf(l)] = {
+      ...l,
+      points: best.points,
+      onRoad: best.points.slice(1).map(() => l.road >= 0.5),
+      stretch:
+        Math.round(Math.max(1, trueKm / Math.max(best.km, 1e-6)) * 1000) / 1000,
+    };
+  }
 }
 
 /**
