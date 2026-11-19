@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import {
   airBases,
   arrivalTime,
+  victoryPoints,
+  victoryTarget,
   armyRangeKm,
   UNIT_TYPES,
   armyPosition,
@@ -62,7 +64,7 @@ import { nationBalance } from "./ui/balance.js";
 import { Dock, type DockItem } from "./ui/Dock.js";
 import { ArmyOrderBar } from "./ui/ArmyOrderBar.js";
 import { ResourceBar } from "./ui/ResourceBar.js";
-import { DayCounter, LeaderCard } from "./ui/TopBar.js";
+import { DayCounter, LeaderCard, VictoryChip } from "./ui/TopBar.js";
 
 /** Velocità disponibili: x1 è quella vera; le altre servono solo per provare. */
 const SPEEDS = [1, 60, 600];
@@ -581,6 +583,20 @@ function Game({ map }: { map: LoadedMap }) {
       <LeaderCard nation={player} minutes={game.now} />
       <ResourceBar stock={state.nations[state.playerNation]!.stock} balance={balance} />
       <DayCounter minutes={game.now} secondsToTick={secondsToTick} />
+      {(() => {
+        const points = victoryPoints(state, map.data);
+        const others = [...points].filter(([n]) => n !== state.playerNation && (state.victory?.playable ?? []).includes(n)).sort((a, b) => b[1] - a[1]);
+        const winner = state.victory?.winner ?? null;
+        return (
+          <VictoryChip
+            points={points.get(state.playerNation) ?? 0}
+            target={victoryTarget(state, map.data)}
+            winner={winner ? (map.nations.get(winner)?.name ?? winner) : null}
+            won={winner === state.playerNation}
+            leader={others[0] ? { name: map.nations.get(others[0][0])?.name ?? others[0][0], points: others[0][1] } : null}
+          />
+        );
+      })()}
       <div className="topbar-actions">
         {enemies.length > 0 && (
           <span className="wars" title="Nazioni con cui sei in guerra">
@@ -900,8 +916,8 @@ function Game({ map }: { map: LoadedMap }) {
       {!state && (
         <NationPicker
           map={map}
-          onPick={(nation) => {
-            game.start(nation);
+          onPick={(nation, options) => {
+            game.start(nation, options);
             const capital = map.nations.get(nation)?.capitalProvince;
             if (capital) {
               select({ kind: "province", id: capital });

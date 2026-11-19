@@ -395,6 +395,8 @@ export type GameEvent =
   /** Edificio completato (dalla provincia o dal genio). */
   | { time: number; type: "built"; by: NationId; province: ProvinceId; building: BuildingId; level: number }
   | { time: number; type: "armyDestroyed"; owner: NationId; by: NationId; at: LngLat; province: ProvinceId | null }
+  /** La partita è vinta: soglia di punti vittoria raggiunta, o ultima nazione giocabile con delle città. */
+  | { time: number; type: "victory"; nation: NationId; points: number }
   /** Attacco aereo: aerei abbattuti dalla contraerea e unità perse dal bersaglio. */
   | {
       time: number;
@@ -461,6 +463,11 @@ export interface GameState {
   /** Minuti di gioco già elaborati. */
   time: number;
   playerNation: NationId;
+  /**
+   * Vittoria (scelte di chi crea la partita): soglia in percentuale dei punti vittoria della mappa e nazioni giocabili
+   * (le altre ai bot). Assente nei salvataggi vecchi: soglia di partenza, nessuna vittoria per "ultima rimasta".
+   */
+  victory?: { percent: number; playable: NationId[]; winner?: NationId | null; wonAt?: number };
   provinces: Record<ProvinceId, ProvinceState>;
   nations: Record<NationId, NationState>;
   armies: Record<ArmyId, Army>;

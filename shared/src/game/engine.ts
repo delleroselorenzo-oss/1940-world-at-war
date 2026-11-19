@@ -38,6 +38,8 @@ import { atWar, expireDiplomacy, logEvent, mayEnter, startWar } from "./diplomac
 import { nationProductionPerDay, netPerDayByNation, refund } from "./economy.js";
 import { applyTradeTick } from "./trade.js";
 import { mapIndex } from "./mapIndex.js";
+import { checkVictory, defaultPlayable } from "./victory.js";
+import { VICTORY } from "../data/victory.js";
 import { armyPosition, moverOf, remainingRoute, scheduleRoute } from "./movement.js";
 import { buildingDamage, buildingTargetInRange, hitBuildingsAt } from "./bombard.js";
 import { damageBuildings } from "./buildings.js";
@@ -57,6 +59,10 @@ export interface NewGameOptions {
   speed?: number;
   /** Seme degli eventi casuali (rivolte); di solito l'ora di inizio. */
   seed?: number;
+  /** Soglia di vittoria in percentuale dei punti della mappa (di partenza `VICTORY.defaultPercent`). */
+  victoryPercent?: number;
+  /** Nazioni giocabili (di partenza quelle con 5 città); le altre ai bot. */
+  playable?: NationId[];
 }
 
 export function createGame(map: MapData, options: NewGameOptions, economy: EconomyConfig = ECONOMY): GameState {
@@ -66,6 +72,11 @@ export function createGame(map: MapData, options: NewGameOptions, economy: Econo
     clock: { realAnchorMs: options.realNowMs, gameAnchorMinutes: 0, speed: options.speed ?? 1 },
     time: 0,
     playerNation: options.playerNation,
+    victory: {
+      percent: Math.min(VICTORY.maxPercent, Math.max(VICTORY.minPercent, options.victoryPercent ?? VICTORY.defaultPercent)),
+      playable: options.playable ?? defaultPlayable(map),
+      winner: null,
+    },
     provinces: Object.fromEntries(map.provinces.map((p) => [p.id, { owner: p.nation, morale: 100 }])),
     nations: {},
     armies: {},
@@ -186,6 +197,7 @@ export function advance(state: GameState, world: EngineWorld, until: number, eco
     if (t === nextSample) {
       changed = expireDiplomacy(s, t) || changed;
       changed = sample(s, world, t) || changed;
+      changed = checkVictory(s, world.map, t) || changed;
       // Basi perse (conquista, alleanza finita): gli aerei a terra se ne vanno o vanno persi.
       const before = Object.keys(s.squadrons).length;
       evacuateBases(s, map, t);

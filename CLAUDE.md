@@ -105,7 +105,8 @@ Lo scopo è avere una versione privata da giocare con un piccolo gruppo di amici
 - `shared/src/data/leaders.ts` — capi delle nazioni 1933–1945 con data d'inizio (`leaderAt`), data del calendario della partita (`calendarDate`, dal 1 giugno 1933). Archivio e fonti in `docs/leaders-1933-1945.md`.
 - I valori di bilanciamento stanno in `shared/src/data/`: `economy.ts`, `units.ts`, `movement.ts`, `combat.ts` (distanze di contatto, limite di gruppo, guarigione, morale e rivolte), `engineering.ts` (lavori del genio), `buildings.ts` (edifici).
 - Se cambia la forma di `GameState`, aumentare `VERSION` in `client/src/game/storage.ts` (i salvataggi vecchi vengono ignorati).
-- `migrate.ts` — `alignWithMap`: al caricamento di un salvataggio fatto con una mappa più vecchia aggiunge le province nuove (come all'inizio di una partita) e toglie quelle che non ci sono più; senza, le province nuove sono terra di nessuno e le armate non ci entrano (`useLocalGame.ts`).
+- `victory.ts` — punti vittoria (`VICTORY` in `data/victory.ts`: 10 per città), soglia della partita (`GameState.victory.percent`, scelta in "Nuova partita", `victoryTarget`), nazioni giocabili (`victory.playable`, di partenza `defaultPlayable`: quelle con 5 città); `checkVictory` a ogni passo del motore: vince la prima giocabile alla soglia o l'ultima giocabile con delle città (evento `victory`). Interfaccia: `ui/NationPicker.tsx` (Nuova partita) e `VictoryChip` in `ui/TopBar.tsx`.
+- `migrate.ts` — `alignWithMap` (anche la vittoria di partenza nei salvataggi vecchi): al caricamento di un salvataggio fatto con una mappa più vecchia aggiunge le province nuove (come all'inizio di una partita) e toglie quelle che non ci sono più; senza, le province nuove sono terra di nessuno e le armate non ci entrano (`useLocalGame.ts`).
 
 ## Rete di movimento (`shared/src/nav/`)
 

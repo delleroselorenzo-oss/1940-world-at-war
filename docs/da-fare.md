@@ -15,8 +15,7 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 - [x] **Città senza stemma** (19/11): il padrone lo dice il colore della provincia, le capitali hanno il nome più grande
   con una stella dorata davanti; le armate posano i piedi sul nodo, le squadriglie a terra a sinistra.
 - [x] **Quinta città** per Regno Unito (Bristol) e Jugoslavia (Lubiana) (18/11).
-- [ ] **Punti vittoria e soglia** nella partita (10 per città, 35% di default) e **scelta delle nazioni giocabili** nella
-  "Nuova partita" (poi nella lobby).
+- [x] **Punti vittoria e soglia** (19/11): 10 per città, soglia scelta da chi crea la partita (35% di partenza), nazioni giocabili scelte in "Nuova partita"; vincono solo le giocabili.
 
 - [x] **Confini delle province e degli stati** (19/11): lati in comune tra province vicine (da una griglia fine,
   semplificati a ~2 km), confini tra stati spessi e scuri, tra province sottili e scuri, in tutte le modalità.

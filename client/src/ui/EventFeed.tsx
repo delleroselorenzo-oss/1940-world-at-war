@@ -92,7 +92,11 @@ export function describeEvent(
       const level = BUILDING_TYPES[e.building].maxLevel > 1 ? ` (livello ${e.level})` : "";
       return { text: `Costruzione finita: ${name}${level}, ${province(e.province)}`, tone: "good", province: e.province };
     }
-    case "armyDestroyed": {
+    case "victory":
+      return e.nation === me
+        ? { text: `Vittoria! Hai raggiunto ${e.points} punti vittoria`, tone: "good", province: null }
+        : { text: `${nation(e.nation)} ha vinto la partita (${e.points} punti vittoria)`, tone: "bad", province: null };
+        case "armyDestroyed": {
       const where = province(e.province);
       const at = where ? ` presso ${where}` : "";
       if (e.owner === me) return { text: `Una tua armata è stata distrutta${at}`, tone: "bad", province: e.province };

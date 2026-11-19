@@ -493,7 +493,8 @@ Esempio: l'armata di una capitale (3 fanterie + 1 artiglieria) che assalta un'ar
   - Ogni città vale **10 punti**, capitali comprese. Perdere la capitale pesa sul morale di tutte le province (−20 subito, −40 finché si resta senza, §4), quindi sulla produzione.
   - Nella mappa Europa ogni nazione giocabile in multiplayer parte con **5 città**. Il Regno Unito riceve Bristol e la Jugoslavia Lubiana; le grandi nazioni ne hanno già 5.
   - **Nazioni giocabili**: le sceglie chi crea la partita, tra quelle con 5 città (Germania, Regno Unito, Francia, Italia, Unione Sovietica, Polonia, Spagna, Turchia, Romania, Jugoslavia, Svezia, Finlandia, Norvegia). Le nazioni piccole restano ai bot e si giocano solo nella partita storica.
-  - **Soglia di default** (proposta): il **35%** dei punti di tutta la mappa (con 86 città: 300 punti, cioè 30 città), regolabile nella lobby. In percentuale vale per ogni mappa.
+  - **Soglia di default**: il **35%** dei punti di tutta la mappa (con 88 città: 308 punti su 880), scelta da chi crea la partita tra il 10% e il 100% ("Nuova partita", poi la lobby). In percentuale vale per ogni mappa.
+  - **Fatto il 19/11/2026**: nel motore `game/victory.ts` (punti, soglia, controllo a ogni passo; vincono solo le nazioni giocabili, anche come ultima rimasta con delle città; evento "victory"); in "Nuova partita" la soglia e le nazioni giocabili (spuntate quelle con 5 città), poi la propria tra le giocabili; in alto i propri punti sulla soglia.
   - **Altre mappe**: il numero di città per nazione si decide mappa per mappa. L'idea è che sia in proporzione alla grandezza, magari con tipi di campagna nuovi.
 
 ## 11. Diplomazia (deciso il 25/10/2026)

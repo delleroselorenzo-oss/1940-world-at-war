@@ -2781,3 +2781,61 @@ p.effect {
 .building-damage .progress.mini {
   width: 48px;
 }
+
+/* Punti vittoria nella barra in alto. */
+.victory-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.08);
+  color: var(--bar-text);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.victory-chip.won {
+  background: #b8860b;
+  color: #1b1b1b;
+}
+
+.victory-chip.lost {
+  background: #8c2a22;
+}
+
+/* Nuova partita: soglia di vittoria e nazioni giocabili. */
+.picker-setting {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 12px;
+  font-size: 13px;
+}
+
+.picker-setting input[type="range"] {
+  width: 100%;
+}
+
+.picker-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.picker-list li > button {
+  flex: 1;
+}
+
+.picker-list li.picked > button {
+  outline: 2px solid var(--accent);
+}
+
+.picker-list li > button:disabled {
+  opacity: 0.45;
+}
+
+.picker-check {
+  display: grid;
+  place-items: center;
+  width: 28px;
+}

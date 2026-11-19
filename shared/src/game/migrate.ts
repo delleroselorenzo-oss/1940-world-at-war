@@ -1,5 +1,7 @@
 import type { MapData } from "../map/types.js";
+import { VICTORY } from "../data/victory.js";
 import { createGame } from "./engine.js";
+import { defaultPlayable } from "./victory.js";
 import type { GameState } from "./state.js";
 
 // Salvataggi di una mappa più vecchia: quando la mappa cambia (province nuove, come le province-città del 18/11/2026) una
@@ -12,6 +14,8 @@ export function alignWithMap(state: GameState, map: MapData): GameState {
   const ids = new Set(map.provinces.map((p) => p.id));
   const missing = map.provinces.filter((p) => !state.provinces[p.id]);
   const stale = Object.keys(state.provinces).filter((id) => !ids.has(id));
+  // Salvataggi di prima dei punti vittoria: soglia e nazioni giocabili di partenza.
+  if (!state.victory) state = { ...state, victory: { percent: VICTORY.defaultPercent, playable: defaultPlayable(map), winner: null } };
   if (missing.length === 0 && stale.length === 0) return state;
   const fresh = createGame(map, { playerNation: state.playerNation, realNowMs: 0, seed: state.seed });
   const provinces = { ...state.provinces };

@@ -19,6 +19,8 @@ export * from "./game/economy.js";
 export * from "./game/buildings.js";
 export * from "./game/engine.js";
 export * from "./game/migrate.js";
+export * from "./game/victory.js";
+export * from "./data/victory.js";
 export * from "./game/combat.js";
 export * from "./game/diplomacy.js";
 export * from "./game/market.js";
