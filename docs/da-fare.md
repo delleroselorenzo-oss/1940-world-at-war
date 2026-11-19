@@ -84,8 +84,7 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
   solo quando la vita del tipo scende sotto il 50%. Il fuoco mirato è una regola nostra (lì non c'è): da decidere dopo.
 - [x] **Navi e aerei come il wiki** (19/11): le navi (`applyShipDamage`) e gli aerei colpiti dalla contraerea (`damageAircraft`)
   usano ancora "prima il più malconcio"; da allineare alla ripartizione delle armate (per tipo, parti uguali sopra metà).
-- [ ] **Danno a più armate** (wiki: chi attacca colpisce anche le altre armate nemiche entro 5 km dal bersaglio, diviso
-  in base al numero di unità).
+- [x] **Danno a più armate** entro 5 km dal bersaglio (19/11), come nel wiki.
 - [ ] **Aviazione da finire:** pattuglia con intercettazione tra caccia (combattimento aria-aria), spostamento oltre la
   portata come convoglio a terra, riparazione degli aerei, controllo del fuoco per gli aerei.
 - [ ] **Morale dell'armata** (legato ai generali).
@@ -98,8 +97,7 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 - [ ] **Attacco aereo a una provincia** (anche vuota) per colpirne gli edifici: serve un bersaglio "provincia" negli
   ordini della squadriglia (oggi gli aerei colpiscono gli edifici solo attaccando un'armata vicino al centro).
 - [ ] **Combattimento aria-aria:** i valori `vsAir` ci sono ma non si usano (serve la pattuglia).
-- [ ] **Bonus di difesa in casa** (wiki: +15% di danno e −15% di danno subito nelle province core) e **difensori sommati**
-  nella stessa zona (limite di 10 unità per classe sul gruppo intero).
+- [x] **Difesa in casa e difensori sommati** (19/11), come nel wiki.
 - [x] **Barra dei comandi**: Aggiungi tappa, Muovi, Attacca, Treno, Distruggi i ponti, Dividi e Ritarda in finestrelle a
   parte, Fermati. Promozione dopo la ricerca.
 - [x] **Marcia forzata** (19/11): velocità doppia, −5% della vita all'ora (non sotto il 10%), tasto solo in marcia.

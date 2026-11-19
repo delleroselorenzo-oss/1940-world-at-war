@@ -5,7 +5,7 @@ import { ENGINEERING } from "../data/engineering.js";
 import { ECONOMY, RESOURCE_IDS, type EconomyConfig } from "../data/economy.js";
 import { MOVEMENT } from "../data/movement.js";
 import { ARMOR_CLASSES, STARTING_ARMIES, UNIT_TYPES, type UnitTypeId } from "../data/units.js";
-import type { LngLat, MapData, NationId, Province } from "../map/types.js";
+import type { LngLat, MapData, NationId, Province, Terrain } from "../map/types.js";
 import { cellAt, flatKm, provinceIdAt } from "../nav/grid.js";
 import { networkNode, networkPoint } from "../nav/network.js";
 import { gameBridges } from "../nav/types.js";
@@ -461,6 +461,30 @@ function fight(s: GameState, world: EngineWorld, t: number): boolean {
   const pos = new Map(Object.values(s.armies).map((a) => [a.id, armyPosition(a, t)]));
   const hits: Hit[] = [];
   let bombarded = false;
+  // Difensori sommati (wiki del riferimento): le armate della stessa nazione che difendono (ferme, non all'assalto) a
+  // contatto tra loro rispondono come un'armata sola, col limite di gruppo sull'insieme; spara la prima per id.
+  const defenders = new Map<ArmyId, Army>(); // armata -> gruppo unito (solo per chi spara)
+  const silent = new Set<ArmyId>();
+  {
+    const idle = Object.values(s.armies)
+      .filter((a) => a.units.length > 0 && engaged.has(a.id) && !isAttacking(a))
+      .sort((x, y) => (x.id < y.id ? -1 : 1));
+    const seen = new Set<ArmyId>();
+    for (const a of idle) {
+      if (seen.has(a.id)) continue;
+      const group = [a];
+      seen.add(a.id);
+      for (let i = 0; i < group.length; i++)
+        for (const b of idle)
+          if (!seen.has(b.id) && b.owner === a.owner && flatKm(pos.get(group[i]!.id)!, pos.get(b.id)!) <= COMBAT.contactKm) {
+            seen.add(b.id);
+            group.push(b);
+          }
+      if (group.length < 2) continue;
+      defenders.set(a.id, { ...a, units: group.flatMap((g) => g.units) });
+      for (const g of group.slice(1)) silent.add(g.id);
+    }
+  }
   for (const a of Object.values(s.armies)) {
     const foes = engaged.get(a.id);
     if (a.units.length === 0) continue;
@@ -472,6 +496,8 @@ function fight(s: GameState, world: EngineWorld, t: number): boolean {
       }
       continue;
     }
+    if (silent.has(a.id)) continue;
+    const shooter = defenders.get(a.id) ?? a;
     // Bersaglio: il nemico più vicino (a parità di distanza, il primo per identificativo).
     let target: Army | undefined;
     let best = Infinity;
@@ -482,15 +508,18 @@ function fight(s: GameState, world: EngineWorld, t: number): boolean {
     if (!target) continue;
     // Chi va all'assalto colpisce anche gli edifici (il "danno offensivo agli edifici" del riferimento).
     const building = isAttacking(a) ? buildingDamage(a.units.map((u) => UNIT_TYPES[u.type].vsBuilding), efficiency(armyHealth(a))) : 0;
-    hits.push({ by: a, target, damage: damageAgainst(a, target, isAttacking(a), terrainAt(world.nav, pos.get(a.id)!)), morale: 0, building });
+    hits.push(...splashHits(s, a, shooter, target, pos, isAttacking(a), terrainAt(world.nav, pos.get(a.id)!), 0, building));
   }
-  // Chi difende in una propria provincia fortificata subisce meno danni.
-  if (world.nav)
-    for (const h of hits) {
-      if (isAttacking(h.target)) continue;
-      const factor = fortDamageFactor(s, provinceIdAt(world.nav, pos.get(h.target.id)!), h.target.owner);
-      for (const c of ARMOR_CLASSES) h.damage[c] *= factor;
-    }
+  // Chi difende in una propria provincia fortificata subisce meno danni; in casa (province core) si colpisce di più e si
+  // subisce di meno.
+  for (const h of hits) {
+    const at = pos.get(h.target.id)!;
+    let factor = 1;
+    if (world.nav && !isAttacking(h.target)) factor *= fortDamageFactor(s, provinceIdAt(world.nav, at), h.target.owner);
+    if (atHome(s, world, h.target.owner, at)) factor *= 1 - COMBAT.homeDamageReduction;
+    if (atHome(s, world, h.by.owner, pos.get(h.by.id) ?? at)) factor *= 1 + COMBAT.homeDamageBonus;
+    for (const c of ARMOR_CLASSES) h.damage[c] *= factor;
+  }
 
   let changed = bombarded;
   for (const { by, target, damage, morale, building } of hits) {
@@ -592,7 +621,44 @@ function rangedFire(s: GameState, world: EngineWorld, a: Army, pos: Map<ArmyId, 
     efficiency(armyHealth(guns)),
   );
   const building = buildingDamage(guns.units.map((u) => UNIT_TYPES[u.type].vsBuilding), efficiency(armyHealth(guns)));
-  return [{ by: a, target, damage: damageAgainst(guns, target, true, terrainAt(world.nav, pos.get(a.id)!)), morale, building }];
+  return splashHits(s, a, guns, target, pos, true, terrainAt(world.nav, pos.get(a.id)!), morale, building);
+}
+
+/**
+ * Colpi di `shooter` (l'armata, o il gruppo dei difensori, o la sola artiglieria) sul bersaglio e, come nel wiki del
+ * riferimento, sulle altre armate nemiche entro `COMBAT.splashKm` da lui: il danno si divide in base al numero di unità.
+ * Morale ed edifici solo sul bersaglio principale.
+ */
+function splashHits(
+  s: GameState,
+  by: Army,
+  shooter: Army,
+  target: Army,
+  pos: Map<ArmyId, LngLat>,
+  offensive: boolean,
+  terrain: Terrain | null,
+  morale: number,
+  building: number,
+): Hit[] {
+  const at = pos.get(target.id)!;
+  const near = Object.values(s.armies)
+    .filter((b) => b.units.length > 0 && b.owner !== by.owner && atWar(s, by.owner, b.owner) && flatKm(pos.get(b.id) ?? at, at) <= COMBAT.splashKm)
+    .sort((x, y) => (x.id === target.id ? -1 : y.id === target.id ? 1 : x.id < y.id ? -1 : 1));
+  const all = near.some((b) => b.id === target.id) ? near : [target, ...near];
+  const total = all.reduce((n, b) => n + b.units.length, 0);
+  return all.map((b) => {
+    const damage = damageAgainst(shooter, b, offensive, terrain);
+    const share = b.units.length / total;
+    for (const c of ARMOR_CLASSES) damage[c] *= share;
+    return { by, target: b, damage, morale: b.id === target.id ? morale : 0, building: b.id === target.id ? building : 0 };
+  });
+}
+
+/** L'armata di `owner` sta in una provincia core della sua nazione, che controlla? (difesa in casa) */
+function atHome(s: GameState, world: EngineWorld, owner: NationId, at: LngLat): boolean {
+  if (!world.nav) return false;
+  const id = provinceIdAt(world.nav, at);
+  return !!id && s.provinces[id]?.owner === owner && mapIndex(world.map).provinces.get(id)?.nation === owner;
 }
 
 /**

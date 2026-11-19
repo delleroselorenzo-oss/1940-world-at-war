@@ -277,7 +277,8 @@ describe("artiglieria: tiro a distanza", () => {
 
   it("colpisce entro la gittata senza risposta e abbassa il morale della provincia", () => {
     const game = advance(duel(10), world, 30);
-    expect(foeHp(game)).toBeCloseTo(UNIT_TYPES.infantry.hp - UNIT_TYPES.artillery.attack.soft);
+    // La fanteria di BBB è in casa (B1 è core di BBB): subisce il 15% in meno.
+    expect(foeHp(game)).toBeCloseTo(UNIT_TYPES.infantry.hp - UNIT_TYPES.artillery.attack.soft * (1 - COMBAT.homeDamageReduction));
     expect(game.armies.g!.units[0]!.hp).toBe(UNIT_TYPES.artillery.hp);
     expect(game.provinces.B1!.morale).toBeCloseTo(100 - UNIT_TYPES.artillery.moraleDamage!);
   });
@@ -297,8 +298,9 @@ describe("artiglieria: tiro a distanza", () => {
   it("a contatto combatte normalmente, con i valori di difesa", () => {
     const game = advance(duel(3), world, 30);
     // La fanteria ferma difende e colpisce l'artiglieria; l'artiglieria ferma difende.
-    expect(game.armies.g!.units[0]!.hp).toBeCloseTo(UNIT_TYPES.artillery.hp - UNIT_TYPES.infantry.defense.soft);
-    expect(foeHp(game)).toBeCloseTo(UNIT_TYPES.infantry.hp - UNIT_TYPES.artillery.defense.soft);
+    // La fanteria di BBB difende in casa: colpisce il 15% in più e subisce il 15% in meno.
+    expect(game.armies.g!.units[0]!.hp).toBeCloseTo(UNIT_TYPES.artillery.hp - UNIT_TYPES.infantry.defense.soft * (1 + COMBAT.homeDamageBonus));
+    expect(foeHp(game)).toBeCloseTo(UNIT_TYPES.infantry.hp - UNIT_TYPES.artillery.defense.soft * (1 - COMBAT.homeDamageReduction));
   });
 
   it("il morale non scende sotto la soglia, e se è già più basso resta com'è", () => {
@@ -327,6 +329,17 @@ describe("artiglieria: tiro a distanza", () => {
     game = advance(game, world, 600);
     expect(game.armies.f).toBeUndefined();
     expect(game.armies.g!.halted).toBeNull();
+  });
+
+  it("difensori sommati: due armate ferme vicine rispondono come una sola (un solo colpo, limite di gruppo sull'insieme)", () => {
+    const base = duel(3);
+    const second = { ...army("BBB", ["infantry"]), id: "f2", position: [foeAt[0] + 1 * km, foeAt[1]] as [number, number] };
+    const game = advance({ ...base, armies: { ...base.armies, f2: second } }, world, 30);
+    // Il colpo dell'unica artiglieria si divide tra le due (danno a più armate) e il gruppo difende con due fanterie.
+    expect(game.armies.g!.units[0]!.hp).toBeCloseTo(UNIT_TYPES.artillery.hp - 2 * UNIT_TYPES.infantry.defense.soft * (1 + COMBAT.homeDamageBonus));
+    const split = (UNIT_TYPES.artillery.defense.soft / 2) * (1 - COMBAT.homeDamageReduction);
+    expect(foeHp(game)).toBeCloseTo(UNIT_TYPES.infantry.hp - split);
+    expect(game.armies.f2!.units[0]!.hp).toBeCloseTo(UNIT_TYPES.infantry.hp - split);
   });
 });
 

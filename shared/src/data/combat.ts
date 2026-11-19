@@ -36,6 +36,14 @@ export const COMBAT = {
   medicHealPerTick: 0.06,
   /** Entro il raggio di un proprio ospedale da campo. */
   hospitalHealPerTick: 0.1,
+  /**
+   * Difesa in casa (wiki del riferimento): un'armata in una provincia core della sua nazione, di cui ha il controllo, fa
+   * questa frazione di danno in più e ne subisce questa in meno.
+   */
+  homeDamageBonus: 0.15,
+  homeDamageReduction: 0.15,
+  /** Danno a più armate (wiki): il colpo raggiunge anche le armate nemiche entro questa distanza dal bersaglio, diviso per unità. */
+  splashKm: 5,
   /** "Rispondi al fuoco": l'artiglieria spara da lontano se è stata colpita negli ultimi tanti minuti. */
   returnFireMinutes: 60,
   /** Messa in batteria: minuti da fermo prima che le unità con gittata (artiglieria) possano sparare da lontano. */
