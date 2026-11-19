@@ -51,8 +51,9 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
   del ponte di barche (6 h diviso il genio), che poi resta; si propone solo se conviene rispetto al giro.
 - [x] **Cantiere navale** in ogni provincia sul mare, con l'approdo anche in fondo ai fiordi (19/11).
 - [x] **Anteprima della marcia** che segue il cursore lungo le strade (19/11).
-- [ ] **Strade ancora sul mare** (più di 2 km, 7 dopo lo spostamento del nodo di Møre e Trøndelag a Støren il 19/11):
-  Estonia occidentale – Zemgale (150 km sul golfo di Riga), Drammen – Østlandet (8 km); le altre 2–3 km.
+- [x] **Strade sul mare** (19/11): Estonia occidentale – Zemgale sostituita a mano da Estonia occidentale – Riga lungo la
+  costa (`add` in `links.config.json`). Restano solo tratti di 2–8 km su estuari e coste (Drammen – Østlandet, Grecia,
+  foce del Pärnu).
 - [ ] **Tempi da bilanciare:** guado 2 h (6 h ÷ ×3 di velocità), ponte di barche 6 h ÷ unità del genio (non accorciato dal
   ×3): oggi costruire è quasi sempre più lento del guado; il guado non ha altri svantaggi.
 - [ ] Una marcia interrotta da un combattimento proprio durante la sosta del guado la ricomincia da capo.

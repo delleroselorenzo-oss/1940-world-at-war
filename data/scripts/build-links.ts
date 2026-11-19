@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { FeatureCollection, MultiPolygon, Polygon } from "geojson";
 import { Raster } from "./lib/raster.js";
-import { buildProvinceLinks, cellTerrain, decodeNav, flatKm, linksCross, terrainSpeeds, type Bridge, type FerrySpec, type LngLat, type MapData, type NavFile } from "@waw/shared";
+import { buildProvinceLinks, cellTerrain, decodeNav, findRoute, flatKm, linksCross, terrainSpeeds, type Bridge, type FerrySpec, type LngLat, type MapData, type NavFile } from "@waw/shared";
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), "../maps/europe-1933");
 
@@ -22,7 +22,12 @@ interface LinkFix {
   /** Punti intermedi della linea, da `a` verso `b`. */
   via?: LngLat[];
 }
-const config = JSON.parse(readFileSync(join(OUT, "links.config.json"), "utf8")) as { ferries: FerrySpec[]; remove?: LinkFix[]; bends?: LinkFix[] };
+const config = JSON.parse(readFileSync(join(OUT, "links.config.json"), "utf8")) as {
+  ferries: FerrySpec[];
+  remove?: LinkFix[];
+  bends?: LinkFix[];
+  add?: LinkFix[];
+};
 
 // Traghetti: negli stretti tra ogni coppia di rive di province diverse (se non sono già vicine via terra, lo si vede
 // dopo), più quelli scritti a mano in links.config.json.
@@ -84,6 +89,43 @@ if (unlinked.length) console.warn(`  ! confinanti senza strada: ${unlinked.map((
 const find = (f: LinkFix) => built.links.find((l) => (l.a === f.a && l.b === f.b) || (l.a === f.b && l.b === f.a));
 const links = built.links.filter((l) => !(config.remove ?? []).some((f) => find(f) === l));
 for (const f of config.remove ?? []) if (!find(f)) console.warn(`  ! strada da togliere non trovata: ${f.a} – ${f.b}`);
+// Strade aggiunte a mano (di solito al posto di una tolta): linea data da `via`, tempi della strada vera via terra.
+for (const f of config.add ?? []) {
+  if (find(f)) {
+    console.warn(`  ! strada da aggiungere già presente: ${f.a} – ${f.b}`);
+    continue;
+  }
+  // Gli estremi sono i nodi della rete (lo stesso punto delle altre strade della provincia).
+  const nodeOf = (id: string) => {
+    const l = links.find((x) => !x.harbor && (x.a === id || x.b === id));
+    return l ? (l.a === id ? l.points[0]! : l.points[l.points.length - 1]!) : centers.get(id);
+  };
+  const from = nodeOf(f.a);
+  const to = nodeOf(f.b);
+  if (!from || !to) {
+    console.warn(`  ! strada da aggiungere con province sconosciute: ${f.a} – ${f.b}`);
+    continue;
+  }
+  const route = findRoute(nav, from, to, { canEnter: (c) => nav.grid.province[c] !== 0, terrainFactor: terrain });
+  const points: LngLat[] = [from, ...(f.via ?? []), to];
+  const lineKm = points.slice(1).reduce((km, p, i) => km + flatKm(points[i]!, p), 0);
+  const km = route?.km ?? lineKm;
+  let roadKm = 0;
+  if (route) for (let k = 1; k < route.points.length; k++) if (route.onRoad[k - 1]) roadKm += flatKm(route.points[k - 1]!, route.points[k]!);
+  const road = Math.round((roadKm / Math.max(km, 1e-6)) * 100) / 100;
+  links.push({
+    a: f.a,
+    b: f.b,
+    km: Math.round(km * 10) / 10,
+    road,
+    detour: true,
+    points,
+    onRoad: points.slice(1).map(() => road >= 0.5),
+    bridges: (route?.bridges ?? []).map((n) => nav.bridges[n]!.id),
+    rail: false,
+    stretch: Math.round(Math.max(1, km / Math.max(lineKm, 1e-6)) * 1000) / 1000,
+  });
+}
 for (const f of config.bends ?? []) {
   const l = find(f);
   if (!l || !f.via) {

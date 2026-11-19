@@ -17,7 +17,42 @@
       "name": "Stretto di Muhu"
     }
   ],
-  "_note_fixes": "Correzioni a mano degli incroci rimasti dopo i gomiti automatici (untangle): gomiti scritti a mano (bends: punti intermedi da a verso b; i tempi restano quelli della strada vera) e, solo in casi eccezionali, strade da togliere (remove). Ogni provincia deve restare collegata a tutte le confinanti.",
-  "remove": [],
-  "bends": []
+  "_note_fixes": "Correzioni a mano dei casi che le regole automatiche non risolvono: strade da togliere (remove), strade aggiunte (add: linea da a verso b con i punti via) e gomiti (bends: punti intermedi da a verso b). I tempi restano quelli della strada vera. Ogni provincia deve restare collegata a tutte le confinanti (anche passando dalla città in mezzo).",
+  "remove": [
+    {
+      "a": "EST_estonia_occidentale",
+      "b": "LVA_zemgale",
+      "why": "attraversava il golfo di Riga; si passa da Riga lungo la costa"
+    }
+  ],
+  "bends": [],
+  "add": [
+    {
+      "a": "EST_estonia_occidentale",
+      "b": "LVA_riga",
+      "via": [
+        [
+          24.6,
+          58.25
+        ],
+        [
+          24.7,
+          58.1
+        ],
+        [
+          24.62,
+          57.85
+        ],
+        [
+          24.6,
+          57.3
+        ],
+        [
+          24.45,
+          57.05
+        ]
+      ],
+      "why": "Pärnu → costa lettone → Riga, poi Riga–Zemgale (Riga è dentro Zemgale)"
+    }
+  ]
 }
