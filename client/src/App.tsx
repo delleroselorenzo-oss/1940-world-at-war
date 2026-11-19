@@ -738,7 +738,7 @@ function Game({ map }: { map: LoadedMap }) {
           </div>
         </div>
       )}
-      {state && !selectedArmy && <Dock active={dockActive} pending={pendingProposals} onOpen={openDock} />}
+      {state && !selectedArmy && !selectedSquadron && !selectedFleet && <Dock active={dockActive} pending={pendingProposals} onOpen={openDock} />}
 
       {selectedProvince && (
         <ProvincePanel

@@ -1,4 +1,4 @@
-import type { Ref } from "react";
+import { useState, type Ref } from "react";
 import {
   AIRCRAFT_TYPES,
   carrierCapacity,
@@ -26,18 +26,24 @@ import {
   fleetInBattle,
   straitAt,
   voyageArrival,
+  doctrineOf,
+  type ProducibleId,
   type Fleet,
   type GameState,
   type LngLat,
 } from "@waw/shared";
 import type { LoadedMap } from "./map/loadMap.js";
 import { CostList } from "./ui/CostList.js";
-import { SplitForm } from "./ui/SplitForm.js";
+import { BottomPanel, CommandBar, CommandButton, ICONS, InfoSheet, SplitWindow, UnitTiles } from "./ui/BottomPanel.js";
+import { unitImageUrl } from "./ui/unitImages.js";
+import { UnitSheet } from "./UnitSheet.js";
 import { ResourceIcon } from "./ui/ResourceIcon.js";
 import { formatAmount, formatCountdown, realKmh } from "./ui/format.js";
 
-// Pannello della flotta: dove si trova (porto, zona di mare, rotta), "Naviga" (il prossimo tocco sulla mappa dà la meta:
-// un punto di mare o una provincia costiera, dove la flotta va al suo approdo), "Ferma", porti vicini, composizione, mantenimento.
+// Pannello della flotta, in basso come quello dell'armata: barra dei comandi (Naviga: il prossimo tocco sulla mappa dà la
+// meta, un punto di mare o una provincia costiera dove la flotta va al suo approdo; Dividi; Ferma), stato, caselle delle
+// navi con la foto (toccandole la scheda), salute, dove e meta; "Porti" apre i porti amici vicini, "i" composizione,
+// aerei a bordo e mantenimento. Convogli e trasporti hanno lo stesso pannello senza comandi.
 
 /** Cosa farà il prossimo tocco sulla mappa. */
 export type FleetMode = "sail" | null;
@@ -79,60 +85,53 @@ function ConvoyPanel({ map, fleet, game, now, onSelectProvince, onClose, ref }: 
   const left = convoyCargoLeft(convoy);
   const cargo = RESOURCE_IDS.filter((r) => (left[r] ?? 0) >= 0.5);
   return (
-    <aside className="panel army-panel" aria-label="Dettagli convoglio" ref={ref}>
-      <header className="panel-header">
-        <div>
-          <p className="panel-kicker">
-            <span className="swatch" style={{ background: nation?.color }} />
-            {nation?.name ?? fleet.owner}
-            {mine && <span className="tag">il tuo convoglio</span>}
-          </p>
-          <h2>Convoglio mercantile</h2>
-        </div>
-        <button className="icon-button" onClick={onClose} aria-label="Chiudi">
-          ×
-        </button>
-      </header>
-      <div className="panel-body">
-        <div className="army-status">
-          <p>
-            In navigazione{where ? ` · ${where}` : ""} verso il porto di{" "}
-            <button className="link" onClick={() => onSelectProvince(convoy.to)}>
-              {map.provinces.get(convoy.to)?.name ?? convoy.to}
-            </button>
-            {arrival !== null && <>, arriva tra {formatCountdown(((arrival - now) * 60) / game.clock.speed)}</>}
-          </p>
-          <p className="muted small">
-            {gate ? `Entrato da: ${gate}. ` : ""}
-            {CONVOY.kmh} km/h. Il convoglio non spara: lo attaccano le navi nemiche entro la loro vista (sottomarini compresi), l'artiglieria della
-            costa e gli aerei; arriva solo il carico rimasto. Una scorta di navi da guerra vicina combatte per lui.
-          </p>
-        </div>
-        <dl className="facts">
-          <div>
-            <dt>Integrità</dt>
-            <dd className={fleetHealth(fleet) < 0.5 ? "warning" : undefined}>{Math.round(fleetHealth(fleet) * 100)}%</dd>
-          </div>
-        </dl>
-        {mine && (
-          <>
-            <h3>Carico</h3>
-            <ul className="plain-list">
-              {cargo.map((r) => (
-                <li key={r}>
-                  <ResourceIcon resource={r} /> {formatAmount(left[r] ?? 0)} {RESOURCE_NAMES[r].toLowerCase()}
-                </li>
-              ))}
-            </ul>
-          </>
+    <BottomPanel
+      ref={ref}
+      label="Dettagli convoglio"
+      nation={fleet.owner}
+      nationName={nation?.name ?? fleet.owner}
+      nationColor={nation?.color ?? "#888"}
+      title="Convoglio mercantile"
+      tag={mine ? "il tuo convoglio" : null}
+      onClose={onClose}
+      status={
+        <>
+          In navigazione{where ? ` · ${where}` : ""} verso il porto di{" "}
+          <button className="link" onClick={() => onSelectProvince(convoy.to)}>
+            {map.provinces.get(convoy.to)?.name ?? convoy.to}
+          </button>
+          {arrival !== null && <>, arriva tra {formatCountdown(((arrival - now) * 60) / game.clock.speed)}</>}
+        </>
+      }
+    >
+      <div className="army-banner-body">
+        {mine ? (
+          <ul className="plain-list convoy-cargo">
+            {cargo.map((r) => (
+              <li key={r}>
+                <ResourceIcon resource={r} /> {formatAmount(left[r] ?? 0)} {RESOURCE_NAMES[r].toLowerCase()}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <span />
         )}
+        <div className="army-banner-health">
+          <strong className={fleetHealth(fleet) < 0.5 ? "warning" : undefined}>Integrità {Math.round(fleetHealth(fleet) * 100)}%</strong>
+          <span className="muted small">{CONVOY.kmh} km/h</span>
+        </div>
+        <dl className="army-banner-facts">{gate && <><dt>Entrato da</dt><dd>{gate}</dd></>}</dl>
       </div>
-    </aside>
+      <p className="army-banner-notes">
+        Non spara: lo attaccano navi, artiglieria della costa e aerei nemici; arriva solo il carico rimasto. Una scorta vicina combatte per lui.
+      </p>
+    </BottomPanel>
   );
 }
 
 /** Trasporto delle truppe: segue da solo imbarco, navigazione e sbarco; qui si vede a che punto è e chi porta. */
 function TransportPanel({ map, fleet, game, now, onSelectProvince, onClose, ref }: FleetPanelProps) {
+  const [sheet, setSheet] = useState<string | null>(null);
   const tr = fleet.transport!;
   const nation = map.nations.get(fleet.owner);
   const mine = fleet.owner === game.playerNation;
@@ -145,58 +144,60 @@ function TransportPanel({ map, fleet, game, now, onSelectProvince, onClose, ref 
   const landProvince = provinceIdAt(map.nav, tr.landPoint);
   const where = seaZoneAt(map.nav, fleetPosition(fleet, now))?.name;
   const units = UNIT_TYPE_IDS.map((t) => ({ type: t, n: tr.army.units.filter((u) => u.type === t).length })).filter((g) => g.n > 0);
+  const doctrine = doctrineOf(fleet.owner);
   return (
-    <aside className="panel army-panel" aria-label="Dettagli trasporto" ref={ref}>
-      <header className="panel-header">
-        <div>
-          <p className="panel-kicker">
-            <span className="swatch" style={{ background: nation?.color }} />
-            {nation?.name ?? fleet.owner}
-            {mine && <span className="tag">il tuo trasporto</span>}
-          </p>
-          <h2>Trasporto · {tr.army.units.length} unità</h2>
+    <BottomPanel
+      ref={ref}
+      label="Dettagli trasporto"
+      nation={fleet.owner}
+      nationName={nation?.name ?? fleet.owner}
+      nationColor={nation?.color ?? "#888"}
+      title={`Trasporto · ${tr.army.units.length} unità`}
+      tag={mine ? "il tuo trasporto" : null}
+      onClose={onClose}
+      status={
+        tr.phase === "boarding" ? (
+          <>
+            Imbarco nel porto di {link(tr.embark)} · parte tra {countdown(tr.until)}
+          </>
+        ) : tr.phase === "sailing" ? (
+          <>
+            In navigazione{where ? ` · ${where}` : ""} · sbarca {landProvince ? <>presso {link(landProvince)}</> : "sulla costa"}, arriva tra{" "}
+            {countdown(tr.until)}
+          </>
+        ) : (
+          <>
+            Sbarco in corso {landProvince ? <>presso {link(landProvince)}</> : ""} · a terra tra {countdown(tr.until)}
+          </>
+        )
+      }
+      overlays={sheet && <UnitSheet unit={sheet as ProducibleId} image={unitImageUrl(doctrine, sheet)} onClose={() => setSheet(null)} />}
+    >
+      <div className="army-banner-body">
+        <UnitTiles
+          groups={units.map(({ type, n }) => {
+            const of = tr.army.units.filter((u) => u.type === type);
+            return { type, name: UNIT_TYPES[type].name, count: n, health: of.reduce((x, u) => x + u.hp, 0) / (n * UNIT_TYPES[type].hp), image: unitImageUrl(doctrine, type) };
+          })}
+          onOpen={setSheet}
+        />
+        <div className="army-banner-health">
+          <span className="muted small">{NAVAL.transportKmh} km/h</span>
         </div>
-        <button className="icon-button" onClick={onClose} aria-label="Chiudi">
-          ×
-        </button>
-      </header>
-      <div className="panel-body">
-        <div className="army-status">
-          <p>
-            {tr.phase === "boarding" ? (
-              <>
-                Imbarco nel porto di {link(tr.embark)} · parte tra {countdown(tr.until)}
-              </>
-            ) : tr.phase === "sailing" ? (
-              <>
-                In navigazione{where ? ` · ${where}` : ""} · sbarca {landProvince ? <>presso {link(landProvince)}</> : "sulla costa"}, arriva tra{" "}
-                {countdown(tr.until)}
-              </>
-            ) : (
-              <>
-                Sbarco in corso {landProvince ? <>presso {link(landProvince)}</> : ""} · a terra tra {countdown(tr.until)}
-              </>
-            )}
-          </p>
-          <p className="muted small">
-            {NAVAL.transportKmh} km/h. Il trasporto non spara: in mare lo colpiscono navi e aerei nemici, durante l'imbarco e lo sbarco anche le
-            armate nemiche vicine alla costa. Una scorta di navi da guerra vicina combatte per lui.
-          </p>
-        </div>
-        <h3>A bordo</h3>
-        <ul className="plain-list">
-          {units.map(({ type, n }) => (
-            <li key={type}>
-              {n}× {UNIT_TYPES[type].name}
-            </li>
-          ))}
-        </ul>
+        <dl className="army-banner-facts" />
       </div>
-    </aside>
+      <p className="army-banner-notes">
+        Non spara: in mare lo colpiscono navi e aerei nemici, durante imbarco e sbarco anche le armate nemiche vicine alla costa.
+      </p>
+    </BottomPanel>
   );
 }
 
 function WarFleetPanel({ map, fleet, game, now, error, mode, onMode, onSail, onStop, onSplit, onSelectSquadron, onSelectProvince, onClose, ref }: FleetPanelProps) {
+  const [info, setInfo] = useState(false);
+  const [sheet, setSheet] = useState<string | null>(null);
+  const [showPorts, setShowPorts] = useState(false);
+  const [split, setSplit] = useState(false);
   const nation = map.nations.get(fleet.owner);
   const mine = fleet.owner === game.playerNation;
   // Sulle schede le velocità vere (realistiche): il gioco le moltiplica per `MOVEMENT.speedFactor`.
@@ -235,172 +236,213 @@ function WarFleetPanel({ map, fleet, game, now, error, mode, onMode, onSail, onS
         .slice(0, NEAR_PORTS)
     : [];
 
+  const doctrine = doctrineOf(fleet.owner);
+  const hpNow = fleet.ships.reduce((n, x) => n + x.hp, 0);
+  const hpMax = fleet.ships.reduce((n, x) => n + SHIP_TYPES[x.type].hp, 0);
+  const commands = mine ? (
+    <CommandBar
+      label="Ordini della flotta"
+      hint={mode === "sail" ? "Tocca un punto di mare o una provincia costiera (la flotta va al suo approdo)" : null}
+      above={
+        split ? (
+          <SplitWindow
+            items={fleet.ships.map((x) => ({ id: x.id, type: x.type, name: SHIP_TYPES[x.type].name }))}
+            disabledReason={fleetInBattle(game, fleet, now) ? "In battaglia non si può dividere la flotta." : null}
+            onSplit={onSplit}
+            onClose={() => setSplit(false)}
+          />
+        ) : null
+      }
+    >
+      <CommandButton label="Naviga" tone="move" active={mode === "sail"} onClick={() => onMode(mode === "sail" ? null : "sail")}>
+        {ICONS.sail}
+      </CommandButton>
+      <CommandButton label="Dividi" active={split} disabled={fleet.ships.length < 2} tip={fleet.ships.length < 2 ? "Una sola nave: niente da dividere" : "Dividi"} onClick={() => setSplit(!split)}>
+        {ICONS.split}
+      </CommandButton>
+      {fleet.voyage && (
+        <CommandButton label="Ferma" tip="Fermati qui" onClick={onStop}>
+          {ICONS.stop}
+        </CommandButton>
+      )}
+    </CommandBar>
+  ) : null;
+  const notes: string[] = [];
+  if (mine && isSubmerged(fleet))
+    notes.push(
+      (fleet.revealedUntil ?? 0) > now
+        ? `scoperta dopo l'attacco: il nemico la vede ancora per ${countdown(fleet.revealedUntil!)}`
+        : "in immersione: il nemico la vede solo se la scopre un cacciatorpediniere o un aereo, o quando attacca",
+    );
+  if (capacity > 0) notes.push(`aerei a bordo ${aboard.reduce((n, sq) => n + sq.aircraft.length, 0)}/${capacity}`);
+
   return (
-    <aside className="panel army-panel" aria-label="Dettagli flotta" ref={ref}>
-      <header className="panel-header">
-        <div>
-          <p className="panel-kicker">
-            <span className="swatch" style={{ background: nation?.color }} />
-            {nation?.name ?? fleet.owner}
-            {mine && <span className="tag">la tua flotta</span>}
-          </p>
-          <h2>Flotta · {fleet.ships.length} {fleet.ships.length === 1 ? "nave" : "navi"}</h2>
-        </div>
-        <button className="icon-button" onClick={onClose} aria-label="Chiudi">
-          ×
-        </button>
-      </header>
-
-      <div className="panel-body">
-        <div className="army-status">
-          <p>
-            {fleet.voyage && arrival !== null ? (
-              <>
-                In navigazione · {where(here)} · verso {destinationPort ? link(destinationPort) : where(destination!)}, arriva tra {countdown(arrival)}
-              </>
-            ) : fleet.port ? (
-              <>Ormeggiata nel porto di {link(fleet.port)}</>
-            ) : (
-              <>Ferma in mare · {where(here)}</>
-            )}
-          </p>
-          <span className="progress health" aria-hidden>
-            <span style={{ width: `${health * 100}%` }} />
-          </span>
-          {inBattle && <p className="error-text">In combattimento con una flotta nemica</p>}
-          {mine && isSubmerged(fleet) && (
-            <p className="small">
-              {(fleet.revealedUntil ?? 0) > now
-                ? `Scoperta dopo l'attacco: il nemico la vede ancora per ${countdown(fleet.revealedUntil!)}.`
-                : "In immersione: il nemico non la vede finché non la scopre un cacciatorpediniere vicino o un aereo, o finché non attacca."}
-            </p>
-          )}
-          <p className="muted">
-            Salute {Math.round(health * 100)}% · {speed} km/h · vista {fleetSightKm(fleet)} km
-          </p>
-        </div>
-
-        {mine && (
-          <div className="map-actions" role="group" aria-label="Azione sulla mappa">
-            <button className={mode === "sail" ? "action active" : "action"} aria-pressed={mode === "sail"} onClick={() => onMode(mode === "sail" ? null : "sail")}>
-              Naviga
-            </button>
-            {fleet.voyage && (
-              <button className="action" onClick={onStop}>
-                Ferma
-              </button>
-            )}
-          </div>
-        )}
-        {mine && (
-          <div className="action-row">
-            <SplitForm
-              items={fleet.ships.map((s) => ({ id: s.id, type: s.type, name: SHIP_TYPES[s.type].name }))}
-              disabledReason={fleetInBattle(game, fleet, now) ? "In battaglia non si può dividere la flotta." : null}
-              onSplit={onSplit}
-            />
-          </div>
-        )}
-        {mine && mode === "sail" && (
-          <p className="targeting">
-            Tocca un punto di mare, o una provincia costiera: la flotta va al suo approdo e, se il porto è tuo o di chi ti concede il passaggio, si
-            ormeggia. Gli stretti tenuti da un nemico sono chiusi.
-          </p>
-        )}
-
-        {error && (
-          <p className="error-text" role="alert">
-            {error}
-          </p>
-        )}
-
-        {mine && ports.length > 0 && (
-          <section className="army-actions" aria-label="Porti vicini">
-            <h3>Porti vicini</h3>
-            <ul className="place-list">
-              {ports.map(({ province, at, km }) => (
-                <li key={province.id}>
-                  <div className="recruit-head">
-                    {link(province.id)}
-                    <span className="muted small">
-                      {formatAmount(km)} km in linea d'aria
-                      {game.provinces[province.id]?.owner !== fleet.owner && " · amico"}
-                    </span>
-                    <button className="button small" onClick={() => onSail(at)}>
-                      Naviga
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        <h3>Composizione</h3>
-        <table className="composition">
-          <thead>
-            <tr>
-              <th>Navi</th>
-              <th>Salute</th>
-              <th title="Velocità in km/h">km/h</th>
-              <th title="Vista in km">Vista</th>
-              <th title="Gittata in km">Gitt.</th>
-            </tr>
-          </thead>
-          <tbody>
-            {groups.map(({ type, ships }) => {
-              const t = SHIP_TYPES[type];
-              const h = ships.reduce((n, s) => n + s.hp, 0) / (ships.length * t.hp);
-              return (
-                <tr key={type}>
-                  <td>
-                    {ships.length}× {t.name}
-                  </td>
-                  <td>
-                    <span className="progress health mini" title={`${Math.round(h * 100)}%`}>
-                      <span style={{ width: `${h * 100}%` }} />
-                    </span>
-                  </td>
-                  <td className={groups.length > 1 && t.speedKmh === speed ? "slowest" : undefined}>{t.speedKmh}</td>
-                  <td>{t.sightKm}</td>
-                  <td>{t.rangeKm || "—"}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        {groups.length > 1 && <p className="muted small-print">In evidenza il limite della flotta: naviga alla velocità della nave più lenta.</p>}
-
-        {capacity > 0 && (
+    <BottomPanel
+      ref={ref}
+      label="Dettagli flotta"
+      commands={commands}
+      nation={fleet.owner}
+      nationName={nation?.name ?? fleet.owner}
+      nationColor={nation?.color ?? "#888"}
+      title={`Flotta · ${fleet.ships.length} ${fleet.ships.length === 1 ? "nave" : "navi"}`}
+      tag={mine ? "la tua flotta" : null}
+      headerButtons={
+        mine && ports.length > 0 ? (
+          <button className="header-button" aria-expanded={showPorts} onClick={() => setShowPorts(!showPorts)} title="Porti amici più vicini">
+            Porti {showPorts ? "▴" : "▾"}
+          </button>
+        ) : null
+      }
+      onInfo={() => setInfo(true)}
+      onClose={onClose}
+      status={
+        fleet.voyage && arrival !== null ? (
           <>
-            <h3>
-              Aerei a bordo · {aboard.reduce((n, sq) => n + sq.aircraft.length, 0)}/{capacity}
-            </h3>
-            {aboard.length === 0 ? (
-              <p className="muted small">
-                Nessuno. Caccia, bombardieri tattici e aerosiluranti possono trasferirsi qui da una base entro la loro portata (dal pannello della
-                squadriglia, "Vola").
-              </p>
-            ) : (
-              <ul className="neighbors">
-                {aboard.map((sq) => (
-                  <li key={sq.id}>
-                    <button onClick={() => onSelectSquadron(sq.id)}>
-                      <span className="neighbor-name">
-                        {[...new Set(sq.aircraft.map((a) => a.type))].map((t) => `${sq.aircraft.filter((a) => a.type === t).length}× ${AIRCRAFT_TYPES[t].name}`).join(", ")}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+            In navigazione · {where(here)} · arriva tra {countdown(arrival)}
           </>
-        )}
-
-        <h3>Mantenimento al giorno</h3>
-        <CostList cost={upkeep} />
+        ) : fleet.port ? (
+          <>Ormeggiata nel porto di {link(fleet.port)}</>
+        ) : (
+          <>Ferma in mare · {where(here)}</>
+        )
+      }
+      overlays={
+        <>
+          {info && (
+            <InfoSheet title="Info flotta" onClose={() => setInfo(false)}>
+              <p className="muted">
+                {speed} km/h · vista {fleetSightKm(fleet)} km
+              </p>
+              <h3>Composizione</h3>
+              <table className="composition">
+                <thead>
+                  <tr>
+                    <th>Navi</th>
+                    <th>Salute</th>
+                    <th title="Velocità in km/h">km/h</th>
+                    <th title="Vista in km">Vista</th>
+                    <th title="Gittata in km">Gitt.</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {groups.map(({ type, ships }) => {
+                    const t = SHIP_TYPES[type];
+                    const h = ships.reduce((n, x) => n + x.hp, 0) / (ships.length * t.hp);
+                    return (
+                      <tr key={type}>
+                        <td>
+                          {ships.length}× {t.name}
+                        </td>
+                        <td>
+                          <span className="progress health mini" title={`${Math.round(h * 100)}%`}>
+                            <span style={{ width: `${h * 100}%` }} />
+                          </span>
+                        </td>
+                        <td className={groups.length > 1 && t.speedKmh === speed ? "slowest" : undefined}>{t.speedKmh}</td>
+                        <td>{t.sightKm}</td>
+                        <td>{t.rangeKm || "—"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              {groups.length > 1 && <p className="muted small-print">In evidenza il limite della flotta: naviga alla velocità della nave più lenta.</p>}
+              {capacity > 0 && (
+                <>
+                  <h3>
+                    Aerei a bordo · {aboard.reduce((n, sq) => n + sq.aircraft.length, 0)}/{capacity}
+                  </h3>
+                  {aboard.length === 0 ? (
+                    <p className="muted small">
+                      Nessuno. Caccia, bombardieri tattici e aerosiluranti possono trasferirsi qui da una base entro la loro portata ("Vola" della
+                      squadriglia).
+                    </p>
+                  ) : (
+                    <ul className="neighbors">
+                      {aboard.map((sq) => (
+                        <li key={sq.id}>
+                          <button
+                            onClick={() => {
+                              setInfo(false);
+                              onSelectSquadron(sq.id);
+                            }}
+                          >
+                            <span className="neighbor-name">
+                              {[...new Set(sq.aircraft.map((x) => x.type))]
+                                .map((t) => `${sq.aircraft.filter((x) => x.type === t).length}× ${AIRCRAFT_TYPES[t].name}`)
+                                .join(", ")}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
+              <h3>Mantenimento al giorno</h3>
+              <CostList cost={upkeep} />
+            </InfoSheet>
+          )}
+          {sheet && <UnitSheet unit={sheet as ProducibleId} image={unitImageUrl(doctrine, sheet)} onClose={() => setSheet(null)} />}
+        </>
+      }
+    >
+      <div className="army-banner-body">
+        <UnitTiles
+          groups={groups.map(({ type, ships }) => ({
+            type,
+            name: SHIP_TYPES[type].name,
+            count: ships.length,
+            health: ships.reduce((n, x) => n + x.hp, 0) / (ships.length * SHIP_TYPES[type].hp),
+            image: unitImageUrl(doctrine, type),
+          }))}
+          onOpen={setSheet}
+        />
+        <div className="army-banner-health" title={`Salute ${Math.round(health * 100)}%`}>
+          <strong>
+            {formatAmount(Math.round(hpNow * 10) / 10)}/{hpMax}
+          </strong>
+          <span className="muted small">
+            {speed} km/h · vista {fleetSightKm(fleet)} km
+          </span>
+        </div>
+        <dl className="army-banner-facts">
+          <dt>Dove</dt>
+          <dd>{fleet.port ? link(fleet.port) : where(here)}</dd>
+          {destination && (
+            <>
+              <dt>Meta</dt>
+              <dd>{destinationPort ? link(destinationPort) : where(destination)}</dd>
+            </>
+          )}
+        </dl>
       </div>
-    </aside>
+      {inBattle && <p className="error-text">In combattimento con una flotta nemica</p>}
+      {notes.length > 0 && <p className="army-banner-notes">{notes.join(" · ")}</p>}
+      {mine && showPorts && (
+        <ul className="place-list">
+          {ports.map(({ province, at, km }) => (
+            <li key={province.id}>
+              <div className="recruit-head">
+                {link(province.id)}
+                <span className="muted small">
+                  {formatAmount(km)} km in linea d'aria
+                  {game.provinces[province.id]?.owner !== fleet.owner && " · amico"}
+                </span>
+                <button className="button small" onClick={() => onSail(at)}>
+                  Naviga
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {error && (
+        <p className="error-text" role="alert">
+          {error}
+        </p>
+      )}
+    </BottomPanel>
   );
 }
 
