@@ -23,6 +23,11 @@ export const COMBAT = {
   /** Limite di gruppo: le prime `groupFull` unità colpiscono in pieno, poi il contributo cala fino a zero a `groupMax`. */
   groupFull: 10,
   groupMax: 20,
+  /**
+   * Perdite (wiki del riferimento): finché la vita di un tipo di unità nell'armata è sopra questa frazione il danno si
+   * divide in parti uguali e nessuna unità muore; sotto, le unità muoiono una alla volta.
+   */
+  lossThreshold: 0.5,
   /** Efficienza = minEfficiency + (1 − minEfficiency) × salute: 100% a piena salute, 60% a metà. */
   minEfficiency: 0.2,
   /** Guarigione per tick (frazione dei punti salute massimi) di un'armata ferma, nel proprio territorio e lontana dai nemici. */

@@ -165,13 +165,33 @@ describe("combattimento", () => {
     expect(half / full).toBeCloseTo(0.6);
   });
 
-  it("il danno colpisce prima l'unità più malconcia, così le perdite arrivano una alla volta", () => {
-    const units = army("AAA", ["infantry", "infantry", "lightTank"]).units;
-    units[1]!.hp = 5;
-    const left = applyDamage(units, { soft: 8, light: 0, heavy: 0 });
-    expect(left).toHaveLength(2);
-    expect(left[0]!.hp).toBe(12);
-    expect(left[1]!.type).toBe("lightTank");
+  it("dentro la classe il danno si divide tra i tipi di unità in base al loro numero (wiki del riferimento)", () => {
+    const units = army("AAA", ["infantry", "infantry", "antiTank"]).units;
+    applyDamage(units, { soft: 3, light: 0, heavy: 0 });
+    // 2/3 alle fanterie (1 a testa), 1/3 all'anticarro.
+    expect(units.map((u) => u.hp)).toEqual([UNIT_TYPES.infantry.hp - 1, UNIT_TYPES.infantry.hp - 1, UNIT_TYPES.antiTank.hp - 1]);
+  });
+
+  it("sopra metà vita il danno si divide in parti uguali e nessuno muore; sotto, le perdite arrivano una alla volta", () => {
+    const hp = UNIT_TYPES.infantry.hp;
+    const units = army("AAA", ["infantry", "infantry", "infantry", "infantry"]).units;
+    // Fino a metà della vita del tipo (2 fanterie di danno): tutte e quattro vive, ognuna a metà.
+    let left = applyDamage(units, { soft: 2 * hp, light: 0, heavy: 0 });
+    expect(left).toHaveLength(4);
+    expect(left.every((u) => Math.abs(u.hp - hp / 2) < 1e-9)).toBe(true);
+    // Oltre: una alla volta.
+    left = applyDamage(left, { soft: hp / 2, light: 0, heavy: 0 });
+    expect(left).toHaveLength(3);
+    expect(left.every((u) => Math.abs(u.hp - hp / 2) < 1e-9)).toBe(true);
+  });
+
+  it("il danno che avanza da un tipo distrutto passa agli altri tipi della classe", () => {
+    const units = army("AAA", ["infantry", "antiTank"]).units;
+    units[1]!.hp = 1;
+    // 4 di danno: 2 a testa; l'anticarro ne assorbe solo 1 e muore, l'altro passa alla fanteria.
+    const left = applyDamage(units, { soft: 4, light: 0, heavy: 0 });
+    expect(left).toHaveLength(1);
+    expect(left[0]!.hp).toBeCloseTo(UNIT_TYPES.infantry.hp - 3, 5);
   });
 
   it("un'armata fermata al contatto resta a contatto anche alle latitudini europee", () => {

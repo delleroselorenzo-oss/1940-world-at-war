@@ -79,7 +79,7 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 
 - [x] **Pannello in basso** con le foto delle unità, la salute totale, dove/meta/arrivo; "i" apre Info armata, una foto la
   scheda dell'unità.
-- [ ] **Ripartizione del danno come nel wiki del riferimento** (pagina COMBAT): per classe in base al numero di unità,
+- [x] **Ripartizione del danno come nel wiki del riferimento** (19/11) (pagina COMBAT): per classe in base al numero di unità,
   dentro la classe per tipo di unità in base al numero, dentro il tipo divisa in parti uguali; le unità di un tipo muoiono
   solo quando la vita del tipo scende sotto il 50%. Il fuoco mirato è una regola nostra (lì non c'è): da decidere dopo.
 - [ ] **Bonus di difesa in casa** (wiki: +15% di danno e −15% di danno subito nelle province core) e **difensori sommati**

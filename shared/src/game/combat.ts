@@ -126,22 +126,66 @@ export function lowerMorale(s: GameState, province: string | null, amount: numbe
 }
 
 /**
- * Applica il danno alle unità del bersaglio (modifica `units`): dentro ogni classe colpisce prima
- * l'unità più malconcia, così le perdite arrivano una alla volta. Restituisce le unità sopravvissute.
+ * Applica il danno alle unità del bersaglio (modifica `units`), come nel wiki del gioco di riferimento (pagina COMBAT,
+ * deciso il 19/11/2026):
+ *  - il danno contro una classe si divide tra i **tipi** di unità di quella classe in proporzione al loro numero
+ *    (2 fanterie e 1 anticarro: 2/3 e 1/3);
+ *  - dentro un tipo, finché la vita del tipo è sopra la metà (`COMBAT.lossThreshold`), il danno si divide **in parti
+ *    uguali** tra le sue unità e nessuna muore;
+ *  - sotto la metà le perdite arrivano una alla volta: il danno va sull'unità più malconcia del tipo finché non muore.
+ * Il danno che avanza (un tipo distrutto) passa agli altri tipi della stessa classe. Restituisce le unità sopravvissute.
  */
 export function applyDamage(units: Unit[], damage: Record<ArmorClass, number>): Unit[] {
   for (const c of ARMOR_CLASSES) {
     let left = damage[c];
-    const ofClass = units.filter((u) => UNIT_TYPES[u.type].armor === c).sort((a, b) => a.hp - b.hp || (a.id < b.id ? -1 : 1));
-    for (const u of ofClass) {
-      if (left <= 0) break;
-      const hit = Math.min(u.hp, left);
-      u.hp -= hit;
-      left -= hit;
+    if (left <= 0) continue;
+    // Si ripete finché avanza danno e ci sono unità vive della classe (un tipo distrutto passa il resto agli altri).
+    for (let round = 0; round < 8 && left > 1e-9; round++) {
+      const alive = units.filter((u) => UNIT_TYPES[u.type].armor === c && u.hp > 1e-6);
+      if (alive.length === 0) break;
+      const types = [...new Set(alive.map((u) => u.type))].sort();
+      let spent = 0;
+      for (const t of types) {
+        const ofType = alive.filter((u) => u.type === t);
+        spent += damageType(ofType, (left * ofType.length) / alive.length);
+      }
+      left -= spent;
     }
   }
   // Sotto un centesimo di punto l'unità è persa (evita resti dovuti agli arrotondamenti).
   return units.filter((u) => u.hp > 1e-6);
+}
+
+/** Danno `d` alle unità di un solo tipo (modifica le unità); restituisce il danno davvero assorbito. */
+function damageType(ofType: Unit[], d: number): number {
+  const max = UNIT_TYPES[ofType[0]!.type].hp * ofType.length;
+  let left = d;
+  // 1. Sopra la soglia: in parti uguali, senza perdite (ognuna resta con almeno un centesimo di punto).
+  const hp = ofType.reduce((n, u) => n + u.hp, 0);
+  let spread = Math.min(left, Math.max(0, hp - max * COMBAT.lossThreshold));
+  while (spread > 1e-9) {
+    const able = ofType.filter((u) => u.hp > 0.01 + 1e-9);
+    if (able.length === 0) break;
+    const share = spread / able.length;
+    let done = 0;
+    for (const u of able) {
+      const hit = Math.min(share, u.hp - 0.01);
+      u.hp -= hit;
+      done += hit;
+    }
+    spread -= done;
+    left -= done;
+    if (done <= 1e-12) break;
+  }
+  // 2. Sotto la soglia: una alla volta, prima la più malconcia.
+  const order = [...ofType].sort((a, b) => a.hp - b.hp || (a.id < b.id ? -1 : 1));
+  for (const u of order) {
+    if (left <= 0) break;
+    const hit = Math.min(u.hp, left);
+    u.hp -= hit;
+    left -= hit;
+  }
+  return d - left;
 }
 
 /** Guarisce le unità di una frazione dei loro punti massimi (modifica `units`). */
