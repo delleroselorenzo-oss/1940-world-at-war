@@ -1,5 +1,5 @@
 import { Container, Graphics } from "pixi.js";
-import type { FieldHospital, NavData, Pontoon } from "@waw/shared";
+import { gameBridges, type FieldHospital, type NavData, type Pontoon } from "@waw/shared";
 import type { Camera } from "./camera.js";
 import { project } from "./projection.js";
 
@@ -108,7 +108,7 @@ export class TerrainLayer {
     // Cerchietti bordati col colore dei fiumi, per non confonderli con le città (quadrati).
     const r = 3.5 / scale; // raggio in km per 3,5 px
     const down = new Set(this.worksState.destroyedBridges);
-    for (const b of this.nav.bridges) {
+    for (const b of gameBridges(this.nav)) {
       if (down.has(b.id)) continue;
       const [x, y] = project(b.at);
       g.circle(x, y, r);

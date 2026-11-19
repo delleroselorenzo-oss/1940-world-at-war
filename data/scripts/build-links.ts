@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { FeatureCollection, MultiPolygon, Polygon } from "geojson";
 import { Raster } from "./lib/raster.js";
-import { buildProvinceLinks, cellTerrain, decodeNav, flatKm, linksCross, terrainSpeeds, type FerrySpec, type LngLat, type MapData, type NavFile } from "@waw/shared";
+import { buildProvinceLinks, cellTerrain, decodeNav, flatKm, linksCross, terrainSpeeds, type Bridge, type FerrySpec, type LngLat, type MapData, type NavFile } from "@waw/shared";
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), "../maps/europe-1933");
 
@@ -66,12 +66,16 @@ for (const br of borders) {
   borderPoints.set(key, list);
 }
 const shapes = { provinceAt, borderPoints: (a: string, b: string) => borderPoints.get([a, b].sort().join("|")) ?? [] };
-const built = buildProvinceLinks(nav, centers, terrain, ferries, { neighbors, shapes });
+// Le città fanno da nodo di passaggio per le strade della campagna intorno (deciso il 19/11/2026).
+const cities = map.provinces.filter((p) => p.type === "urban").map((p) => p.id);
+const built = buildProvinceLinks(nav, centers, terrain, ferries, { neighbors, shapes, cities });
 const { skipped } = built;
 console.log(`${built.crossings.length} incroci rimasti dopo i gomiti automatici, da sistemare a mano.`);
 console.log(`${built.offBorder.length} strade con il gomito sul confine che escono un po' dalle loro province (punto scelto per non incrociare).`);
 const linkedPairs = new Set(built.links.map((l) => [l.a, l.b].sort().join("|")));
-const unlinked = neighbors.filter(([a, b]) => !linkedPairs.has([a, b].sort().join("|")));
+// Confinanti collegate attraverso una città (la strada passa dalla città che sta in mezzo) contano come collegate.
+const viaCity = (a: string, b: string) => cities.some((x) => linkedPairs.has([a, x].sort().join("|")) && linkedPairs.has([x, b].sort().join("|")));
+const unlinked = neighbors.filter(([a, b]) => !linkedPairs.has([a, b].sort().join("|")) && !viaCity(a, b));
 if (unlinked.length) console.warn(`  ! confinanti senza strada: ${unlinked.map(([a, b]) => `${a} – ${b}`).join(", ")}`);
 
 // Correzioni a mano (links.config.json): strade tolte e gomiti.
@@ -98,7 +102,49 @@ for (let i = 0; i < roadsLeft.length; i++)
     if (linksCross(roadsLeft[i]!, roadsLeft[j]!)) left.push(`${roadsLeft[i]!.a} – ${roadsLeft[i]!.b}  ×  ${roadsLeft[j]!.a} – ${roadsLeft[j]!.b}`);
 console.log(`Incroci rimasti dopo le correzioni a mano: ${left.length}`);
 for (const s of left) console.log(`  ${s}`);
-writeFileSync(join(OUT, "links.json"), JSON.stringify({ mapId: nav.mapId, links }) + "\n");
+// Ponti della rete: dove una linea attraversa un fiume (deciso il 19/11/2026). Sono i soli che si vedono e che il genio
+// può distruggere; un collegamento con il ponte distrutto è interrotto finché non c'è un ponte di barche.
+const bridges: Bridge[] = [];
+const riverSegs = nav.rivers.flatMap((r) =>
+  r.lines.flatMap((line) =>
+    line.slice(1).map((q, k) => {
+      const p = line[k]!;
+      return { river: r.name, p, q, box: [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])] as const };
+    }),
+  ),
+);
+const cross = (p: LngLat, q: LngLat, r: LngLat, s: LngLat): LngLat | null => {
+  const d = (q[0] - p[0]) * (s[1] - r[1]) - (q[1] - p[1]) * (s[0] - r[0]);
+  if (d === 0) return null;
+  const t = ((r[0] - p[0]) * (s[1] - r[1]) - (r[1] - p[1]) * (s[0] - r[0])) / d;
+  const u = ((r[0] - p[0]) * (q[1] - p[1]) - (r[1] - p[1]) * (q[0] - p[0])) / d;
+  if (t < 0 || t > 1 || u < 0 || u > 1) return null;
+  return [Math.round((p[0] + t * (q[0] - p[0])) * 1000) / 1000, Math.round((p[1] + t * (q[1] - p[1])) * 1000) / 1000];
+};
+for (let i = 0; i < links.length; i++) {
+  const l = links[i]!;
+  const found: { at: LngLat; river: string }[] = [];
+  for (let k = 1; k < l.points.length; k++) {
+    if (l.sea?.[k - 1]) continue;
+    const p = l.points[k - 1]!;
+    const q = l.points[k]!;
+    const [x0, y0, x1, y1] = [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])];
+    for (const r of riverSegs) {
+      if (r.box[2] < x0 || r.box[0] > x1 || r.box[3] < y0 || r.box[1] > y1) continue;
+      const at = cross(p, q, r.p, r.q);
+      // Lo stesso fiume attraversato più volte a pochi km (anse): un ponte solo.
+      if (at && !found.some((f) => f.river === r.river && flatKm(f.at, at) < 3)) found.push({ at, river: r.river });
+    }
+  }
+  const ids = found.map((f) => {
+    const id = `ponte-${bridges.length + 1}`;
+    bridges.push({ id, at: f.at, river: f.river, network: true });
+    return id;
+  });
+  links[i] = { ...l, bridges: ids };
+}
+console.log(`${bridges.length} ponti della rete (dove le linee attraversano i fiumi).`);
+writeFileSync(join(OUT, "links.json"), JSON.stringify({ mapId: nav.mapId, links, bridges }) + "\n");
 
 const roads = links.filter((l) => !l.harbor);
 const degree = new Map<string, number>();

@@ -20,6 +20,17 @@ export interface Bridge {
   id: string;
   at: LngLat;
   river: string;
+  /**
+   * Ponte della rete fissa (in `links.json`): dove una linea di movimento attraversa un fiume. Quando la mappa ne ha,
+   * solo questi si vedono e si possono distruggere; gli altri servono alla griglia del fuori strada.
+   */
+  network?: boolean;
+}
+
+/** I ponti che contano per il gioco: quelli della rete se ci sono, altrimenti tutti (mappe di prova). */
+export function gameBridges(nav: { bridges: Bridge[] }): Bridge[] {
+  const network = nav.bridges.filter((b) => b.network);
+  return network.length > 0 ? network : nav.bridges;
 }
 
 export interface River {

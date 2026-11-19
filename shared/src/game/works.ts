@@ -4,7 +4,7 @@ import { ENGINEERING } from "../data/engineering.js";
 import { UNIT_TYPES } from "../data/units.js";
 import type { LngLat, MapData, ResourceId } from "../map/types.js";
 import { cellAt, cellCenter, flatKm, isBlocked, passageKey, provinceIdAt } from "../nav/grid.js";
-import type { NavData } from "../nav/types.js";
+import { gameBridges, type NavData } from "../nav/types.js";
 import { allowedIn, buildingCost, buildingLevel, buildingMinutes } from "./buildings.js";
 import { segmentDistanceKm } from "./combat.js";
 import { canAfford } from "./economy.js";
@@ -252,7 +252,7 @@ export function availableWorks(state: GameState, world: { map: MapData; nav: Nav
 function nearestBridge(state: GameState, nav: NavData, at: LngLat, destroyed: boolean, radiusKm: number = ENGINEERING.bridgeRadiusKm) {
   const down = new Set(state.destroyedBridges);
   let best: { id: string; at: LngLat; river: string; km: number } | null = null;
-  for (const b of nav.bridges) {
+  for (const b of gameBridges(nav)) {
     if (down.has(b.id) !== destroyed) continue;
     const km = flatKm(b.at, at);
     if (km <= radiusKm && (!best || km < best.km)) best = { ...b, km };

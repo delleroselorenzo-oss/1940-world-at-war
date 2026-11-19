@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { LngLat } from "../map/types.js";
 import { flatKm } from "../nav/grid.js";
 import { straighten } from "../nav/links.js";
-import { snapToNetwork } from "../nav/network.js";
+import { networkPoint, snapToNetwork } from "../nav/network.js";
 import { landingPoints, shoreOf } from "./amphibious.js";
 import { createGame } from "./engine.js";
 import { pairKey } from "./diplomacy.js";
@@ -99,10 +99,13 @@ describe("rete fissa tra le province", () => {
     if (r.ok) expect(passes(r.state.armies.a!.move!.points, A2)).toBe(true);
   });
 
-  it("il tocco sulla mappa va al centro della provincia, o resta dov'è nella provincia dell'armata", () => {
+  it("il tocco sulla mappa va al centro della provincia o sulla strada, mai fuori dalla rete", () => {
     const { nav } = testWorld({ network: true });
     expect(snapToNetwork(nav, A1, cell(13, 4))).toEqual(nav.links![1]!.points.at(-1));
-    expect(snapToNetwork(nav, A1, cell(1, 4))).toEqual(cell(1, 4));
+    // Anche nella provincia dove sta l'armata: il centro, non il punto toccato.
+    const inside = snapToNetwork(nav, A1, cell(1, 4));
+    expect(inside).not.toEqual(cell(1, 4));
+    expect(networkPoint(nav, inside)).toEqual(inside);
     expect(snapToNetwork(nav, A1, cell(5, 2))).toEqual(snapToNetwork(nav, A1, cell(5, 2)));
     expect(flatKm(snapToNetwork(nav, cell(1, 4), cell(5, 2)), cell(5, 2))).toBeLessThan(1);
   });

@@ -159,6 +159,21 @@ export function networkNode(nav: NavData, provinceIndex: number): LngLat | null 
   return networkOf(nav)?.node.get(provinceIndex) ?? null;
 }
 
+/**
+ * Le armate stanno sempre sulla rete (deciso il 19/11/2026): il punto stesso se è già su un centro o su una strada,
+ * altrimenti il centro della provincia (o, in mare o in una provincia senza centro, il punto di strada più vicino).
+ * Senza rete (mappe di prova) il punto resta quello.
+ */
+export function networkPoint(nav: NavData, p: LngLat): LngLat {
+  const net = networkOf(nav);
+  if (!net) return p;
+  const node = net.node.get(provinceAt(nav, p));
+  if (node && flatKm(node, p) < ON_LINK_KM) return node;
+  if (nearestLink(net, p, ON_LINK_KM, true)) return p;
+  if (node) return node;
+  return nearestLink(net, p, 1000, true)?.at ?? p;
+}
+
 /** Punto più vicino di una polilinea, con la distanza dall'inizio. */
 function project(points: LngLat[], cum: number[], p: LngLat): { at: LngLat; along: number; km: number; seg: number } {
   let best = { at: points[0]!, along: 0, km: Infinity, seg: 0 };
@@ -200,9 +215,8 @@ const SNAP_NODE_KM = 8;
 const SNAP_LINK_KM = 3;
 
 /**
- * Dove va un'armata che parte da `from` se il giocatore tocca `at`: il centro della provincia toccata, o il punto della
- * strada se ha toccato un collegamento; un punto qualsiasi solo dentro la provincia dove si trova già.
- * Senza rete (mappe di prova) il punto resta quello.
+ * Dove va un'armata se il giocatore tocca `at`: il centro della provincia toccata, o il punto della strada se ha toccato
+ * un collegamento. Mai un punto fuori dalla rete. Senza rete (mappe di prova) il punto resta quello.
  */
 export function snapToNetwork(nav: NavData, from: LngLat, at: LngLat): LngLat {
   const net = networkOf(nav);
@@ -226,8 +240,8 @@ export function snapToNetwork(nav: NavData, from: LngLat, at: LngLat): LngLat {
     if (total - near.along <= SNAP_NODE_KM) return l.points[l.points.length - 1]!;
     return near.at;
   }
-  if (index > 0 && index === provinceAt(nav, from)) return at;
-  return node ?? at;
+  void from;
+  return node ?? nearestLink(net, at, 1000, true)?.at ?? at;
 }
 
 /** Pezzo di collegamento tra due distanze dall'inizio (al contrario se `from` > `to`). */
@@ -394,13 +408,6 @@ export function findNetworkRoute(nav: NavData, from: LngLat, to: LngLat, options
   };
 
   const candidates: { minutes: number; legs: Route[] }[] = [];
-
-  // Nella stessa provincia: liberamente, senza passare dalla rete.
-  const fromIndex = provinceAt(nav, from);
-  if (fromIndex > 0 && fromIndex === provinceAt(nav, to)) {
-    const local = offNetwork(from, to, fromIndex);
-    if (local) candidates.push({ minutes: local.minutes, legs: [local.route] });
-  }
   // Sullo stesso collegamento: lungo la strada.
   const onFrom = nearestLink(net, from, ON_LINK_KM);
   const onTo = nearestLink(net, to, ON_LINK_KM);

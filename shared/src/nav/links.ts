@@ -56,6 +56,12 @@ export interface LinkBuildOptions {
    */
   neighbors?: readonly (readonly [string, string])[];
   /**
+   * Province-città che fanno da nodo di passaggio: una strada dalla campagna intorno (C) a una sua confinante (N) che
+   * passerebbe comunque vicino alla città (X) diventa la strada N–X, così chi marcia attraversa la città invece di
+   * passare dal nodo della campagna e tornare indietro (es. Midlands → Bristol → South West).
+   */
+  cities?: readonly string[];
+  /**
    * Forme vere delle province, per la rete senza incroci: ogni strada va dal centro di una provincia a un punto sul
    * confine in comune (`borderPoints`) e poi al centro dell'altra, e ogni metà resta dentro la sua provincia
    * (`provinceAt`). Mezze strade in province diverse non si incrociano mai, e quelle dritte dallo stesso centro nemmeno.
@@ -212,6 +218,7 @@ export function buildProvinceLinks(
   const result = links;
   const crossings: [ProvinceLink, ProvinceLink][] = [];
   if (options.shapes) {
+    if (options.cities) throughCities(nav, links, loose, center, options.cities, options.shapes, terrainFactor);
     placeOnBorder(links, loose, options.shapes);
     secondElbow(links, options.shapes);
     const roads = links.filter((l) => !l.harbor && !l.ferry);
@@ -595,6 +602,85 @@ function throughBorder(
   // Nessun punto tiene tutte e due le metà dentro: per ora il più vicino alla linea dritta, poi si sceglie quello che
   // non incrocia le altre strade (`placeOnBorder`).
   return { line: [from, candidates[0]!, to], inside: false, candidates: [...bridges.filter(nearBorder), ...byExtra] };
+}
+
+/** La strada passa dalla città se il giro dal suo centro è al massimo questo multiplo della linea tra i due centri. */
+const CITY_DETOUR = 1.15;
+
+/**
+ * Città come nodo di passaggio (`LinkBuildOptions.cities`): ogni strada C–N, con C la campagna intorno alla città X
+ * (la confinante con almeno metà del suo confine), che passando da X si allunga al massimo di `CITY_DETOUR` diventa
+ * N–X (resta la strada X–C). Si sceglie la città che
+ * allunga meno. La nuova linea passa dal confine tra N e C e attraversa C fino alla città.
+ */
+function throughCities(
+  nav: NavData,
+  links: ProvinceLink[],
+  loose: Map<ProvinceLink, LngLat[]>,
+  center: ReadonlyMap<string, LngLat>,
+  cities: readonly string[],
+  shapes: Shapes,
+  terrainFactor?: (cell: number) => number,
+): void {
+  const isRoad = (l: ProvinceLink) => !l.harbor && !l.ferry;
+  const linked = (a: string, b: string) => links.some((l) => isRoad(l) && ((l.a === a && l.b === b) || (l.a === b && l.b === a)));
+  const cityList = cities.filter((x) => center.has(x));
+  // La campagna di ogni città: la confinante con cui ha almeno metà del suo confine di terra (i punti del confine in
+  // comune sono uno ogni pochi km, quindi contarli basta).
+  const host = new Map<string, string>();
+  for (const x of cityList) {
+    const around = links.filter((l) => isRoad(l) && (l.a === x || l.b === x)).map((l) => (l.a === x ? l.b : l.a));
+    const share = around.map((n) => [n, shapes.borderPoints(x, n).length] as const);
+    const total = share.reduce((sum, [, k]) => sum + k, 0);
+    const [top, k] = share.reduce((b, c) => (c[1] > b[1] ? c : b), ["", 0] as const);
+    if (top && total > 0 && k >= total / 2) host.set(x, top);
+  }
+  for (const l of [...links]) {
+    if (!isRoad(l) || cityList.includes(l.a) || cityList.includes(l.b)) continue;
+    let best: { city: string; from: string; to: string; ratio: number } | null = null;
+    for (const [c, n] of [
+      [l.a, l.b],
+      [l.b, l.a],
+    ] as const) {
+      const pc = center.get(c)!;
+      const pn = center.get(n)!;
+      const direct = flatKm(pc, pn);
+      for (const x of cityList) {
+        if (host.get(x) !== c || linked(x, n)) continue;
+        const px = center.get(x)!;
+        const ratio = (flatKm(pn, px) + flatKm(px, pc)) / Math.max(direct, 1e-6);
+        if (ratio <= CITY_DETOUR && (!best || ratio < best.ratio)) best = { city: x, from: n, to: c, ratio };
+      }
+    }
+    if (!best) continue;
+    const from = center.get(best.from)!;
+    const to = center.get(best.city)!;
+    const route = findRoute(nav, from, to, { canEnter: (c) => nav.grid.province[c] !== 0, terrainFactor });
+    const km = route?.km ?? flatKm(from, to);
+    let roadKm = 0;
+    if (route) for (let k = 1; k < route.points.length; k++) if (route.onRoad[k - 1]) roadKm += flatKm(route.points[k - 1]!, route.points[k]!);
+    // Gomito sul confine tra N e la campagna, il più vicino alla linea dritta verso la città.
+    const border = [...shapes.borderPoints(best.from, best.to)].sort((p, q) => flatKm(from, p) + flatKm(p, to) - flatKm(from, q) - flatKm(q, to));
+    const elbow = border[0];
+    const points: LngLat[] = (elbow ? [from, elbow, to] : [from, to]).map(([x, y]) => [round4(x), round4(y)]);
+    const lineKm = points.slice(1).reduce((sum, p, k) => sum + flatKm(points[k]!, p), 0);
+    const road = Math.round((roadKm / Math.max(km, 1e-6)) * 100) / 100;
+    const replaced: ProvinceLink = {
+      a: best.from,
+      b: best.city,
+      km: Math.round(km * 10) / 10,
+      road,
+      detour: true,
+      points,
+      onRoad: points.slice(1).map(() => road >= 0.5),
+      bridges: (route?.bridges ?? []).map((n) => nav.bridges[n]!.id),
+      rail: l.rail,
+      stretch: Math.round(Math.max(1, km / Math.max(lineKm, 1e-6)) * 1000) / 1000,
+    };
+    links[links.indexOf(l)] = replaced;
+    loose.delete(l);
+    if (border.length) loose.set(replaced, border);
+  }
 }
 
 /** Ogni km fuori dalle due province pesa come questi km di strada in più, nella scelta del gomito sul confine. */

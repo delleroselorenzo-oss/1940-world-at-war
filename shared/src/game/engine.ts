@@ -7,6 +7,7 @@ import { MOVEMENT } from "../data/movement.js";
 import { ARMOR_CLASSES, STARTING_ARMIES, UNIT_TYPES, type UnitTypeId } from "../data/units.js";
 import type { LngLat, MapData, NationId, Province } from "../map/types.js";
 import { flatKm, provinceIdAt } from "../nav/grid.js";
+import { networkPoint } from "../nav/network.js";
 import type { NavData } from "../nav/types.js";
 import { airOps, evacuateBases, nextAirEvent } from "./air.js";
 import { CONVOY, isShipType } from "../data/naval.js";
@@ -151,6 +152,10 @@ export function advance(state: GameState, world: EngineWorld, until: number, eco
     events: [...state.events],
   };
   let rates = netPerDayByNation(map, s, economy);
+  // Le armate ferme stanno sempre sulla rete (le iniziali nascono sul centro della provincia, i salvataggi di prima della
+  // rete possono averle altrove): chi è fuori va sul punto della rete più vicino.
+  if (world.nav)
+    for (const a of Object.values(s.armies)) if (!a.move && !a.halted && !a.task) a.position = networkPoint(world.nav, a.position);
 
   for (;;) {
     const nextTick = (Math.floor(s.time / tick) + 1) * tick;
@@ -232,7 +237,8 @@ function completeProduction(s: GameState, world: EngineWorld, t: number): boolea
         const fleet = dockedFleet(s, owner, provinceId) ?? newFleet(s, owner, harborPoint(map, world.nav, provinceId), provinceId);
         fleet.ships.push(newShip(s, done.unitType));
       } else {
-        const army = idleArmyNear(s, owner, center) ?? newArmy(s, owner, center);
+        const at = world.nav ? networkPoint(world.nav, center) : center;
+        const army = idleArmyNear(s, owner, at) ?? newArmy(s, owner, at);
         army.units.push(newUnit(s, done.unitType));
       }
       // Il suo edificio passa alla prossima unità in attesa.

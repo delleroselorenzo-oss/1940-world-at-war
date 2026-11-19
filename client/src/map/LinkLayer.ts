@@ -6,7 +6,8 @@ import { project } from "./projection.js";
 // Strade della rete fissa tra le province (docs/proposta-rete-strade.md): le armate passano da una provincia all'altra
 // solo lungo questi collegamenti. Come nel gioco di riferimento: linee dritte, sottili e tratteggiate color sabbia scuro,
 // un pallino grigio su ogni centro di provincia; dalle province sulla costa l'approdo arriva a un puntino chiaro in mare
-// (dove si imbarca e si sbarca). Sterrato: trattini più corti; traghetto: trattini blu sul mare.
+// (dove si imbarca e si sbarca). Tutte le linee hanno lo stesso colore, spessore e tratteggio (strade, sterrati, traghetti
+// e approdi), come nel gioco di riferimento.
 // Trattini e spessori sono in pixel dello schermo: si ridisegna cambiando zoom, e solo la parte inquadrata (con un margine)
 // perché da vicino i trattini sono tantissimi.
 
@@ -15,11 +16,9 @@ const HALO_COLOR = "#f1e6c8";
 const NODE_FILL = "#d8d2c2";
 const NODE_EDGE = "#3a2f1c";
 const SEA_DOT = "#eef0ea";
-const FERRY_COLOR = "#2f78b0";
-/** Trattino e spazio in pixel. */
-const ROAD_DASH = [10, 6] as const;
-const DIRT_DASH = [5, 5] as const;
-const FERRY_DASH = [6, 6] as const;
+/** Trattino e spazio in pixel, e spessore della linea. */
+const DASH = [10, 6] as const;
+const LINE_PX = 1.8;
 /** Scala (pixel per km) da cui le strade cominciano a comparire, e da cui si vedono del tutto: solo da vicino. */
 const FADE_FROM = 0.6;
 const FADE_TO = 0.8;
@@ -82,30 +81,14 @@ export class LinkLayer {
 
     // Prima un alone scuro sotto i trattini, poi i trattini: si leggono sia sui colori chiari sia su quelli scuri.
     for (const pass of ["halo", "dash"] as const) {
-      for (const { link, pts } of visible) {
-        const dirt = link.road < 0.5;
-        const [dash, gap] = dirt ? DIRT_DASH : ROAD_DASH;
+      for (const { pts } of visible) {
         // Il tratteggio continua da un tratto all'altro della linea (i tratti sono spesso più corti di un trattino).
         let phase = 0;
-        for (let i = 1; i < pts.length; i++) {
-          if (link.sea?.[i - 1]) {
-            phase = 0;
-            continue;
-          }
-          phase = dashed(g, pts[i - 1]!, pts[i]!, dash * px, gap * px, phase);
-        }
-        const width = (dirt ? 1.4 : 1.8) * px;
+        for (let i = 1; i < pts.length; i++) phase = dashed(g, pts[i - 1]!, pts[i]!, DASH[0] * px, DASH[1] * px, phase);
         // Un filo chiaro appena sotto: la linea resta leggibile anche sui colori scuri.
-        if (pass === "halo") g.stroke({ width: width + 1.2 * px, color: HALO_COLOR, alpha: 0.35, cap: "butt" });
-        else g.stroke({ width, color: ROAD_COLOR, alpha: 0.9, cap: "butt" });
+        if (pass === "halo") g.stroke({ width: (LINE_PX + 1.2) * px, color: HALO_COLOR, alpha: 0.35, cap: "butt" });
+        else g.stroke({ width: LINE_PX * px, color: ROAD_COLOR, alpha: 0.9, cap: "butt" });
       }
-    }
-    for (const { link, pts } of visible) {
-      if (!link.sea?.some(Boolean)) continue;
-      link.sea.forEach((sea, i) => {
-        if (sea) dashed(g, pts[i]!, pts[i + 1]!, FERRY_DASH[0] * px, FERRY_DASH[1] * px, 0);
-      });
-      g.stroke({ width: (link.harbor ? 1.8 : 2.2) * px, color: link.harbor ? ROAD_COLOR : FERRY_COLOR, alpha: 0.9, cap: "butt" });
     }
     // Pallini: i centri delle province e, in fondo agli approdi, il punto in mare.
     const centers = new Map<string, [number, number]>();

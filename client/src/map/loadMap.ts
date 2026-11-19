@@ -1,5 +1,5 @@
 import type { FeatureCollection, MultiPolygon, Polygon } from "geojson";
-import { decodeNav, type MapData, type Nation, type NavData, type NavFile, type Province, type ProvinceLink } from "@waw/shared";
+import { decodeNav, type Bridge, type MapData, type Nation, type NavData, type NavFile, type Province, type ProvinceLink } from "@waw/shared";
 import bordersUrl from "../../../data/maps/europe-1933/borders.json?url";
 import linksUrl from "../../../data/maps/europe-1933/links.json?url";
 import mapUrl from "../../../data/maps/europe-1933/map.json?url";
@@ -35,13 +35,13 @@ export async function loadMap(): Promise<LoadedMap> {
     fetchJson<MapData>(mapUrl),
     fetchJson<FeatureCollection<Polygon | MultiPolygon, { id: string }>>(shapesUrl),
     fetchJson<NavFile>(navUrl),
-    fetchJson<{ links: ProvinceLink[] }>(linksUrl),
+    fetchJson<{ links: ProvinceLink[]; bridges?: Bridge[] }>(linksUrl),
     fetchJson<{ borders: RawBorder[] }>(bordersUrl),
   ]);
   const shapes = geo.features.map((f) => projectShape(f.properties.id, f.geometry, project));
   return {
     data,
-    nav: { ...decodeNav(navFile), links: linkFile.links },
+    nav: withLinks(decodeNav(navFile), linkFile),
     links: linkFile.links,
     provinces: new Map(data.provinces.map((p) => [p.id, p])),
     nations: new Map(data.nations.map((n) => [n.id, n])),
@@ -51,6 +51,11 @@ export async function loadMap(): Promise<LoadedMap> {
     bounds: unionBounds(shapes.map((s) => s.bounds)),
     relief: { url: reliefUrl, ...reliefPlacement },
   };
+}
+
+/** La rete fissa e i suoi ponti (dove le linee attraversano i fiumi) si aggiungono alla rete di movimento. */
+function withLinks(nav: NavData, file: { links: ProvinceLink[]; bridges?: Bridge[] }): NavData {
+  return { ...nav, links: file.links, bridges: [...nav.bridges.filter((b) => !b.network), ...(file.bridges ?? [])] };
 }
 
 async function fetchJson<T>(url: string): Promise<T> {

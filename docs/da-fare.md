@@ -43,8 +43,8 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 - [ ] **Sterrati:** un quarto dei collegamenti è per lo più fuori strada (Spagna, Francia del sud, Finlandia, Unione
   Sovietica). Tenerli più lenti o aggiungere a mano le strade principali che mancano.
 - [ ] **Valichi** alpini e dei Pirenei come passaggi obbligati.
-- [ ] **Fuori rete dentro la provincia:** oggi un'armata può muoversi liberamente nella provincia dove si trova e in quella
-  d'arrivo. Decidere se tenerlo.
+- [x] **Fuori rete dentro la provincia** (19/11): tolto, le armate stanno sempre su una linea o su un nodo.
+- [x] **Città come nodo di passaggio** e **ponti solo sulle linee** (19/11).
 - [ ] **Passo 4 della rete:** togliere la griglia del fuori strada per le armate (resta solo per il terreno).
 - [ ] **Togliere una tappa** già aggiunta (oggi si può solo dare un ordine nuovo).
 - [ ] **Fattore di velocità ×3:** valutarlo giocando (×2, ×4?).
