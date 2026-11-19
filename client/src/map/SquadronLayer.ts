@@ -3,11 +3,13 @@ import { squadronAltitude, squadronHealth, squadronPosition, squadronRangeKm, ty
 import type { Camera } from "./camera.js";
 import type { LoadedMap } from "./loadMap.js";
 import { project } from "./projection.js";
+import type { ArmyLayer } from "./ArmyLayer.js";
 import { COMPACT_ZOOM, CompactMarker, Figure, leadAircraft, Pin, placeTag, tagBorder, tagIconsReady, tokenScale, tokenTexture, tokenUrl, UnitTag } from "./tokens.js";
 
 // Squadriglie sulla mappa: una pedina dipinta (l'aereo più numeroso, a parità il più costoso, con la sua stazza) voltata
 // nel senso del volo, con accanto il cartellino (aerei, salute, colore della nazione); senza la figura, un gettone tondo
-// con la sagoma di un aereo. A terra sta accanto al centro della base (a destra, per non coprire le armate); in volo
+// con la sagoma di un aereo. A terra sta accanto al centro della base (a destra); se nella base ci sono armate ferme si
+// mette in fila dopo di loro, alla stessa altezza, perché sono corpi diversi e devono vedersi tutti (`ArmyLayer`); in volo
 // scorre lungo la rotta e si alza sopra la sua ombra: sale dopo il decollo, resta in quota verso il bersaglio e sopra
 // di lui, scende solo arrivando a una base (`squadronAltitude`).
 // Per la squadriglia selezionata: la rotta fino alla base d'arrivo e, a terra, il cerchio della portata.
@@ -16,6 +18,8 @@ import { COMPACT_ZOOM, CompactMarker, Figure, leadAircraft, Pin, placeTag, tagBo
 const RADIUS = 11;
 /** Spostamento a destra del centro della base, per stare accanto alle armate. */
 const GROUND_OFFSET_X = 26;
+/** Distanza orizzontale tra squadriglie in fila dopo le armate ferme nella base. */
+const ROW_GAP = 80;
 /** Distanza verticale tra più squadriglie nella stessa base. */
 const STACK_GAP = 40;
 /** Distanza tra i segnalini piccoli impilati (vista da lontano). */
@@ -65,7 +69,8 @@ export class SquadronLayer {
   private selected: string | null = null;
   private size = 1;
 
-  constructor(private readonly map: LoadedMap) {
+  /** Le armate si aggiornano prima: dicono dove finisce la loro fila in ogni base. */
+  constructor(private readonly map: LoadedMap, private readonly armies?: ArmyLayer) {
     this.container.sortableChildren = true;
   }
 
@@ -100,16 +105,27 @@ export class SquadronLayer {
       const [x, y] = project(squadronPosition(this.fleets, sq, this.map.data, now));
       let dx = 0;
       let dy = 0;
+      let inRow = false;
       if (!sq.flight) {
         const k = stacked.get(sq.base) ?? 0;
         stacked.set(sq.base, k + 1);
-        dx = badge.small ? GROUND_OFFSET_X * 0.6 : GROUND_OFFSET_X;
-        dy = -k * (badge.small ? COMPACT_GAP : STACK_GAP);
+        const slot = badge.small ? null : this.armies?.groundSlotAfterArmies(x, y);
+        if (slot) {
+          // In fila dopo le armate (posto già in pixel dello schermo, scalato).
+          dx = slot.dx / size + k * ROW_GAP;
+          dy = slot.dy / size;
+          inRow = true;
+        } else {
+          dx = badge.small ? GROUND_OFFSET_X * 0.6 : GROUND_OFFSET_X;
+          dy = -k * (badge.small ? COMPACT_GAP : STACK_GAP);
+        }
       }
       badge.x = x + dx * size * inv;
       badge.y = y + dy * size * inv;
       // A terra la squadriglia sta accanto alla base: il segnaposto è sulla base.
+      // In fila con le armate niente linea: attraverserebbe i loro cartellini, e la fila dice già dove sta.
       badge.pin.set(-dx, -dy, this.map.nations.get(sq.owner)?.color ?? "#888888", sq.owner === this.playerNation);
+      badge.pin.graphics.visible = !inRow;
       badge.container.position.set(badge.x, badge.y);
       badge.container.scale.set(inv * size);
       const altitude = badge.hasFigure && !badge.small ? squadronAltitude(this.fleets, sq, this.map.data, now) : 0;

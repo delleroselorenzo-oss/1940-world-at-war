@@ -139,7 +139,7 @@ export class MapRenderer {
     this.cities = new CityLayer(map);
     this.nationLabels = new NationLabels(map);
     this.armyLayer = new ArmyLayer(map);
-    this.squadronLayer = new SquadronLayer(map);
+    this.squadronLayer = new SquadronLayer(map, this.armyLayer);
     this.fleetLayer = new FleetLayer(map);
     this.terrain = new TerrainLayer(map.nav);
     this.links = new LinkLayer(map.links);

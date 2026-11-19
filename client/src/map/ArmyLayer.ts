@@ -92,6 +92,11 @@ export class ArmyLayer {
   private engaged: ReadonlySet<string> = new Set();
   private selected: string | null = null;
   private size = 1;
+  /**
+   * Primo posto libero a terra dopo le armate ferme in ogni punto (chiave `groundKey`), in pixel dello schermo dal
+   * punto: lì si posano le squadriglie della base, così non si sovrappongono alle armate. Solo vista da vicino.
+   */
+  private readonly groundSlots = new Map<string, { dx: number; dy: number }>();
   /** Centri delle città (km) e se sono capitali. */
   private readonly cities: { x: number; y: number; capital: boolean }[];
 
@@ -159,6 +164,11 @@ export class ArmyLayer {
     });
   }
 
+  /** Posto libero a terra dopo le armate ferme nel punto (km proiettati), se ce ne sono; da chiamare dopo `update`. */
+  groundSlotAfterArmies(x: number, y: number): { dx: number; dy: number } | null {
+    return this.groundSlots.get(groundKey(x, y)) ?? null;
+  }
+
   /** Da chiamare a ogni fotogramma: aggiorna posizioni e percorso. */
   update(cam: Camera, now: number, zoom: number): void {
     const size = tokenScale(zoom);
@@ -166,6 +176,7 @@ export class ArmyLayer {
     const compact = zoom < COMPACT_ZOOM;
     const inv = 1 / cam.scale;
     const stacked = new Map<string, number>(); // punto -> armate ferme già piazzate lì
+    this.groundSlots.clear();
     for (const army of this.armies) {
       const badge = this.badgeFor(army);
       badge.small = compact && badge.hasFigure;
@@ -181,7 +192,10 @@ export class ArmyLayer {
         const k = stacked.get(key) ?? 0;
         stacked.set(key, k + 1);
         if (badge.small) dy -= k * COMPACT_GAP;
-        else dx += k * STACK_GAP * size;
+        else {
+          dx += k * STACK_GAP * size;
+          this.groundSlots.set(groundKey(x, y), { dx: dx + STACK_GAP * size, dy });
+        }
       }
       badge.x = x + dx * inv;
       badge.y = y + dy * inv;
@@ -417,4 +431,9 @@ function headingWest(army: Army, x: number, now: number): boolean {
   const i = move.times.findIndex((t) => t > now);
   if (i < 0) return false;
   return project(move.points[i]!)[0] < x - 1e-6;
+}
+
+/** Chiave di un punto della mappa (km proiettati, al mezzo km) per riconoscere chi sta nello stesso posto. */
+export function groundKey(x: number, y: number): string {
+  return `${Math.round(x * 2)},${Math.round(y * 2)}`;
 }
