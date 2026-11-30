@@ -45,6 +45,7 @@ import {
 import { ArmyPanel, type ArmyMode } from "./ArmyPanel.js";
 import { BuildingsPanel } from "./BuildingsPanel.js";
 import { DiplomacyPanel } from "./DiplomacyPanel.js";
+import { ListsPanel } from "./ListsPanel.js";
 import { ProductionPanel } from "./ProductionPanel.js";
 import { useLocalGame } from "./game/useLocalGame.js";
 import { loadMap, type LoadedMap } from "./map/loadMap.js";
@@ -77,6 +78,8 @@ type Selection =
   | { kind: "fleet"; id: string }
   | { kind: "diplomacy"; nation: string | null }
   | { kind: "trade" }
+  | { kind: "armies" }
+  | { kind: "provinces" }
   /** `only`: limitato a una provincia (aperto dal suo pannello); `building`: edificio già scelto. */
   | { kind: "buildings"; only?: string; building?: BuildingId }
   | { kind: "production"; only?: string }
@@ -579,7 +582,14 @@ function Game({ map }: { map: LoadedMap }) {
   const player = state ? map.nations.get(state.playerNation) : undefined;
   const pendingProposals = state ? state.proposals.filter((p) => p.status === "pending" && p.to === state.playerNation).length : 0;
   const dockActive: DockItem | null =
-    selection?.kind === "diplomacy" || selection?.kind === "trade" || selection?.kind === "buildings" || selection?.kind === "production" ? selection.kind : null;
+    selection?.kind === "diplomacy" ||
+    selection?.kind === "trade" ||
+    selection?.kind === "buildings" ||
+    selection?.kind === "production" ||
+    selection?.kind === "armies" ||
+    selection?.kind === "provinces"
+      ? selection.kind
+      : null;
   const openDock = useCallback(
     (item: DockItem) => {
       if (selection?.kind === item) return select(null);
@@ -693,6 +703,23 @@ function Game({ map }: { map: LoadedMap }) {
           error={orderError}
           onSetImport={setImport}
           order={game.order}
+          onSelectProvince={selectProvinceAndFocus}
+          onClose={() => select(null)}
+        />
+      )}
+
+      {(selection?.kind === "armies" || selection?.kind === "provinces") && state && (
+        <ListsPanel
+          map={map}
+          game={state}
+          now={game.now}
+          kind={selection.kind}
+          engaged={engagedSet}
+          onSelectArmy={(id, at) => {
+            select({ kind: "army", id });
+            // Il pannello dell'armata sta in basso: si lascia libero il fondo dello schermo.
+            mapRef.current?.focusPoint(at, { right: 0, bottom: 260 });
+          }}
           onSelectProvince={selectProvinceAndFocus}
           onClose={() => select(null)}
         />

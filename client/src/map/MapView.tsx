@@ -10,6 +10,7 @@ export interface MapViewHandle {
   zoomBy(factor: number): void;
   fit(): void;
   focus(id: string, cover?: { right: number; bottom: number }): void;
+  focusPoint(at: LngLat, cover?: { right: number; bottom: number }): void;
 }
 
 interface MapViewProps {
@@ -210,6 +211,7 @@ export function MapView({
     zoomBy: (f) => rendererRef.current?.zoomBy(f),
     fit: () => rendererRef.current?.fit(),
     focus: (id, cover) => rendererRef.current?.focus(id, cover),
+    focusPoint: (at, cover) => rendererRef.current?.focusPoint(at, cover),
   }));
 
   return (

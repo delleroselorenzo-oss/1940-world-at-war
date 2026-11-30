@@ -296,8 +296,12 @@ export class MapRenderer {
    */
   focus(id: string, cover: { right: number; bottom: number } = { right: 0, bottom: 0 }): void {
     const p = this.map.provinces.get(id);
-    if (!p) return;
-    const [wx, wy] = project(p.center);
+    if (p) this.focusPoint(p.center, cover);
+  }
+
+  /** Centra la vista su un punto [lng, lat] (avvicinandosi se si è lontani), lasciando libera la parte coperta dal pannello. */
+  focusPoint(at: LngLat, cover: { right: number; bottom: number } = { right: 0, bottom: 0 }): void {
+    const [wx, wy] = project(at);
     const scale = Math.max(this.cam.scale, this.fitScale * 3);
     const centered = centerOn(scale, wx, wy, this.view);
     this.animateTo({ ...centered, x: centered.x - cover.right / 2, y: centered.y - cover.bottom / 2 });

@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 
-// Barra in basso con le funzioni della nazione: diplomazia, commercio, edifici, produzione (e, più avanti, ricerca).
+// Barra in basso con le funzioni della nazione: liste di armate e province, diplomazia, commercio, edifici, produzione
+// (e, più avanti, ricerca).
 
-export type DockItem = "diplomacy" | "trade" | "buildings" | "production";
+export type DockItem = "armies" | "provinces" | "diplomacy" | "trade" | "buildings" | "production";
 
 interface DockProps {
   active: DockItem | null;
@@ -12,6 +13,30 @@ interface DockProps {
 }
 
 const ITEMS: { id: DockItem | "research"; label: string; icon: ReactNode }[] = [
+  {
+    id: "armies",
+    label: "Armate",
+    // Bandierina su un'asta: le armate sulla mappa.
+    icon: (
+      <>
+        <path d="M6 21V3" />
+        <path d="M6 4h12l-3 4 3 4H6" />
+      </>
+    ),
+  },
+  {
+    id: "provinces",
+    label: "Province",
+    // Elenco puntato: le province in tabella.
+    icon: (
+      <>
+        <path d="M9 6h11M9 12h11M9 18h11" />
+        <circle cx="4.5" cy="6" r="1" />
+        <circle cx="4.5" cy="12" r="1" />
+        <circle cx="4.5" cy="18" r="1" />
+      </>
+    ),
+  },
   {
     id: "diplomacy",
     label: "Diplomazia",

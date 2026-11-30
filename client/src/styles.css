@@ -1899,8 +1899,25 @@ p.small {
   .dock-button {
     min-width: 0;
     flex: 1;
-    padding: 5px 2px;
-    font-size: 10px;
+    padding: 5px 1px;
+    font-size: 9px;
+  }
+
+  /* Sul telefono la Ricerca, che non c'è ancora, non ruba posto alle altre voci. */
+  .dock-button:disabled {
+    display: none;
+  }
+
+  /* Tante voci su un telefono: i nomi lunghi non si accavallano. */
+  .dock-button span:not(.badge) {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Le liste sono tabelle larghe: sul telefono scorrono di lato. */
+  .panel-wide .panel-body {
+    overflow-x: auto;
   }
 
   .panel {
@@ -2838,4 +2855,119 @@ p.effect {
   display: grid;
   place-items: center;
   width: 28px;
+}
+
+/* Liste di armate e province (ListsPanel): pannello più largo con una tabella ordinabile. */
+@media (min-width: 641px) {
+  /* Più largo degli altri pannelli: finisce sopra la barra in basso per non coprirla. */
+  .panel.panel-wide {
+    width: min(600px, calc(100vw - 32px));
+    bottom: 88px;
+  }
+}
+
+.list-table {
+  font-size: 13px;
+}
+
+.list-table th.left,
+.list-table td.left {
+  text-align: left;
+}
+
+.list-table td {
+  vertical-align: middle;
+}
+
+.list-table th {
+  white-space: nowrap;
+}
+
+.list-table th .sort {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.list-table th .sort.active {
+  color: var(--text);
+}
+
+.list-table tr.clickable {
+  cursor: pointer;
+}
+
+.list-table tr.clickable:hover td {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.list-table .bad {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.list-units,
+.list-production,
+.list-buildings {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.list-unit {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 600;
+}
+
+.list-unit .category-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.list-production span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.list-building {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.list-building.damaged {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.list-city {
+  font-weight: 600;
+}
+
+.list-table .capital-star {
+  color: var(--accent);
+}
+
+.list-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.list-toolbar .toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
 }
