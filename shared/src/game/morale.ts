@@ -3,7 +3,9 @@ import { UNIT_TYPES } from "../data/units.js";
 import type { MapData, NationId, ProvinceId } from "../map/types.js";
 import { flatKm, provinceIdAt } from "../nav/grid.js";
 import type { NavData } from "../nav/types.js";
+import { effectiveLevel } from "./buildings.js";
 import { atWar, hasAgreement } from "./diplomacy.js";
+import { MinHeap } from "../nav/heap.js";
 import { mapIndex } from "./mapIndex.js";
 import { armyPosition } from "./movement.js";
 import type { Army, GameState } from "./state.js";
@@ -13,7 +15,17 @@ import type { Army, GameState } from "./state.js";
 // giorno il morale si sposta di una parte della distanza. Nelle conquistate sotto il 30% nasce la milizia: se è più forte
 // della guarnigione la provincia si ribella. La caduta della capitale cambia il morale subito, una volta sola.
 
-export type MoraleFactorId = "base" | "capital" | "distance" | "neighbors" | "enemyArmy" | "food" | "garrison";
+export type MoraleFactorId =
+  | "base"
+  | "capital"
+  | "distance"
+  | "neighbors"
+  | "enemyArmy"
+  | "food"
+  | "garrison"
+  | "peace"
+  | "propaganda"
+  | "propagandaRelief";
 
 export interface MoraleFactor {
   id: MoraleFactorId;
@@ -38,6 +50,9 @@ export interface MoraleContext {
   garrison: Map<ProvinceId, number>;
   /** Nazioni con armate dentro ogni provincia. */
   present: Map<ProvinceId, Set<NationId>>;
+  nav: NavData | undefined;
+  /** Ore di viaggio dalla capitale per nazione (calcolate alla prima richiesta). */
+  hours: Map<NationId, Map<ProvinceId, number>>;
 }
 
 /** Forza di un'armata come guarnigione: difesa contro i non corazzati di ogni unità, in proporzione alla vita. */
@@ -63,7 +78,62 @@ export function moraleContext(state: GameState, map: MapData, nav: NavData | und
       set.add(a.owner);
       if (!a.move && state.provinces[id]?.owner === a.owner) garrison.set(id, (garrison.get(id) ?? 0) + garrisonStrengthOf(a));
     }
-  return { state, map, garrison, present };
+  return { state, map, garrison, present, nav, hours: new Map() };
+}
+
+/**
+ * Ore di viaggio dalla capitale `capitalId` di `owner` a ogni provincia raggiungibile passando solo per province sue, sulla
+ * rete delle strade (`nav.links`): in treno dove c'è la ferrovia, altrimenti su strada (`MORALE.capitalRailKmh`,
+ * `capitalRoadKmh`). Senza rete (mappe di prova) nessuna provincia: si usa la linea d'aria.
+ */
+function hoursFromCapital(state: GameState, nav: NavData | undefined, owner: NationId, capitalId: ProvinceId): Map<ProvinceId, number> {
+  const out = new Map<ProvinceId, number>();
+  if (!nav?.links?.length) return out;
+  const adj = new Map<ProvinceId, { to: ProvinceId; h: number }[]>();
+  const mine = (id: ProvinceId) => state.provinces[id]?.owner === owner;
+  for (const l of nav.links) {
+    if (l.harbor || !mine(l.a) || !mine(l.b)) continue;
+    const h = l.km / (l.rail && !l.ferry ? MORALE.capitalRailKmh : MORALE.capitalRoadKmh);
+    for (const [x, y] of [[l.a, l.b], [l.b, l.a]] as const) {
+      let list = adj.get(x);
+      if (!list) adj.set(x, (list = []));
+      list.push({ to: y, h });
+    }
+  }
+  const ids = [...adj.keys()];
+  if (!adj.has(capitalId)) ids.push(capitalId);
+  const index = new Map(ids.map((id, i) => [id, i]));
+  const done = new Set<number>();
+  const heap = new MinHeap();
+  out.set(capitalId, 0);
+  heap.push(index.get(capitalId)!, 0);
+  while (heap.size > 0) {
+    const i = heap.pop();
+    if (done.has(i)) continue;
+    done.add(i);
+    const id = ids[i]!;
+    const h = out.get(id)!;
+    for (const e of adj.get(id) ?? []) {
+      const nh = h + e.h;
+      if (nh < (out.get(e.to) ?? Infinity)) {
+        out.set(e.to, nh);
+        heap.push(index.get(e.to)!, nh);
+      }
+    }
+  }
+  return out;
+}
+
+/** Ore di viaggio dalla capitale alla provincia (vedi `MORALE.capitalRailKmh`). */
+export function capitalHours(ctx: MoraleContext, owner: NationId, capitalId: ProvinceId, id: ProvinceId): number {
+  let table = ctx.hours.get(owner);
+  if (!table) ctx.hours.set(owner, (table = hoursFromCapital(ctx.state, ctx.nav, owner, capitalId)));
+  const h = table.get(id);
+  if (h !== undefined) return h;
+  const index = mapIndex(ctx.map).provinces;
+  const km = flatKm(index.get(capitalId)!.center, index.get(id)!.center);
+  // Senza rete si va in treno in linea d'aria; con la rete, una provincia tagliata fuori conta come se fosse senza strade.
+  return km / (ctx.nav?.links?.length ? MORALE.capitalRoadKmh : MORALE.capitalRailKmh);
 }
 
 const round1 = (x: number) => Math.round(x * 10) / 10;
@@ -87,8 +157,8 @@ export function moraleTarget(ctx: MoraleContext, id: ProvinceId): MoraleTarget {
   const capital = capitalId && state.provinces[capitalId]?.owner === owner ? index.get(capitalId) : undefined;
   if (capitalId === id && capital) add("capital", MORALE.capitalBonus);
   else if (capital) {
-    const km = flatKm(capital.center, province.center);
-    add("distance", -Math.min(MORALE.capitalMaxMalus, Math.max(0, km - MORALE.capitalFreeKm) / MORALE.capitalKmPerPoint));
+    const hours = capitalHours(ctx, owner, capital.id, id);
+    add("distance", -Math.min(MORALE.capitalMaxMalus, Math.max(0, hours - MORALE.capitalFreeHours) * MORALE.capitalPointsPerHour));
   }
 
   // Vicini: propri e alleati contenti aiutano, quelli di chi è in guerra con il padrone pesano.
@@ -107,6 +177,16 @@ export function moraleTarget(ctx: MoraleContext, id: ProvinceId): MoraleTarget {
 
   const garrison = ctx.garrison.get(id) ?? 0;
   add("garrison", Math.min(MORALE.garrisonMax, garrison * MORALE.garrisonPointsPerStrength));
+
+  if (!Object.keys(state.nations).some((n) => atWar(state, owner, n))) add("peace", MORALE.peaceBonus);
+
+  // Propaganda: punti in più e una parte dei malus compensata.
+  const level = effectiveLevel(state, id, "propaganda");
+  if (level > 0) {
+    const malus = factors.filter((f) => f.value < 0).reduce((n, f) => n - f.value, 0);
+    add("propaganda", level * MORALE.propagandaPerLevel);
+    add("propagandaRelief", Math.min(1, level * MORALE.propagandaReliefPerLevel) * malus);
+  }
 
   const target = Math.max(0, Math.min(100, factors.reduce((n, f) => n + f.value, 0)));
   return { target: round1(target), factors, garrison: round1(garrison) };
@@ -129,6 +209,20 @@ export function militiaStrength(state: GameState, map: MapData, id: ProvinceId, 
   if (!province || !ps || ps.owner === province.nation || morale >= MORALE.militiaBelow) return 0;
   // La popolazione della mappa è in migliaia di abitanti.
   return ((province.population / 1000) * MORALE.militiaPerMillion * (MORALE.militiaBelow - morale)) / MORALE.militiaBelow;
+}
+
+/**
+ * Città conquistata da `to` (non con una rivolta): il morale delle province che `to` ha conquistato (non sue all'inizio),
+ * compresa quella appena presa, sale subito di `MORALE.cityTakenBonus`. Modifica `state`. True se era una città.
+ */
+export function applyCityTaken(state: GameState, map: MapData, cityId: ProvinceId, to: NationId): boolean {
+  const index = mapIndex(map).provinces;
+  if (index.get(cityId)?.type !== "urban") return false;
+  for (const [id, ps] of Object.entries(state.provinces)) {
+    const home = index.get(id)?.nation;
+    if (ps.owner === to && home && home !== to) state.provinces[id] = { ...ps, morale: Math.min(100, ps.morale + MORALE.cityTakenBonus) };
+  }
+  return true;
 }
 
 /**

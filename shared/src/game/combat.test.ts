@@ -228,7 +228,7 @@ describe("conquista", () => {
     game = order(game, { type: "move", army: armyAt(game, "A1")!.id, target: cell(19, 2) });
     game = advance(game, world, 1400); // prima del cambio giorno, quando il morale risale
     // B1 è la capitale di BBB: la sua caduta alza subito di qualche punto il morale delle province prese a BBB.
-    expect(game.provinces.B1).toEqual({ owner: "AAA", morale: COMBAT.conqueredMorale + MORALE.capitalTakenBonus });
+    expect(game.provinces.B1).toEqual({ owner: "AAA", morale: COMBAT.conqueredMorale + MORALE.capitalTakenBonus + MORALE.cityTakenBonus });
     expect(game.production.B1).toBeUndefined();
     expect(game.events.find((e) => e.type === "conquest")).toMatchObject({ province: "B1", from: "BBB", to: "AAA" });
   });

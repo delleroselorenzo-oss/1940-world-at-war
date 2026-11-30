@@ -9,6 +9,7 @@ export type BuildingId =
   | "aircraftFactory"
   | "shipyard"
   | "recruitmentOffice"
+  | "propaganda"
   | "industry"
   | "syntheticFuel"
   | "fortifications"
@@ -89,6 +90,15 @@ export const BUILDING_TYPES: Record<BuildingId, BuildingType> = {
     maxLevel: 3,
     cost: { goods: 800, money: 1500 },
     hours: 12,
+  },
+  propaganda: {
+    id: "propaganda",
+    name: "Ufficio di propaganda",
+    description: "Morale più alto nella provincia: alza l'obiettivo e compensa una parte dei malus.",
+    where: "any",
+    maxLevel: 3,
+    cost: { goods: 500, money: 1000 },
+    hours: 3,
   },
   industry: {
     id: "industry",

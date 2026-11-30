@@ -8,15 +8,30 @@ export const MORALE = {
   conqueredBase: 70,
   /** La capitale tiene alto il proprio morale. */
   capitalBonus: 10,
-  /** Lontano dalla capitale si tiene meno: oltre `capitalFreeKm` si perde un punto ogni `capitalKmPerPoint` km, fino a `capitalMaxMalus`. */
-  capitalFreeKm: 200,
-  capitalKmPerPoint: 50,
+  /**
+   * Lontano dalla capitale si tiene meno. La lontananza è in ore di viaggio dalla capitale sulla rete delle strade,
+   * passando solo per province proprie: in treno a `capitalRailKmh` dove c'è la ferrovia, altrimenti a `capitalRoadKmh`
+   * (velocità vere, senza il fattore degli spostamenti). Una provincia tagliata fuori conta la distanza in linea d'aria a
+   * `capitalRoadKmh`. Oltre `capitalFreeHours` si perde `capitalPointsPerHour` per ora, fino a `capitalMaxMalus`.
+   */
+  capitalRailKmh: 55,
+  capitalRoadKmh: 40,
+  capitalFreeHours: 4,
+  capitalPointsPerHour: 1,
   capitalMaxMalus: 30,
   /**
    * Vicini: media sulle province confinanti, ognuna da −1 (di chi è in guerra con il padrone) a +1 (propria o alleata,
    * in proporzione al suo morale; le altre 0), per questi punti.
    */
   neighborsMax: 10,
+  /** Pace: la nazione non è in guerra con nessuno, bonus su tutte le sue province. */
+  peaceBonus: 5,
+  /**
+   * Ufficio di propaganda: ogni livello alza l'obiettivo di `propagandaPerLevel` e compensa `propagandaReliefPerLevel`
+   * dei malus della provincia (lontananza, vicini in guerra, armata nemica, fame). In proporzione alla condizione.
+   */
+  propagandaPerLevel: 10,
+  propagandaReliefPerLevel: 0.25,
   /** Un'armata nemica (in guerra con il padrone) dentro la provincia. */
   enemyArmyMalus: 15,
   /** Scorte di cibo a zero: malus su tutte le province della nazione. */
@@ -41,4 +56,6 @@ export const MORALE = {
    */
   capitalFallMalus: 20,
   capitalTakenBonus: 10,
+  /** Città conquistata (non con una rivolta): il morale delle province conquistate dal vincitore sale subito di tanto. */
+  cityTakenBonus: 3,
 } as const;

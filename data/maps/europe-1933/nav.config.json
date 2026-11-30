@@ -7,7 +7,7 @@
     "exclude": ["Ariège", "Ferenc Csatorna", "Soroksari Duna", "Vorma", "Kokemenjoki", "Amu  Darya"]
   },
   "roads": { "maxScalerank": 6, "types": ["Major Highway", "Secondary Highway", "Road", "Unknown"] },
-  "rails": { "maxScalerank": 6 },
+  "rails": { "maxScalerank": 8 },
   "riverNames": {
     "Danube": "Danubio", "Donau": "Danubio", "Rhine": "Reno", "Rhein": "Reno", "Rhin": "Reno", "Dnieper": "Dnepr", "Dnepre": "Dnepr", "Dnipro": "Dnepr",
     "Vistula": "Vistola", "Elbe": "Elba", "Loire": "Loira", "Seine": "Senna", "Oder": "Oder", "Volga": "Volga", "Don": "Don",

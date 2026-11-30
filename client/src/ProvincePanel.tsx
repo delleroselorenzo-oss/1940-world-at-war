@@ -47,6 +47,9 @@ const MORALE_FACTOR_NAMES: Record<MoraleFactorId, string> = {
   enemyArmy: "Armate nemiche nella provincia",
   food: "Mancanza di cibo",
   garrison: "Guarnigione",
+  peace: "Pace",
+  propaganda: "Propaganda",
+  propagandaRelief: "Propaganda: malus compensati",
 };
 
 interface ProvincePanelProps {
@@ -261,7 +264,8 @@ export function ProvincePanel({
             </table>
             <p className="muted small-print">
               Ogni giorno il morale si sposta del {Math.round(MORALE.dailyStep * 100)}% della distanza dall'obiettivo (tra 0 e 100). La
-              guarnigione è la forza delle tue armate ferme qui (difesa delle unità in proporzione alla vita).
+              guarnigione è la forza delle tue armate ferme qui (difesa delle unità in proporzione alla vita). La lontananza
+              dalla capitale si conta in ore di viaggio passando per le tue province, in treno dove c'è la ferrovia.
             </p>
           </details>
         )}

@@ -31,7 +31,7 @@ import { formatCountdown, formatDelay } from "./ui/format.js";
 
 export const BUILDING_CATEGORIES: { id: string; name: string; icon: CategoryIconId; buildings: BuildingId[] }[] = [
   { id: "military", name: "Militari", icon: "barracks", buildings: ["barracks", "tankFactory", "artilleryFactory", "aircraftFactory", "shipyard"] },
-  { id: "economy", name: "Economia", icon: "factory", buildings: ["industry", "recruitmentOffice", "syntheticFuel"] },
+  { id: "economy", name: "Economia", icon: "factory", buildings: ["industry", "recruitmentOffice", "propaganda", "syntheticFuel"] },
   { id: "engineers", name: "Del genio", icon: "engineer", buildings: ["fortifications", "airfield", "port"] },
 ];
 

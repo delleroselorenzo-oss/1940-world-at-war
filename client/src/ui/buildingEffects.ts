@@ -1,5 +1,6 @@
 import {
   AIR,
+  MORALE,
   AIRCRAFT_TYPE_IDS,
   SHIP_TYPE_IDS,
   BUILDINGS,
@@ -36,6 +37,8 @@ export function buildingEffect(building: BuildingId): string {
       return `+${pct(BUILDINGS.industryBonusPerLevel)} per livello di tutto ciò che la provincia produce: risorsa principale (petrolio compreso) e denaro. La manodopera cresce solo con l'ufficio di reclutamento.`;
     case "recruitmentOffice":
       return `+${pct(BUILDINGS.recruitmentBonusPerLevel)} di manodopera per livello.`;
+    case "propaganda":
+      return `+${MORALE.propagandaPerLevel} all'obiettivo di morale della provincia per livello, e ogni livello compensa il ${pct(MORALE.propagandaReliefPerLevel)} dei malus (lontananza dalla capitale, vicini in guerra, armate nemiche, fame).`;
     case "syntheticFuel":
       return `Ogni livello trasforma ${formatAmount(BUILDINGS.syntheticMetalPerLevel)} di metallo in ${formatAmount(BUILDINGS.syntheticOilPerLevel)} di petrolio al giorno.`;
     case "fortifications":
@@ -60,6 +63,8 @@ export function buildingLevelEffect(building: BuildingId, level: number): string
       return `+${pct(level * BUILDINGS.industryBonusPerLevel)} produzione e denaro`;
     case "recruitmentOffice":
       return `+${pct(level * BUILDINGS.recruitmentBonusPerLevel)} manodopera`;
+    case "propaganda":
+      return `+${level * MORALE.propagandaPerLevel} morale, −${pct(Math.min(1, level * MORALE.propagandaReliefPerLevel))} malus`;
     case "syntheticFuel":
       return `−${formatAmount(level * BUILDINGS.syntheticMetalPerLevel)} metallo, +${formatAmount(level * BUILDINGS.syntheticOilPerLevel)} petrolio al giorno`;
     case "fortifications":
@@ -97,6 +102,8 @@ export function buildingEffectHere(building: BuildingId, province: Province, ps:
     }
     case "syntheticFuel":
       return `Al giorno: −${formatAmount(next * BUILDINGS.syntheticMetalPerLevel)} metallo, +${formatAmount(next * BUILDINGS.syntheticOilPerLevel)} petrolio (in tutto, al livello ${next}).`;
+    case "propaganda":
+      return `Obiettivo di morale: +${level * MORALE.propagandaPerLevel} → +${next * MORALE.propagandaPerLevel}; malus compensati: ${pct(Math.min(1, level * MORALE.propagandaReliefPerLevel))} → ${pct(Math.min(1, next * MORALE.propagandaReliefPerLevel))}.`;
     case "fortifications":
       return `Danni subiti in difesa: −${pct(level * BUILDINGS.fortDefensePerLevel)} → −${pct(next * BUILDINGS.fortDefensePerLevel)}.`;
     case "barracks":

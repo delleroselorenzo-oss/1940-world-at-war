@@ -57,7 +57,7 @@ describe("conquista per passaggio", () => {
     game = order(game, { type: "move", army: "x", target: cell(16, 4) });
     game = advance(game, world, 120);
     // B1 è la capitale di BBB: la sua caduta alza subito il morale delle province che AAA le ha tolto (B1 stessa).
-    expect(game.provinces.B1).toEqual({ owner: "AAA", morale: COMBAT.conqueredMorale + MORALE.capitalTakenBonus });
+    expect(game.provinces.B1).toEqual({ owner: "AAA", morale: COMBAT.conqueredMorale + MORALE.capitalTakenBonus + MORALE.cityTakenBonus });
     expect(game.events.find((e) => e.type === "conquest")).toMatchObject({ province: "B1", from: "BBB", to: "AAA" });
     expect(game.events.find((e) => e.type === "capitalFallen")).toMatchObject({ province: "B1", from: "BBB", to: "AAA" });
     // Gli edifici perdono un livello: la caserma resta (era al 2), le fabbriche (al livello 1) spariscono.
@@ -111,9 +111,9 @@ describe("edifici", () => {
     expect(game.construction.A2).toBeUndefined();
   });
 
-  it("nelle province rurali solo industria e ufficio di reclutamento; il cantiere solo sulla costa", () => {
+  it("nelle province rurali solo industria, uffici di reclutamento e di propaganda; il cantiere solo sulla costa", () => {
     const game = newGame();
-    expect(buildOptions(game, province("A2"), "AAA").map((o) => o.building)).toEqual(["recruitmentOffice", "industry"]);
+    expect(buildOptions(game, province("A2"), "AAA").map((o) => o.building)).toEqual(["recruitmentOffice", "propaganda", "industry"]);
     expect(buildOptions(game, province("A1"), "AAA").map((o) => o.building)).toContain("shipyard");
     expect(buildOptions(game, province("B1"), "BBB").map((o) => o.building)).not.toContain("shipyard");
     expect(tryOrder(game, { type: "build", province: "A2", building: "barracks" }).ok).toBe(false);

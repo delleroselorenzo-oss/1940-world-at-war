@@ -4,7 +4,7 @@ import { MORALE } from "../data/morale.js";
 import { UNIT_TYPES, type UnitTypeId } from "../data/units.js";
 import type { LngLat } from "../map/types.js";
 import { advance, createGame } from "./engine.js";
-import { applyCapitalFall, militiaStrength, moraleContext, moraleTarget, nextMorale } from "./morale.js";
+import { applyCapitalFall, applyCityTaken, capitalHours, militiaStrength, moraleContext, moraleTarget, nextMorale } from "./morale.js";
 import type { Army, GameState } from "./state.js";
 import { cell, testWorld } from "./testMaps.js";
 
@@ -103,6 +103,45 @@ describe("obiettivo di morale", () => {
     expect(day.provinces.B1!.morale).toBeCloseTo(nextMorale(COMBAT.conqueredMorale, goal), 5);
     expect(nextMorale(50, 80)).toBeCloseTo(50 + 30 * MORALE.dailyStep);
     expect(nextMorale(79.8, 80)).toBe(80);
+  });
+});
+
+describe("fattori positivi", () => {
+  it("pace: bonus a tutte le province di chi non è in guerra con nessuno", () => {
+    const game = newGame();
+    expect(factor(game, "A2", "peace")).toBe(MORALE.peaceBonus);
+    expect(factor({ ...game, relations: WAR }, "A2", "peace")).toBe(0);
+  });
+
+  it("propaganda: alza l'obiettivo e compensa una parte dei malus, in proporzione alla condizione", () => {
+    let game: GameState = { ...newGame(), relations: WAR };
+    game = place(game, "y", "BBB", cell(12, 2), ["infantry"]);
+    const malus = target(game, "A3").factors.filter((f) => f.value < 0).reduce((n, f) => n - f.value, 0);
+    expect(malus).toBeGreaterThan(0);
+    const before = target(game, "A3").target;
+    game = { ...game, buildings: { ...game.buildings, A3: { propaganda: 2 } } };
+    expect(factor(game, "A3", "propaganda")).toBe(2 * MORALE.propagandaPerLevel);
+    expect(factor(game, "A3", "propagandaRelief")).toBeCloseTo(2 * MORALE.propagandaReliefPerLevel * malus, 1);
+    expect(target(game, "A3").target).toBeGreaterThan(before);
+    // Danneggiato a metà vale la metà.
+    game = { ...game, buildingCondition: { A3: { propaganda: 0.5 } } };
+    expect(factor(game, "A3", "propaganda")).toBe(MORALE.propagandaPerLevel);
+  });
+
+  it("città conquistata: su subito il morale delle province conquistate dal vincitore, non delle sue", () => {
+    const game = newGame();
+    game.provinces.B1 = { owner: "AAA", morale: 40 };
+    expect(applyCityTaken(game, world.map, "B1", "AAA")).toBe(true);
+    expect(game.provinces.B1!.morale).toBe(40 + MORALE.cityTakenBonus);
+    expect(game.provinces.A2!.morale).toBe(100);
+    expect(applyCityTaken(game, world.map, "A2", "AAA")).toBe(false);
+  });
+
+  it("lontananza in ore di viaggio dalla capitale: senza rete in linea d'aria a velocità di treno", () => {
+    const game = newGame();
+    const ctx = moraleContext(game, world.map, world.nav, 0);
+    expect(capitalHours(ctx, "AAA", "A1", "A1")).toBe(0);
+    expect(capitalHours(ctx, "AAA", "A1", "A3")).toBeGreaterThan(capitalHours(ctx, "AAA", "A1", "A2"));
   });
 });
 

@@ -41,8 +41,8 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 
 ## 3. Strade e marcia
 
-- [ ] **Sterrati:** un quarto dei collegamenti è per lo più fuori strada (Spagna, Francia del sud, Finlandia, Unione
-  Sovietica). Tenerli più lenti o aggiungere a mano le strade principali che mancano.
+- [ ] **Sterrati:** dal 30/11 (ferrovie fino al grado 8 di Natural Earth, che contano anche come strade) sono scesi da 301
+  a 176 collegamenti per lo più fuori strada (erano un quarto: Spagna, Francia del sud, Finlandia, Unione Sovietica). Tenerli più lenti o aggiungere a mano le strade principali che mancano.
 - [ ] **Valichi** alpini e dei Pirenei come passaggi obbligati.
 - [x] **Fuori rete dentro la provincia** (19/11): tolto, le armate stanno sempre su una linea o su un nodo.
 - [x] **Città come nodo di passaggio** e **ponti solo sulle linee** (19/11).

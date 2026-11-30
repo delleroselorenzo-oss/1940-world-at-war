@@ -29,6 +29,8 @@ const CHECK_KM = 1;
 const TRIM_KM = 5;
 /** C'è una ferrovia se in treno si fa almeno questa parte del collegamento. */
 const RAIL_SHARE = 0.6;
+/** Il treno può passare anche per altre province, se il suo viaggio non è più lungo di tanto rispetto alla strada. */
+const RAIL_DETOUR = 1.5;
 
 /** Traghetto da aggiungere alla rete: due province separate da un tratto di mare stretto. */
 export interface FerrySpec {
@@ -276,6 +278,7 @@ export function buildProvinceLinks(
         if (linksCross(roads[n]!, roads[m]!))
           crossings.push([roads[n]!, roads[m]!]);
   }
+  railBetweenCenters(nav, links, center, terrainFactor);
   result.sort((p, q) => p.a.localeCompare(q.a) || p.b.localeCompare(q.b));
   return { links: result, skipped, crossings, offBorder };
 }
@@ -573,6 +576,41 @@ function ferryLink(
     ferry: f.name,
     ...(f.strait ? { strait: f.strait } : {}),
   };
+}
+
+/**
+ * Ferrovia sui collegamenti finali (dopo gli spostamenti sulle città e sui nodi vicini): c'è se tra i due centri un treno,
+ * libero di passare anche per altre province, fa almeno `RAIL_SHARE` del viaggio sui binari e il viaggio non è più lungo
+ * di `RAIL_DETOUR` volte la strada. Serve perché la ferrovia vera spesso esce dalle due province (Roma–Napoli passa per la
+ * campagna) e perché i collegamenti spostati sulle città prendevano la ferrovia di quelli di prima. Non per traghetti e approdi.
+ */
+function railBetweenCenters(
+  nav: NavData,
+  links: ProvinceLink[],
+  center: ReadonlyMap<string, LngLat>,
+  terrainFactor?: (cell: number) => number,
+): void {
+  const anyLand = (c: number) => nav.grid.province[c] !== 0;
+  for (const l of links) {
+    if (l.rail || l.harbor || l.ferry) continue;
+    const from = center.get(l.a);
+    const to = center.get(l.b);
+    if (!from || !to) continue;
+    const train = findRoute(nav, from, to, {
+      canEnter: anyLand,
+      terrainFactor,
+      rail: { boardMinutes: 1, speedAt: (c) => (anyLand(c) ? 1000 : 0), maxSpeedKmh: 1000 },
+    });
+    if (!train) continue;
+    let railKm = 0;
+    let km = 0;
+    for (let s = 1; s < train.points.length; s++) {
+      const d = flatKm(train.points[s - 1]!, train.points[s]!);
+      km += d;
+      if (train.rail[s - 1]! > 0) railKm += d;
+    }
+    if (railKm >= RAIL_SHARE * km && km <= RAIL_DETOUR * l.km) l.rail = true;
+  }
 }
 
 /** Centro della cella della provincia (indice + 1) più vicina al punto. */

@@ -433,6 +433,7 @@ const SHORT: Record<BuildingId, string> = {
   aircraftFactory: "Aerei",
   shipyard: "Cantiere",
   recruitmentOffice: "Reclutamento",
+  propaganda: "Propaganda",
   industry: "Industria",
   syntheticFuel: "Sintetico",
   fortifications: "Fortificazioni",

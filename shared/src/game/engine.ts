@@ -16,7 +16,7 @@ import { convoyOps, dispatchConvoys } from "./convoys.js";
 import { navalFight } from "./navalCombat.js";
 import { embark, marchPlan, nextTransportEvent, transportOps } from "./amphibious.js";
 import { dockedFleet, harborPoint, navalOps, newFleet, newShip, nextNavalEvent } from "./navy.js";
-import { applyCapitalFall, militiaStrength, moraleContext, moraleTarget, nextMorale } from "./morale.js";
+import { applyCapitalFall, applyCityTaken, militiaStrength, moraleContext, moraleTarget, nextMorale } from "./morale.js";
 import { buildingLevel, downgradeBuildings, fortDamageFactor, startProductionLines } from "./buildings.js";
 import {
   applyDamage,
@@ -396,6 +396,7 @@ function sample(s: GameState, world: EngineWorld, t: number): boolean {
       if (defended) continue;
       logEvent(s, { time: t, type: "conquest", province: id, from: ps.owner, to: a.owner });
       transferProvince(s, map, id, a.owner);
+      applyCityTaken(s, map, id, a.owner);
       changed = true;
     }
   }
