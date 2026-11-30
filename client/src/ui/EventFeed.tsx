@@ -86,6 +86,10 @@ export function describeEvent(
       if (e.from === me) return { text: `Rivolta: ${province(e.province)} torna a ${nation(e.to)}`, tone: "bad", province: e.province };
       if (e.to === me) return { text: `Rivolta: ${province(e.province)} torna a te`, tone: "good", province: e.province };
       return null;
+    case "capitalFallen":
+      if (e.from === me) return { text: `È caduta la capitale ${province(e.province)}: il morale crolla in tutte le tue province`, tone: "bad", province: e.province };
+      if (e.to === me) return { text: `Hai preso ${province(e.province)}, capitale di ${nation(e.from)}: il morale sale nelle sue province`, tone: "good", province: e.province };
+      return { text: `${nation(e.to)} ha preso ${province(e.province)}, capitale di ${nation(e.from)}`, tone: "neutral", province: e.province };
     case "built": {
       if (e.by !== me) return null;
       const name = BUILDING_TYPES[e.building].name;

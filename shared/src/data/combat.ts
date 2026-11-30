@@ -52,14 +52,7 @@ export const COMBAT = {
   moraleFloor: 20,
   /** Morale di una provincia appena conquistata. */
   conqueredMorale: 25,
-  /** A ogni cambio giorno il morale delle province core si sposta di questa frazione della distanza dall'obiettivo. */
-  moraleDailyStep: 0.22,
-  /** Province conquistate: il morale sale di questi punti a ogni cambio giorno senza rivolte. */
-  conqueredMoraleDailyGain: 5,
-  /** Province conquistate senza armate dentro e con il morale sotto `revoltBelowMorale`: probabilità di rivolta a ogni cambio giorno. */
-  revoltChance: 0.05,
-  revoltBelowMorale: 30,
-  moraleTarget: 100,
+  // Obiettivo di morale, milizia e rivolte: data/morale.ts (dal 30/11/2026).
   /** Eventi conservati nel registro della partita (i più vecchi si scartano). */
   maxEvents: 200,
 } as const;

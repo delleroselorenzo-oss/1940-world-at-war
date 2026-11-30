@@ -16,6 +16,7 @@ import { convoyOps, dispatchConvoys } from "./convoys.js";
 import { navalFight } from "./navalCombat.js";
 import { embark, marchPlan, nextTransportEvent, transportOps } from "./amphibious.js";
 import { dockedFleet, harborPoint, navalOps, newFleet, newShip, nextNavalEvent } from "./navy.js";
+import { applyCapitalFall, militiaStrength, moraleContext, moraleTarget, nextMorale } from "./morale.js";
 import { buildingLevel, downgradeBuildings, fortDamageFactor, startProductionLines } from "./buildings.js";
 import {
   applyDamage,
@@ -293,8 +294,9 @@ function completeConstruction(s: GameState, t: number): boolean {
  * La provincia passa a un'altra nazione (conquista o rivolta): morale basso, coda di arruolamento
  * e costruzione in corso perse, ogni edificio perde un livello.
  */
-function transferProvince(s: GameState, provinceId: string, to: NationId) {
+function transferProvince(s: GameState, map: MapData, provinceId: string, to: NationId) {
   // I pozzi sabotati restano tali: il nuovo padrone deve ripararli.
+  const from = s.provinces[provinceId]?.owner;
   const sabotaged = s.provinces[provinceId]?.wellsSabotaged;
   s.provinces[provinceId] = { owner: to, morale: COMBAT.conqueredMorale, ...(sabotaged ? { wellsSabotaged: true } : {}) };
   delete s.production[provinceId];
@@ -302,6 +304,8 @@ function transferProvince(s: GameState, provinceId: string, to: NationId) {
   const buildings = downgradeBuildings(s.buildings[provinceId]);
   if (buildings) s.buildings[provinceId] = buildings;
   else delete s.buildings[provinceId];
+  // La nazione ha perso la propria capitale: morale giù nelle sue province, su in quelle che il conquistatore le ha tolto.
+  if (from && applyCapitalFall(s, map, provinceId, from, to)) logEvent(s, { time: s.time, type: "capitalFallen", province: provinceId, from, to });
 }
 
 /**
@@ -391,7 +395,7 @@ function sample(s: GameState, world: EngineWorld, t: number): boolean {
           : defendedNear(s, a.owner, mapIndex(map).provinces.get(id)!.center, t);
       if (defended) continue;
       logEvent(s, { time: t, type: "conquest", province: id, from: ps.owner, to: a.owner });
-      transferProvince(s, id, a.owner);
+      transferProvince(s, map, id, a.owner);
       changed = true;
     }
   }
@@ -884,46 +888,36 @@ function depart(s: GameState, world: EngineWorld, t: number) {
 const REROUTE_KM = 1;
 
 /**
- * Cambio giorno. Le province conquistate senza armate dentro e con il morale basso possono ribellarsi
- * (tornano alla nazione d'origine, come una riconquista); le altre conquistate guadagnano qualche punto di morale.
- * Le province core si avvicinano all'obiettivo.
+ * Cambio giorno (morale.ts): ogni provincia si avvicina al suo obiettivo di morale. Poi, nelle conquistate rimaste
+ * sotto la soglia, la milizia affronta la guarnigione: se è più forte la provincia si ribella e torna alla nazione
+ * d'origine (come una riconquista). Niente caso: decide la forza.
  */
 function updateMorale(s: GameState, world: EngineWorld, t: number): boolean {
   const { map, nav } = world;
-  const index = mapIndex(map).provinces;
-  const occupied = new Set<string | null>();
-  if (nav) for (const a of Object.values(s.armies)) if (a.units.length > 0) occupied.add(provinceIdAt(nav, armyPosition(a, t)));
-  const day = Math.floor(t / ECONOMY.dayMinutes);
+  const ctx = moraleContext(s, map, nav, t);
+  // Prima tutti gli obiettivi (i vicini contano con il morale di ieri), poi i nuovi valori.
+  const next = Object.keys(s.provinces).map((id) => [id, moraleTarget(ctx, id)] as const);
   let changed = false;
-  for (const [id, ps] of Object.entries(s.provinces)) {
-    const home = index.get(id)?.nation;
-    if (home && ps.owner !== home) {
-      const unrest = ps.morale < COMBAT.revoltBelowMorale && nav && !occupied.has(id);
-      if (unrest && chance(s.seed, day, id) < COMBAT.revoltChance) {
-        logEvent(s, { time: t, type: "revolt", province: id, from: ps.owner, to: home });
-        transferProvince(s, id, home);
-      } else if (ps.morale < COMBAT.moraleTarget) {
-        s.provinces[id] = { ...ps, morale: Math.min(COMBAT.moraleTarget, ps.morale + COMBAT.conqueredMoraleDailyGain) };
-      } else continue;
-      changed = true;
-      continue;
-    }
-    const gap = COMBAT.moraleTarget - ps.morale;
-    if (gap === 0) continue;
-    const morale = Math.abs(gap) < 0.5 ? COMBAT.moraleTarget : ps.morale + gap * COMBAT.moraleDailyStep;
+  for (const [id, goal] of next) {
+    const ps = s.provinces[id]!;
+    const morale = nextMorale(ps.morale, goal.target);
+    if (morale === ps.morale) continue;
     s.provinces[id] = { ...ps, morale };
     changed = true;
   }
+  const index = mapIndex(map).provinces;
+  for (const [id, goal] of next) {
+    const ps = s.provinces[id]!;
+    const home = index.get(id)?.nation;
+    if (!home || ps.owner === home) continue;
+    const militia = militiaStrength(s, map, id);
+    if (militia > 0 && militia > goal.garrison) {
+      logEvent(s, { time: t, type: "revolt", province: id, from: ps.owner, to: home });
+      transferProvince(s, map, id, home);
+      changed = true;
+    }
+  }
   return changed;
-}
-
-/** Numero pseudo-casuale in [0, 1) che dipende solo da seme, giorno e provincia (stesso risultato a ogni ricalcolo). */
-function chance(seed: number, day: number, id: string): number {
-  let h = 2166136261 ^ seed;
-  for (const ch of `${day}|${id}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  h = Math.imul(h ^ (h >>> 16), 2246822507);
-  h = Math.imul(h ^ (h >>> 13), 3266489909);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
 function idleArmyNear(s: GameState, owner: NationId, at: LngLat, except?: string): Army | undefined {

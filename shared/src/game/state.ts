@@ -405,6 +405,8 @@ export type GameEvent =
   | { time: number; type: "conquest"; province: ProvinceId; from: NationId; to: NationId }
   /** La provincia si è ribellata ed è tornata alla nazione d'origine. */
   | { time: number; type: "revolt"; province: ProvinceId; from: NationId; to: NationId }
+  /** `from` ha perso la propria capitale `province`, presa da `to` (morale.ts, `applyCapitalFall`). */
+  | { time: number; type: "capitalFallen"; province: ProvinceId; from: NationId; to: NationId }
   /** Edificio completato (dalla provincia o dal genio). */
   | { time: number; type: "built"; by: NationId; province: ProvinceId; building: BuildingId; level: number }
   | { time: number; type: "armyDestroyed"; owner: NationId; by: NationId; at: LngLat; province: ProvinceId | null }

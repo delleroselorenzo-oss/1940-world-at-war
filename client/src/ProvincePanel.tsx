@@ -13,6 +13,12 @@ import {
   BUILDING_TYPES,
   inTruce,
   knowsComposition,
+  militiaStrength,
+  MORALE,
+  moraleContext,
+  moraleTarget,
+  nextMorale,
+  type MoraleFactorId,
   productionType,
   provinceIdAt,
   provinceProductionPerDay,
@@ -31,6 +37,17 @@ import { CostList } from "./ui/CostList.js";
 import { formatAmount, formatCountdown, formatDelay } from "./ui/format.js";
 import { ResourceIcon } from "./ui/ResourceIcon.js";
 import { groupUnits } from "./ui/units.js";
+
+/** Nomi delle voci dell'obiettivo di morale. */
+const MORALE_FACTOR_NAMES: Record<MoraleFactorId, string> = {
+  base: "Base",
+  capital: "Capitale",
+  distance: "Lontananza dalla capitale",
+  neighbors: "Province vicine",
+  enemyArmy: "Armate nemiche nella provincia",
+  food: "Mancanza di cibo",
+  garrison: "Guarnigione",
+};
 
 interface ProvincePanelProps {
   map: LoadedMap;
@@ -112,6 +129,12 @@ export function ProvincePanel({
   const built = BUILDING_IDS.filter((b) => (buildings[b] ?? 0) > 0);
   const construction = visible ? game?.construction[province.id] : undefined;
   const countdown = (t: number) => (game ? formatCountdown(((t - now) * 60) / game.clock.speed) : "");
+  // Morale: obiettivo e voci (solo per le proprie province: la guarnigione dice quante truppe ci sono), milizia.
+  const goal = game && ps && isMine ? moraleTarget(moraleContext(game, map.data, map.nav, now), province.id) : null;
+  const trend = goal && ps ? nextMorale(ps.morale, goal.target) - ps.morale : 0;
+  const militia = game && ps && isMine ? militiaStrength(game, map.data, province.id) : 0;
+  // A mezzanotte la milizia si misura con il morale del giorno dopo.
+  const militiaAtMidnight = game && ps && goal ? militiaStrength(game, map.data, province.id, ps.morale + trend) : 0;
 
   return (
     <aside className="panel" aria-label="Dettagli provincia" ref={ref}>
@@ -170,7 +193,15 @@ export function ProvincePanel({
             <>
               <div>
                 <dt>Morale</dt>
-                <dd>{Math.round(ps.morale)}%</dd>
+                <dd>
+                  {Math.round(ps.morale)}%
+                  {goal && Math.abs(trend) >= 0.05 && (
+                    <span className={trend > 0 ? "trend up" : "trend down"}>
+                      {" "}
+                      {trend > 0 ? "▲" : "▼"} {formatAmount(Math.round(Math.abs(trend) * 10) / 10)} al giorno
+                    </span>
+                  )}
+                </dd>
               </div>
               <div>
                 <dt>Provincia</dt>
@@ -209,6 +240,41 @@ export function ProvincePanel({
               </button>
             )}
           </div>
+        )}
+        {goal && ps && (
+          <details className="morale-details">
+            <summary>
+              Obiettivo di morale <strong>{Math.round(goal.target)}%</strong> · guarnigione {formatAmount(goal.garrison)}
+            </summary>
+            <table className="stats">
+              <tbody>
+                {goal.factors.map((f) => (
+                  <tr key={f.id}>
+                    <td>{MORALE_FACTOR_NAMES[f.id]}</td>
+                    <td className={f.id === "base" ? undefined : f.value > 0 ? "good" : "bad"}>
+                      {f.id === "base" ? "" : f.value > 0 ? "+" : "−"}
+                      {formatAmount(Math.abs(f.value))}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="muted small-print">
+              Ogni giorno il morale si sposta del {Math.round(MORALE.dailyStep * 100)}% della distanza dall'obiettivo (tra 0 e 100). La
+              guarnigione è la forza delle tue armate ferme qui (difesa delle unità in proporzione alla vita).
+            </p>
+          </details>
+        )}
+        {(militia > 0 || militiaAtMidnight > 0) && goal && (
+          <p className={militiaAtMidnight > goal.garrison ? "relation war" : "relation"}>
+            Milizia ribelle (morale sotto il {MORALE.militiaBelow}%): forza {formatAmount(Math.round(militia * 10) / 10)}, guarnigione{" "}
+            {formatAmount(goal.garrison)}.{" "}
+            {militiaAtMidnight > goal.garrison
+              ? `A mezzanotte, con il morale nuovo, avrà forza ${formatAmount(Math.round(militiaAtMidnight * 10) / 10)}: più della guarnigione, quindi la provincia si ribellerà e tornerà alla nazione d'origine, se non porti truppe.`
+              : militiaAtMidnight > 0
+                ? "La guarnigione la tiene a bada."
+                : "A mezzanotte il morale sarà sopra la soglia: la milizia si scioglie."}
+          </p>
         )}
         {!visible && <p className="fog-note">Nella nebbia di guerra: armate, squadriglie ed edifici non si vedono.</p>}
         {error && (

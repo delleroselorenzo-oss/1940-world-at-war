@@ -3000,3 +3000,38 @@ p.effect {
   color: #1b1b1b;
   font-weight: 600;
 }
+
+/* Morale della provincia: andamento, obiettivo e voci (ProvincePanel). */
+.trend {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.trend.up {
+  color: var(--good);
+}
+
+.trend.down {
+  color: var(--danger);
+}
+
+.morale-details {
+  margin: 8px 0;
+  font-size: 13px;
+}
+
+.morale-details summary {
+  cursor: pointer;
+}
+
+.morale-details .stats {
+  margin-top: 6px;
+}
+
+.morale-details td.good {
+  color: var(--good);
+}
+
+.morale-details td.bad {
+  color: var(--danger);
+}

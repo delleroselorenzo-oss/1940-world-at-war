@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { COMBAT } from "../data/combat.js";
+import { MORALE } from "../data/morale.js";
 import { UNIT_TYPES } from "../data/units.js";
 import { flatKm } from "../nav/grid.js";
 import { applyDamage, armyDamage, armyHealth, contactFraction, engagements, lerp } from "./combat.js";
@@ -226,7 +227,8 @@ describe("conquista", () => {
     game = { ...game, production: { B1: [{ unitType: "infantry", durationMinutes: 1500, finishesAt: 1500 }] } };
     game = order(game, { type: "move", army: armyAt(game, "A1")!.id, target: cell(19, 2) });
     game = advance(game, world, 1400); // prima del cambio giorno, quando il morale risale
-    expect(game.provinces.B1).toEqual({ owner: "AAA", morale: COMBAT.conqueredMorale });
+    // B1 è la capitale di BBB: la sua caduta alza subito di qualche punto il morale delle province prese a BBB.
+    expect(game.provinces.B1).toEqual({ owner: "AAA", morale: COMBAT.conqueredMorale + MORALE.capitalTakenBonus });
     expect(game.production.B1).toBeUndefined();
     expect(game.events.find((e) => e.type === "conquest")).toMatchObject({ province: "B1", from: "BBB", to: "AAA" });
   });

@@ -85,7 +85,12 @@ Valori in `shared/src/data/diplomacy.ts` (`MARKET`), regole in `shared/src/game/
 - **Effetti**: sotto l'80% il morale riduce produzione e velocità di costruzione/addestramento (al 25% i tempi di costruzione sono circa x2,6).
 - Le province conquistate partono dal **25%**. Conquistare una capitale nemica dà **+10%** a tutte le proprie province.
 - **Rivolte**: sotto circa il **31%**, a ogni cambio giorno c'è una probabilità di rivolta che cresce al calare del morale. Una **guarnigione** al centro della provincia la riduce o la azzera. Se riesce, la provincia passa all'ex proprietario o a un vicino.
-  - *Deciso per ora* (§10): rivolta al 5% al giorno nelle province conquistate con morale sotto il 30% e senza armate dentro.
+- **Deciso il 30/11/2026** (`data/morale.ts`, `game/morale.ts`), al posto di quanto sopra:
+  - **Obiettivo** = base (**100** nelle province della propria nazione, **70** nelle conquistate) + influenze, tra 0 e 100; a ogni cambio giorno il morale si sposta del **22%** della distanza. Influenze: **capitale** +10; **lontananza dalla capitale** −1 ogni 50 km oltre i 200 (fino a −30; niente se la nazione non ha la sua capitale); **province vicine** da −10 a +10 (media delle confinanti: proprie o alleate in proporzione al loro morale, di chi è in guerra con il padrone −1, le altre 0); **armata nemica** dentro la provincia −15; **cibo** a zero −30 su tutta la nazione; **guarnigione** +1 per punto di forza fino a +15. Una conquistata può così tornare al 100% con vicini contenti e truppe.
+  - **Guarnigione**: forza delle armate del padrone ferme nella provincia, somma della difesa contro i non corazzati di ogni unità in proporzione alla vita (una fanteria sana vale 3).
+  - **Milizia** (i partigiani): nelle province conquistate con il morale sotto il **30%** la popolazione si arma contro il padrone, con forza **6 per milione di abitanti** in proporzione a quanto il morale è sotto la soglia. A ogni cambio giorno, con il morale nuovo, se la milizia è più forte della guarnigione la provincia **si ribella** e torna alla nazione d'origine (come una riconquista). **Niente caso**: decide la forza.
+  - **Caduta della capitale** (una volta sola, quando una nazione perde la propria): tutte le sue province **−20** subito; le province che il conquistatore le ha tolto (capitale compresa) **+10** subito.
+  - Nel pannello della provincia: andamento al giorno, obiettivo con le voci, guarnigione e milizia con l'esito previsto a mezzanotte.
 
 ## 5. Edifici
 
@@ -467,7 +472,7 @@ Esempio: l'armata di una capitale (3 fanterie + 1 artiglieria) che assalta un'ar
 | Dottrina | Vantaggio | Svantaggio |
 |---|---|---|
 | Comunisti | Fanteria più economica (−15% sui costi) | Marina più debole (−15% su attacco e difesa delle navi) |
-| Nazisti | Corazzati più forti in attacco (+15%) | Le province conquistate recuperano il morale più lentamente (+3 punti al giorno invece di +5), quindi restano più a lungo a rischio di rivolta |
+| Nazisti | Corazzati più forti in attacco (+15%) | Le province conquistate hanno un obiettivo di morale più basso (base 60 invece di 70), quindi restano più a lungo a rischio di rivolta |
 | Alleati | Commercio: +15% di capacità di importazione dal mercato estero | Arruolamento della fanteria più lento (+15% di tempo) |
 | Nipponici | Marina e aviazione navale più forti (+15%) | Carri più deboli (−15% su attacco e difesa dei corazzati) |
 
@@ -489,8 +494,8 @@ Esempio: l'armata di una capitale (3 fanterie + 1 artiglieria) che assalta un'ar
 
 - Una provincia si conquista **passando dal suo nodo** (il centro sulla rete delle strade, anche senza fermarsi), anche se ci sono armate nemiche altrove dentro: la difende solo un'armata nemica sul nodo (deciso il 18/11/2026). Le isole senza strade si conquistano attraversandole quando dentro non ci sono armate nemiche. Serve essere in guerra con il proprietario (entrare senza accordi la fa scattare).
 - Alla conquista la provincia passa al conquistatore con morale al **25%**; edifici, costruzioni e arruolamenti come in §5.
-- **Province conquistate**: a ogni cambio giorno il morale sale di **5 punti** (25 → 30 → 35…) se non c'è stata una rivolta.
-- **Rivolte**: a ogni cambio giorno una provincia conquistata con il **morale sotto il 30%** e **senza armate dentro** (di nessuno) ha il **5%** di probabilità di ribellarsi e tornare alla nazione d'origine, come se fosse stata riconquistata (morale al 25%, edifici con un livello in meno). L'esito dipende da un seme della partita, così rigiocare lo stesso tempo dà lo stesso risultato.
+- **Province conquistate** (dal 30/11/2026, §4): il morale va verso il loro obiettivo (base 70 più le influenze).
+- **Rivolte** (dal 30/11/2026, §4): la milizia delle conquistate sotto il 30% contro la guarnigione; se vince, la provincia torna alla nazione d'origine come se fosse stata riconquistata (morale al 25%, edifici con un livello in meno). Prima: 5% di probabilità al giorno senza armate dentro.
 - **Province core**: a ogni cambio giorno il morale si avvicina a 100 del 22% della distanza (bonus e malus arriveranno con il morale completo, §4).
 - **Vittoria**: raggiungere una soglia di **punti vittoria** (dalle città possedute) oppure restare l'ultimo. Soglia configurabile per partita.
 - **Città e punti** (deciso il 18/11/2026):

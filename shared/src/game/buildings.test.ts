@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BUILDING_TYPES, BUILDINGS } from "../data/buildings.js";
 import { COMBAT } from "../data/combat.js";
+import { MORALE } from "../data/morale.js";
 import { UNIT_TYPES, type UnitTypeId } from "../data/units.js";
 import type { LngLat } from "../map/types.js";
 import { buildOptions, buildingMinutes } from "./buildings.js";
@@ -55,8 +56,10 @@ describe("conquista per passaggio", () => {
     let game = place(newGame(), "x", "AAA", cell(14, 4), ["infantry"]);
     game = order(game, { type: "move", army: "x", target: cell(16, 4) });
     game = advance(game, world, 120);
-    expect(game.provinces.B1).toEqual({ owner: "AAA", morale: COMBAT.conqueredMorale });
+    // B1 è la capitale di BBB: la sua caduta alza subito il morale delle province che AAA le ha tolto (B1 stessa).
+    expect(game.provinces.B1).toEqual({ owner: "AAA", morale: COMBAT.conqueredMorale + MORALE.capitalTakenBonus });
     expect(game.events.find((e) => e.type === "conquest")).toMatchObject({ province: "B1", from: "BBB", to: "AAA" });
+    expect(game.events.find((e) => e.type === "capitalFallen")).toMatchObject({ province: "B1", from: "BBB", to: "AAA" });
     // Gli edifici perdono un livello: la caserma resta (era al 2), le fabbriche (al livello 1) spariscono.
     expect(game.buildings.B1).toEqual({ barracks: 1 });
   });
@@ -67,52 +70,6 @@ describe("conquista per passaggio", () => {
     game = order(game, { type: "move", army: "x", target: cell(16, 4) });
     game = advance(game, world, 120);
     expect(game.provinces.B1!.owner).toBe("BBB");
-  });
-});
-
-describe("morale e rivolte", () => {
-  const conquered = (game: GameState): GameState => ({ ...game, provinces: { ...game.provinces, B1: { owner: "AAA", morale: COMBAT.conqueredMorale } } });
-
-  it("con un'armata dentro non ci sono rivolte e il morale sale di 5 punti al giorno", () => {
-    let game = place(conquered(newGame()), "x", "AAA", cell(17, 2), ["infantry"]);
-    game = advance(game, world, 1440);
-    expect(game.provinces.B1!.morale).toBe(COMBAT.conqueredMorale + COMBAT.conqueredMoraleDailyGain);
-    game = advance(game, world, 2 * 1440);
-    expect(game.provinces.B1!.morale).toBe(COMBAT.conqueredMorale + 2 * COMBAT.conqueredMoraleDailyGain);
-    game = advance(game, world, 100 * 1440);
-    expect(game.provinces.B1!.owner).toBe("AAA");
-    expect(game.events.some((e) => e.type === "revolt")).toBe(false);
-  });
-
-  /** Primo seme con cui B1, conquistata e vuota, si ribella al primo cambio giorno (circa 1 su 20). */
-  const revoltSeed = (() => {
-    for (let seed = 0; seed < 1000; seed++)
-      if (advance(conquered(newGame(seed)), world, 1440).events.some((e) => e.type === "revolt")) return seed;
-    throw new Error("nessun seme con una rivolta");
-  })();
-
-  it("senza armate e con il morale sotto il 30% può ribellarsi: torna alla nazione d'origine, gli edifici perdono un livello", () => {
-    const game = advance(conquered(newGame(revoltSeed)), world, 1440);
-    expect(game.events.find((e) => e.type === "revolt")).toMatchObject({ province: "B1", from: "AAA", to: "BBB" });
-    expect(game.provinces.B1!.owner).toBe("BBB");
-    expect(game.buildings.B1).toEqual({ barracks: 1 });
-  });
-
-  it("con il morale al 30% o più non si ribella mai", () => {
-    let game = newGame(revoltSeed);
-    game = { ...game, provinces: { ...game.provinces, B1: { owner: "AAA", morale: COMBAT.revoltBelowMorale } } };
-    game = advance(game, world, 100 * 1440);
-    expect(game.provinces.B1!.owner).toBe("AAA");
-    expect(game.events.some((e) => e.type === "revolt")).toBe(false);
-  });
-
-  it("le rivolte sono decise dal seme: a passi o in un colpo dà lo stesso risultato", () => {
-    const start = conquered(newGame(revoltSeed));
-    let stepped = start;
-    for (let t = 0; t <= 1440; t += 97) stepped = advance(stepped, world, t);
-    stepped = advance(stepped, world, 1440);
-    expect(stepped.provinces.B1).toEqual(advance(start, world, 1440).provinces.B1);
-    expect(stepped.provinces.B1!.owner).toBe("BBB");
   });
 });
 
