@@ -715,9 +715,9 @@ function Game({ map }: { map: LoadedMap }) {
           now={game.now}
           kind={selection.kind}
           engaged={engagedSet}
-          onSelectArmy={(id, at) => {
-            select({ kind: "army", id });
-            // Il pannello dell'armata sta in basso: si lascia libero il fondo dello schermo.
+          onSelectForce={(kind, id, at) => {
+            select({ kind, id });
+            // I pannelli di armata, squadriglia e flotta stanno in basso: si lascia libero il fondo dello schermo.
             mapRef.current?.focusPoint(at, { right: 0, bottom: 260 });
           }}
           onSelectProvince={selectProvinceAndFocus}

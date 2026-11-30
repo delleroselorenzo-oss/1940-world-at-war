@@ -7,6 +7,16 @@ import {
   atWar,
   BUILDING_IDS,
   conditionOf,
+  CONVOY,
+  fleetHealth,
+  fleetPosition,
+  fleetSpeedKmh,
+  NAVAL,
+  seaZoneAt,
+  squadronHealth,
+  squadronPosition,
+  squadronSpeedKmh,
+  voyageArrival,
   destination,
   effectiveBuildings,
   formatGameTime,
@@ -29,7 +39,7 @@ import { CategoryIcon, type CategoryIconId } from "./ui/CategoryIcon.js";
 import { formatAmount, realKmh } from "./ui/format.js";
 import { ResourceIcon } from "./ui/ResourceIcon.js";
 
-// Liste della nazione (30/11/2026, come nel gioco di riferimento): tutte le armate e tutte le province in una tabella
+// Liste della nazione (30/11/2026, come nel gioco di riferimento): tutte le forze (armate, aerei, navi) e tutte le province in una tabella
 // ordinabile per colonna; toccando una riga si va sul posto e la si seleziona.
 
 export type ListKind = "armies" | "provinces";
@@ -105,12 +115,13 @@ interface ListsPanelProps {
   kind: ListKind;
   /** Armate in combattimento adesso. */
   engaged: ReadonlySet<string>;
-  onSelectArmy(id: string, at: LngLat): void;
+  /** Toccata una riga della lista Armate: armata, squadriglia o flotta (anche trasporto o convoglio). */
+  onSelectForce(kind: ForceKind, id: string, at: LngLat): void;
   onSelectProvince(id: string): void;
   onClose(): void;
 }
 
-export function ListsPanel({ map, game, now, kind, engaged, onSelectArmy, onSelectProvince, onClose }: ListsPanelProps) {
+export function ListsPanel({ map, game, now, kind, engaged, onSelectForce, onSelectProvince, onClose }: ListsPanelProps) {
   return (
     <aside className="panel panel-wide" aria-label={kind === "armies" ? "Armate" : "Province"}>
       <header className="panel-header">
@@ -124,7 +135,7 @@ export function ListsPanel({ map, game, now, kind, engaged, onSelectArmy, onSele
       </header>
       <div className="panel-body">
         {kind === "armies" ? (
-          <ArmyList map={map} game={game} now={now} engaged={engaged} onSelect={onSelectArmy} />
+          <ForceList map={map} game={game} now={now} engaged={engaged} onSelect={onSelectForce} />
         ) : (
           <ProvinceList map={map} game={game} onSelect={onSelectProvince} />
         )}
@@ -133,7 +144,10 @@ export function ListsPanel({ map, game, now, kind, engaged, onSelectArmy, onSele
   );
 }
 
-// --- Armate --------------------------------------------------------------------
+// --- Armate (tutte le forze) --------------------------------------------------
+//
+// Come nel gioco di riferimento la lista comprende tutto: armate, trasporti con l'armata a bordo, squadriglie, flotte e
+// convogli mercantili, con un filtro Terra / Aria / Mare.
 
 /** Icona della categoria di un'unità di terra: quella dell'edificio che la arruola. */
 const CATEGORY_ICON: Partial<Record<BuildingId, CategoryIconId>> = { barracks: "infantry", tankFactory: "armor", artilleryFactory: "artillery" };
@@ -148,69 +162,225 @@ function composition(army: Army): { icon: CategoryIconId; count: number }[] {
   return CATEGORY_ORDER.filter((c) => counts.has(c)).map((icon) => ({ icon, count: counts.get(icon)! }));
 }
 
-interface ArmyRow {
-  army: Army;
+export type ForceKind = "army" | "squadron" | "fleet";
+type Domain = "land" | "air" | "sea";
+
+interface ForceRow {
+  /** Cosa si seleziona toccando la riga (un trasporto è una flotta). */
+  kind: ForceKind;
+  id: string;
+  domain: Domain;
+  units: { icon: CategoryIconId; count: number }[];
+  /** Per ordinare la colonna Unità. */
+  size: number;
+  /** Nome del tipo di gruppo, per chi non è un'armata (Squadriglia, Flotta, Trasporto, Convoglio). */
+  label: string | null;
   at: LngLat;
   place: string;
   health: number;
   kmh: number;
-  /** Ordine degli stati: in battaglia, in marcia, al lavoro, in partenza, ferma. */
+  /** Ordine degli stati: in battaglia, in movimento, al lavoro, in attesa, fermo. */
   rank: number;
   status: string;
 }
 
-function ArmyList({ map, game, now, engaged, onSelect }: { map: LoadedMap; game: GameState; now: number; engaged: ReadonlySet<string>; onSelect(id: string, at: LngLat): void }) {
+const DOMAINS: { id: Domain | "all"; label: string }[] = [
+  { id: "all", label: "Tutte" },
+  { id: "land", label: "Terra" },
+  { id: "air", label: "Aria" },
+  { id: "sea", label: "Mare" },
+];
+
+function forceRows(map: LoadedMap, game: GameState, now: number, engaged: ReadonlySet<string>): ForceRow[] {
   const me = game.playerNation;
+  const provinceName = (id: string) => map.provinces.get(id)?.name ?? id;
   const placeOf = (at: LngLat) => {
     const id = provinceIdAt(map.nav, at);
-    return id ? (map.provinces.get(id)?.name ?? id) : "—";
+    return id ? provinceName(id) : (seaZoneAt(map.nav, at)?.name ?? "in mare");
   };
-  const rows: ArmyRow[] = Object.values(game.armies)
-    .filter((a) => a.owner === me)
-    .map((army) => {
-      const at = armyPosition(army, now);
-      const hereId = provinceIdAt(map.nav, at);
-      const hereOwner = hereId ? game.provinces[hereId]?.owner : undefined;
-      const enemyLand = hereOwner !== undefined && atWar(game, me, hereOwner);
-      const kmh =
-        realKmh(armySpeedKmh(army)) * healthSpeedFactor(army) * (enemyLand ? MOVEMENT.enemyTerritorySpeed : 1) * (army.forced ? MOVEMENT.forcedMarchSpeed : 1);
-      const target = destination(army);
-      const eta = arrivalTime(army);
-      let rank = 4;
-      let status = "ferma";
-      if (engaged.has(army.id)) {
-        rank = 0;
-        status = "in battaglia";
-      } else if (army.move && target) {
-        rank = 1;
-        status = `verso ${placeOf(target)}${eta !== null ? ` · arrivo ${formatGameTime(eta)}` : ""}`;
-      } else if (army.halted && target) {
-        rank = 1;
-        status = `fermata verso ${placeOf(target)}`;
-      } else if (army.task) {
-        rank = 2;
-        status = `${WORK_NAMES[army.task.work]} · fine ${formatGameTime(army.task.finishesAt)}`;
-      } else if (army.departure) {
-        rank = 3;
-        status = `parte ${formatGameTime(army.departure.at)} verso ${placeOf(army.departure.target)}`;
-      }
-      return { army, at, place: placeOf(at), health: armyHealth(army), kmh: Math.round(kmh * 10) / 10, rank, status };
-    });
+  const rows: ForceRow[] = [];
 
-  const columns: Column<ArmyRow>[] = [
+  for (const army of Object.values(game.armies)) {
+    if (army.owner !== me) continue;
+    const at = armyPosition(army, now);
+    const hereId = provinceIdAt(map.nav, at);
+    const hereOwner = hereId ? game.provinces[hereId]?.owner : undefined;
+    const enemyLand = hereOwner !== undefined && atWar(game, me, hereOwner);
+    const kmh = realKmh(armySpeedKmh(army)) * healthSpeedFactor(army) * (enemyLand ? MOVEMENT.enemyTerritorySpeed : 1) * (army.forced ? MOVEMENT.forcedMarchSpeed : 1);
+    const target = army.seaPlan?.target ?? destination(army);
+    const eta = arrivalTime(army);
+    let rank = 4;
+    let status = "ferma";
+    if (engaged.has(army.id)) {
+      rank = 0;
+      status = "in battaglia";
+    } else if (army.move && army.seaPlan) {
+      rank = 1;
+      status = `verso il porto di ${provinceName(army.seaPlan.embark)} per imbarcarsi`;
+    } else if (army.move && target) {
+      rank = 1;
+      status = `verso ${placeOf(target)}${eta !== null ? ` · arrivo ${formatGameTime(eta)}` : ""}`;
+    } else if (army.halted && target) {
+      rank = 1;
+      status = `fermata verso ${placeOf(target)}`;
+    } else if (army.task) {
+      rank = 2;
+      status = `${WORK_NAMES[army.task.work]} · fine ${formatGameTime(army.task.finishesAt)}`;
+    } else if (army.departure) {
+      rank = 3;
+      status = `parte ${formatGameTime(army.departure.at)} verso ${placeOf(army.departure.target)}`;
+    }
+    rows.push({ kind: "army", id: army.id, domain: "land", units: composition(army), size: army.units.length, label: null, at, place: placeOf(at), health: armyHealth(army), kmh, rank, status });
+  }
+
+  for (const sq of Object.values(game.squadrons)) {
+    if (sq.owner !== me) continue;
+    const at = squadronPosition(game, sq, map.data, now);
+    const baseName = game.fleets[sq.base] ? "portaerei" : provinceName(sq.base);
+    let rank = 4;
+    let status = "a terra, pronta al decollo";
+    let place = baseName;
+    if (sq.road) {
+      rank = 1;
+      place = placeOf(at);
+      status = `convoglio a terra verso ${provinceName(sq.road.to)} · arrivo ${formatGameTime(sq.road.move.times[sq.road.move.times.length - 1]!)}`;
+    } else if (sq.patrol && sq.flight) {
+      rank = 1;
+      place = "in volo";
+      status = sq.patrol.since === null ? `verso il punto da pattugliare (${placeOf(sq.patrol.at)})` : `in pattuglia su ${placeOf(sq.patrol.at)} · rientro ${formatGameTime(sq.flight.arriveAt)}`;
+    } else if (sq.flight) {
+      rank = 1;
+      place = "in volo";
+      status =
+        sq.flight.base === null
+          ? `attacco · sul bersaglio ${formatGameTime(sq.flight.arriveAt)}`
+          : `verso ${game.fleets[sq.flight.base] ? "la portaerei" : provinceName(sq.flight.base)} · atterra ${formatGameTime(sq.flight.arriveAt)}`;
+    } else if (sq.readyAt > now) {
+      rank = 3;
+      status = `rifornimento · pronta ${formatGameTime(sq.readyAt)}`;
+    } else if (sq.mission) {
+      rank = 2;
+      status = "attacco ordinato";
+    }
+    rows.push({
+      kind: "squadron",
+      id: sq.id,
+      domain: "air",
+      units: [{ icon: "air", count: sq.aircraft.length }],
+      size: sq.aircraft.length,
+      label: "Squadriglia",
+      at,
+      place,
+      health: squadronHealth(sq),
+      kmh: realKmh(squadronSpeedKmh(sq)),
+      rank,
+      status,
+    });
+  }
+
+  for (const fleet of Object.values(game.fleets)) {
+    if (fleet.owner !== me) continue;
+    const at = fleetPosition(fleet, now);
+    const arrival = voyageArrival(fleet);
+    const place = fleet.port ? provinceName(fleet.port) : placeOf(at);
+    if (fleet.transport) {
+      const tr = fleet.transport;
+      const status =
+        tr.phase === "boarding"
+          ? `imbarco nel porto di ${provinceName(tr.embark)} · parte ${formatGameTime(tr.until)}`
+          : tr.phase === "landing"
+            ? `sbarco · a terra ${formatGameTime(tr.until)}`
+            : `in mare verso ${placeOf(tr.landPoint)}${arrival !== null ? ` · sbarco ${formatGameTime(arrival)}` : ""}`;
+      rows.push({
+        kind: "fleet",
+        id: fleet.id,
+        domain: "land",
+        units: composition(tr.army),
+        size: tr.army.units.length,
+        label: "Trasporto",
+        at,
+        place,
+        health: armyHealth(tr.army),
+        kmh: NAVAL.transportKmh,
+        rank: engaged.has(fleet.id) ? 0 : 1,
+        status,
+      });
+      continue;
+    }
+    if (fleet.convoy) {
+      const c = fleet.convoy;
+      rows.push({
+        kind: "fleet",
+        id: fleet.id,
+        domain: "sea",
+        units: [{ icon: "navy", count: 1 }],
+        size: 0,
+        label: "Convoglio",
+        at,
+        place,
+        health: c.maxHp > 0 ? c.hp / c.maxHp : 1,
+        kmh: CONVOY.kmh,
+        rank: 1,
+        status: `merci verso ${provinceName(c.to)}${arrival !== null ? ` · arrivo ${formatGameTime(arrival)}` : ""}`,
+      });
+      continue;
+    }
+    if (fleet.ships.length === 0) continue;
+    const status = fleet.voyage
+      ? `verso ${placeOf(fleet.voyage.points[fleet.voyage.points.length - 1]!)}${arrival !== null ? ` · arrivo ${formatGameTime(arrival)}` : ""}`
+      : fleet.port
+        ? "in porto"
+        : "ferma in mare";
+    rows.push({
+      kind: "fleet",
+      id: fleet.id,
+      domain: "sea",
+      units: [{ icon: "navy", count: fleet.ships.length }],
+      size: fleet.ships.length,
+      label: "Flotta",
+      at,
+      place,
+      health: fleetHealth(fleet),
+      kmh: realKmh(fleetSpeedKmh(fleet)),
+      rank: fleet.voyage ? 1 : 4,
+      status,
+    });
+  }
+  return rows.map((r) => ({ ...r, kmh: Math.round(r.kmh * 10) / 10 }));
+}
+
+function ForceList({
+  map,
+  game,
+  now,
+  engaged,
+  onSelect,
+}: {
+  map: LoadedMap;
+  game: GameState;
+  now: number;
+  engaged: ReadonlySet<string>;
+  onSelect(kind: ForceKind, id: string, at: LngLat): void;
+}) {
+  const [domain, setDomain] = useState<Domain | "all">("all");
+  const all = forceRows(map, game, now, engaged);
+  const rows = domain === "all" ? all : all.filter((r) => r.domain === domain);
+
+  const columns: Column<ForceRow>[] = [
     {
       id: "units",
       label: "Unità",
       left: true,
-      sort: (r) => r.army.units.length,
+      sort: (r) => r.size,
       cell: (r) => (
         <span className="list-units">
-          {composition(r.army).map((c) => (
+          {r.units.map((c) => (
             <span key={c.icon} className="list-unit">
               <CategoryIcon icon={c.icon} />
-              {c.count}
+              {c.icon === "navy" && r.label === "Convoglio" ? "" : c.count}
             </span>
           ))}
+          {r.label && <span className="muted small">{r.label}</span>}
         </span>
       ),
     },
@@ -220,20 +390,35 @@ function ArmyList({ map, game, now, engaged, onSelect }: { map: LoadedMap; game:
       sort: (r) => r.health,
       cell: (r) => <span className={r.health < MOVEMENT.lowHealthBelow ? "bad" : undefined}>{Math.round(r.health * 100)}%</span>,
     },
-    { id: "speed", label: "km/h", title: "Velocità dove si trova adesso", sort: (r) => r.kmh, cell: (r) => r.kmh.toLocaleString("it-IT") },
+    { id: "speed", label: "km/h", title: "Velocità adesso (le armate con i rallentamenti)", sort: (r) => r.kmh, cell: (r) => r.kmh.toLocaleString("it-IT") },
     { id: "place", label: "Dove", left: true, sort: (r) => r.place, cell: (r) => r.place },
     { id: "status", label: "Stato", left: true, sort: (r) => r.rank, cell: (r) => <span className={r.rank === 0 ? "bad" : "muted"}>{r.status}</span> },
   ];
 
-  if (rows.length === 0) return <p className="muted">Non hai armate. Si arruolano nelle città (Produzione).</p>;
-  const total = rows.reduce((n, r) => n + r.army.units.length, 0);
+  const count = (d: Domain) => all.filter((r) => r.domain === d).length;
+  const fighting = all.filter((r) => r.rank === 0).length;
   return (
     <>
-      <p className="muted small">
-        {rows.length === 1 ? "1 armata" : `${rows.length} armate`} · {total} unità
-        {engaged.size > 0 && rows.some((r) => r.rank === 0) ? ` · ${rows.filter((r) => r.rank === 0).length} in battaglia` : ""}
-      </p>
-      <SortableTable rows={rows} columns={columns} rowKey={(r) => r.army.id} initial={{ id: "status", desc: false }} onRow={(r) => onSelect(r.army.id, r.at)} />
+      <div className="list-toolbar">
+        <span className="muted small">
+          {count("land")} a terra · {count("air")} in aria · {count("sea")} in mare
+          {fighting > 0 ? ` · ${fighting} in battaglia` : ""}
+        </span>
+        <span className="list-filter" role="group" aria-label="Filtro">
+          {DOMAINS.map((d) => (
+            <button key={d.id} className={domain === d.id ? "active" : undefined} aria-pressed={domain === d.id} onClick={() => setDomain(d.id)}>
+              {d.label}
+            </button>
+          ))}
+        </span>
+      </div>
+      {rows.length === 0 ? (
+        <p className="muted">
+          {domain === "air" ? "Nessuna squadriglia." : domain === "sea" ? "Nessuna nave." : "Nessuna armata."} Si producono nelle città (Produzione).
+        </p>
+      ) : (
+        <SortableTable rows={rows} columns={columns} rowKey={(r) => `${r.kind}:${r.id}`} initial={{ id: "status", desc: false }} onRow={(r) => onSelect(r.kind, r.id, r.at)} />
+      )}
     </>
   );
 }

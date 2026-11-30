@@ -2960,6 +2960,8 @@ p.effect {
 
 .list-toolbar {
   display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 6px;
@@ -2970,4 +2972,31 @@ p.effect {
   align-items: center;
   gap: 4px;
   font-size: 13px;
+}
+
+.list-filter {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.list-filter button {
+  padding: 3px 9px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.list-filter button + button {
+  border-left: 1px solid var(--line);
+}
+
+.list-filter button.active {
+  background: var(--accent);
+  color: #1b1b1b;
+  font-weight: 600;
 }
