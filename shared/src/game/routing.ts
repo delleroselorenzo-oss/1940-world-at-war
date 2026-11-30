@@ -66,6 +66,15 @@ export function railSpeeds(state: GameState, nav: NavData, nation: NationId): (c
   return (cell) => speeds[nav.grid.province[cell]! - 1] ?? 0;
 }
 
+/** Velocità a piedi in ogni cella per `nation`: `MOVEMENT.enemyTerritorySpeed` nelle province di chi è in guerra con lei. */
+export function enemyTerritory(state: GameState, nav: NavData, nation: NationId): (cell: number) => number {
+  const factors = nav.provinceIds.map((id) => {
+    const owner = state.provinces[id]?.owner;
+    return owner !== undefined && atWar(state, nation, owner) ? MOVEMENT.enemyTerritorySpeed : 1;
+  });
+  return (cell) => factors[nav.grid.province[cell]! - 1] ?? 1;
+}
+
 /** Navi nemiche entro questa distanza dalla traversata fermano il traghetto. */
 const FERRY_BLOCK_KM = 25;
 
@@ -96,6 +105,7 @@ export function planRoute(
   const owner = id ? state.provinces[id]?.owner : undefined;
   if (!owner) return null;
   const terrainFactor = (cell: number) => mover.terrain[cellTerrain(nav, cell) ?? "plains"];
+  const territoryFactor = enemyTerritory(state, nav, nation);
   // Senza il treno la ferrovia si percorre a piedi come una strada.
   const rail = mover.useRail
     ? { boardMinutes: mover.boardMinutes, speedAt: railSpeeds(state, nav, nation), maxSpeedKmh: travelKmh(MOVEMENT.railHomeSpeedKmh) }
@@ -111,6 +121,7 @@ export function planRoute(
       ...(mover.build ? { build: mover.build } : {}),
       speedKmh: mover.speedKmh,
       terrainFactor,
+      territoryFactor,
       rail,
       ferryOpen: ferryOpen(state, nav, nation),
     });
@@ -120,6 +131,7 @@ export function planRoute(
     ...crossings(state, nav),
     speedKmh: mover.speedKmh,
     terrainFactor,
+    territoryFactor,
     rail,
   });
 }

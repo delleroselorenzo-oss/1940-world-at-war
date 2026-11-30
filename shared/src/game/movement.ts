@@ -11,6 +11,22 @@ export function armySpeedKmh(army: Army): number {
   return travelKmh(Math.min(...army.units.map((u) => UNIT_TYPES[u.type].speedKmh)));
 }
 
+/**
+ * Frazione della velocità per la vita dell'armata: piena fino a `MOVEMENT.lowHealthBelow` della vita complessiva,
+ * poi cala in proporzione fino a `MOVEMENT.lowHealthMinSpeed` a vita zero.
+ */
+export function healthSpeedFactor(army: Army): number {
+  let hp = 0;
+  let max = 0;
+  for (const u of army.units) {
+    hp += u.hp;
+    max += UNIT_TYPES[u.type].hp;
+  }
+  const health = max > 0 ? hp / max : 1;
+  const { lowHealthBelow: below, lowHealthMinSpeed: min } = MOVEMENT;
+  return health >= below ? 1 : min + ((1 - min) * health) / below;
+}
+
 /** Minuti per salire (o scendere) dal treno: dipendono solo da quante unità ha l'armata. */
 export function boardMinutes(unitCount: number): number {
   const m = unitCount * MOVEMENT.railBoardMinutesPerUnit;
@@ -33,7 +49,7 @@ export interface Mover {
 
 export function moverOf(army: Army, useRail = army.useRail, ford = army.ford ?? false, build = army.buildPontoons): Mover {
   return {
-    speedKmh: armySpeedKmh(army) * (army.forced ? MOVEMENT.forcedMarchSpeed : 1),
+    speedKmh: armySpeedKmh(army) * healthSpeedFactor(army) * (army.forced ? MOVEMENT.forcedMarchSpeed : 1),
     boardMinutes: boardMinutes(army.units.length),
     useRail,
     ford,

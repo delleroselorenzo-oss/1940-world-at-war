@@ -48,6 +48,8 @@ export interface NetworkOptions {
   speedKmh: number;
   /** Moltiplicatore della velocità fuori strada nella cella (il terreno). */
   terrainFactor?(cell: number): number;
+  /** Moltiplicatore della velocità a piedi per cella che vale per intero anche su strada (territorio nemico); il treno no. */
+  territoryFactor?(cell: number): number;
   rail?: { boardMinutes: number; speedAt(cell: number): number; maxSpeedKmh: number };
   /** Il traghetto si può prendere? (`strait`: id dello stretto o null; `at`: metà della traversata). Predefinito: sì. */
   ferryOpen?(strait: string | null, at: LngLat): boolean;
@@ -122,7 +124,8 @@ function networkOf(nav: NavData): Net | null {
           const cell = cellAt(nav, [q[0] + (p[0] - q[0]) * t, q[1] + (p[1] - q[1]) * t]);
           if (cell < 0) continue;
           if (nav.grid.province[cell]! > 0) provinces.add(nav.grid.province[cell]!);
-          const kind = nav.grid.terrain?.[cell] ?? 0;
+          // Una cella per terreno e provincia: la velocità dipende da tutti e due (il terreno e chi la tiene).
+          const kind = (nav.grid.terrain?.[cell] ?? 0) * 100_000 + nav.grid.province[cell]!;
           const entry = byKind.get(kind);
           if (entry) entry.count++;
           else byKind.set(kind, { cell, count: 1 });
@@ -335,6 +338,7 @@ export function findNetworkRoute(nav: NavData, from: LngLat, to: LngLat, options
   if (!net) return null;
   const { speedKmh: speed, rail } = options;
   const terrainOf = options.terrainFactor ?? (() => 1);
+  const territoryOf = options.territoryFactor ?? (() => 1);
   const province = nav.grid.province;
   const minutes = (km: number, kmh: number) => (km / kmh) * 60;
 
@@ -349,7 +353,7 @@ export function findNetworkRoute(nav: NavData, from: LngLat, to: LngLat, options
         let time = 0;
         s.cells.forEach((cell, k) => {
           const f = terrainOf(cell);
-          time += s.counts[k]! / (l.onRoad[i] ? roadSpeedFactor(f) : f);
+          time += s.counts[k]! / ((l.onRoad[i] ? roadSpeedFactor(f) : f) * territoryOf(cell));
           n += s.counts[k]!;
         });
         return n > 0 ? n / time : 1;
@@ -424,8 +428,9 @@ export function findNetworkRoute(nav: NavData, from: LngLat, to: LngLat, options
       openPassages: options.openPassages,
       speedKmh: speed,
       terrainFactor: options.terrainFactor,
+      territoryFactor: options.territoryFactor,
     });
-    const route = r ?? (flatKm(a, b) <= STRAIGHT_KM ? { points: [a, b], onRoad: [false], rail: [0], terrain: [terrainOf(cellAt(nav, b))], km: flatKm(a, b) } : null);
+    const route = r ?? (flatKm(a, b) <= STRAIGHT_KM ? { points: [a, b], onRoad: [false], rail: [0], terrain: [terrainOf(cellAt(nav, b)) * territoryOf(cellAt(nav, b))], km: flatKm(a, b) } : null);
     if (!route) return null;
     let time = 0;
     for (let i = 1; i < route.points.length; i++) time += minutes(flatKm(route.points[i - 1]!, route.points[i]!), footKmh(route.onRoad[i - 1]!, route.terrain[i - 1]!));

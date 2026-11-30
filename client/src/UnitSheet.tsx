@@ -219,6 +219,11 @@ export function UnitSheet({ unit, image, stock, onRecruit, onClose }: UnitSheetP
                 Su strada il terreno rallenta la metà che fuori strada; in treno non conta. La forza cambia attacco e difesa. In un'armata conta
                 l'unità più lenta su quel terreno.
               </p>
+              <p className="muted small-print">
+                Territorio nemico: velocità −{Math.round((1 - MOVEMENT.enemyTerritorySpeed) * 100)}%. Sotto il{" "}
+                {Math.round(MOVEMENT.lowHealthBelow * 100)}% della vita l'armata rallenta, fino a −{Math.round((1 - MOVEMENT.lowHealthMinSpeed) * 100)}% a
+                vita zero.
+              </p>
             </>
           ) : ship ? (
             <p className="muted small">Le navi vanno solo per mare, alla velocità della più lenta della flotta; il terreno non conta.</p>

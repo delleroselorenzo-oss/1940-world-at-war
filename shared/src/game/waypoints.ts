@@ -3,7 +3,7 @@ import { flatKm } from "../nav/grid.js";
 import { joinRoutes, type Route } from "../nav/route.js";
 import type { NavData } from "../nav/types.js";
 import { marchPlan } from "./amphibious.js";
-import type { Mover } from "./movement.js";
+import { armyPosition, moverOf, remainingRoute, scheduleRoute, type Mover } from "./movement.js";
 import { planRoute } from "./routing.js";
 import type { Army, GameState, SeaPlan } from "./state.js";
 
@@ -94,4 +94,29 @@ export function validWaypoints(via: unknown): via is LngLat[] {
     via.length <= MAX_WAYPOINTS &&
     via.every((p) => Array.isArray(p) && p.length === 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]))
   );
+}
+
+/**
+ * Ricalcola da adesso (minuto `t`) la marcia delle armate scelte da `which` verso la stessa meta, con le tappe rimaste:
+ * serve quando cambiano le condizioni lungo la strada (un ponte che salta, una guerra che comincia). Anche il resto sospeso
+ * dal combattimento. Chi non ha più strada si ferma.
+ * Modifica le armate sul posto: vanno passate copie di lavoro.
+ */
+export function replanMarches(state: GameState, nav: NavData, t: number, which: (army: Army) => boolean): void {
+  for (const a of Object.values(state.armies)) {
+    if (!which(a)) continue;
+    if (a.move) {
+      const pos = armyPosition(a, t);
+      const rest = remainingRoute(a.move, t, pos);
+      if (!rest) continue;
+      const route = planLandVia(state, nav, a.owner, pos, remainingVia(a, t), rest.points[rest.points.length - 1]!, moverOf(a));
+      a.position = pos;
+      a.move = typeof route !== "string" && route.km >= 0.5 ? scheduleRoute(route, moverOf(a), t) : null;
+      if (!a.move) a.settledAt = t;
+    } else if (a.halted) {
+      const route = planLandVia(state, nav, a.owner, a.halted.points[0]!, remainingVia(a, t), a.halted.points[a.halted.points.length - 1]!, moverOf(a));
+      a.halted =
+        typeof route !== "string" ? { points: route.points, onRoad: route.onRoad, rail: route.rail, terrain: route.terrain, ...(route.sea ? { sea: route.sea } : {}) } : null;
+    }
+  }
 }

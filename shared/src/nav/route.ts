@@ -47,6 +47,8 @@ export interface RouteOptions {
   offRoadFactor?: number;
   /** Moltiplicatore della velocità fuori strada dovuto al terreno della cella (predefinito: 1). */
   terrainFactor?(cell: number): number;
+  /** Moltiplicatore della velocità a piedi per cella che vale per intero anche su strada (territorio nemico); il treno no. */
+  territoryFactor?(cell: number): number;
   /** Velocità dell'unità in km/h (serve solo a confrontarla con il treno). Predefinita: 20. */
   speedKmh?: number;
   /** Trasporto in treno. Senza questa opzione la ferrovia vale come una strada. */
@@ -123,8 +125,9 @@ export function findRoute(nav: NavData, from: LngLat, to: LngLat, options: Route
   const speed = options.speedKmh ?? 20;
   const { canEnter, rail } = options;
   const terrain = options.terrainFactor ?? (() => 1);
-  const offRoadKmh = (cell: number) => speed * offRoad * terrain(cell);
-  const roadKmh = (cell: number) => speed * MOVEMENT.roadFactor * roadSpeedFactor(terrain(cell));
+  const territory = options.territoryFactor ?? (() => 1);
+  const offRoadKmh = (cell: number) => speed * offRoad * terrain(cell) * territory(cell);
+  const roadKmh = (cell: number) => speed * MOVEMENT.roadFactor * roadSpeedFactor(terrain(cell)) * territory(cell);
   const land = (cell: number) => cell >= 0 && nav.grid.province[cell]! > 0 && canEnter(cell);
   const nodeCount = nav.roads.nodes.length / 2;
   /** Primo id dei nodi "in treno". */
@@ -134,7 +137,7 @@ export function findRoute(nav: NavData, from: LngLat, to: LngLat, options: Route
   const startCell = cellAt(nav, from);
   const goalCell = cellAt(nav, to);
   if (!land(startCell) || !land(goalCell)) return null;
-  if (startCell === goalCell) return { points: [from, to], onRoad: [false], rail: [0], terrain: [terrain(startCell)], km: flatKm(from, to) };
+  if (startCell === goalCell) return { points: [from, to], onRoad: [false], rail: [0], terrain: [terrain(startCell) * territory(startCell)], km: flatKm(from, to) };
 
   const roadNode = (id: number) => (id >= railBase ? id - railBase : id - g.cellCount);
   const nodePos = (id: number): LngLat => {
@@ -244,7 +247,7 @@ export function findRoute(nav: NavData, from: LngLat, to: LngLat, options: Route
   points[0] = from;
   points[points.length - 1] = to;
   const route = smooth(nav, { points, onRoad, rail: train, terrain: [], km: 0 }, land, options.openPassages);
-  route.terrain = route.onRoad.map((road, i) => (route.rail[i] ? 1 : legTerrain(nav, route.points[i]!, route.points[i + 1]!, road, terrain)));
+  route.terrain = route.onRoad.map((road, i) => (route.rail[i] ? 1 : legTerrain(nav, route.points[i]!, route.points[i + 1]!, road, terrain, territory)));
   const bridges = new Set<number>();
   for (const id of ids) {
     const edge = viaEdge.get(id);
@@ -293,14 +296,22 @@ export function joinRoutes(legs: Route[]): Route {
  * Moltiplicatore medio della velocità su un tratto rettilineo che attraversa terreni diversi:
  * si campiona ogni ~2 km e si mediano i tempi (non le velocità).
  */
-function legTerrain(nav: NavData, a: LngLat, b: LngLat, road: boolean, terrain: (cell: number) => number): number {
+function legTerrain(
+  nav: NavData,
+  a: LngLat,
+  b: LngLat,
+  road: boolean,
+  terrain: (cell: number) => number,
+  territory: (cell: number) => number,
+): number {
   const km = flatKm(a, b);
   const n = Math.max(1, Math.ceil(km / 2));
   let time = 0;
   for (let k = 0; k < n; k++) {
     const t = (k + 0.5) / n;
-    const f = terrain(cellAt(nav, [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]));
-    time += 1 / (road ? roadSpeedFactor(f) : f);
+    const cell = cellAt(nav, [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+    const f = terrain(cell);
+    time += 1 / ((road ? roadSpeedFactor(f) : f) * territory(cell));
   }
   return n / time;
 }

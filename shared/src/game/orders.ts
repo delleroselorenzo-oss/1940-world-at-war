@@ -33,7 +33,7 @@ import type { AgreementKind, Army, ArmyId, FireMode, Fleet, FleetId, GameState, 
 import { importCapacityPerDay } from "./trade.js";
 import { availableWorks, countRole, workMinutes } from "./works.js";
 import { marchPlan } from "./amphibious.js";
-import { MAX_WAYPOINTS, marchPlanVia, remainingVia, validWaypoints } from "./waypoints.js";
+import { MAX_WAYPOINTS, marchPlanVia, remainingVia, replanMarches, validWaypoints } from "./waypoints.js";
 import { fleetPosition, haltFleet, planVoyage, startVoyage } from "./navy.js";
 import { fleetInBattle } from "./navalCombat.js";
 import { armyRangeKm, engagements } from "./combat.js";
@@ -196,7 +196,7 @@ export function applyOrder(state: GameState, world: World, nation: NationId, ord
     case "splitSquadron":
       return splitSquadron(state, nation, order.squadron, order.aircraft);
     case "declareWar":
-      return declareWar(state, world.map, nation, order.against);
+      return declareWar(state, world, nation, order.against);
     case "work":
       return work(state, world, nation, order.army, order.work);
     case "cancelWork":
@@ -471,11 +471,18 @@ function refundTask(state: GameState, army: Army): GameState {
   return { ...state, nations: { ...state.nations, [army.owner]: { ...state.nations[army.owner]!, stock } } };
 }
 
-function declareWar(state: GameState, map: MapData, nation: NationId, against: NationId): OrderResult {
-  if (against === nation || !map.nations.some((n) => n.id === against)) return fail("Nazione non valida.");
+function declareWar(state: GameState, world: World, nation: NationId, against: NationId): OrderResult {
+  if (against === nation || !world.map.nations.some((n) => n.id === against)) return fail("Nazione non valida.");
   if (atWar(state, nation, against)) return fail("Siete già in guerra.");
   const next = { ...state, relations: { ...state.relations }, events: [...state.events] };
   startWar(next, nation, against, state.time);
+  // In territorio nemico si va più piano: chi è in marcia nelle due nazioni ricalcola la marcia da adesso.
+  if (world.nav) {
+    const nav = world.nav;
+    const involved = (a: Army) => (a.owner === nation || a.owner === against) && (!!a.move || !!a.halted);
+    next.armies = Object.fromEntries(Object.entries(state.armies).map(([id, a]) => [id, involved(a) ? { ...a } : a]));
+    replanMarches(next, nav, state.time, involved);
+  }
   return ok(next);
 }
 

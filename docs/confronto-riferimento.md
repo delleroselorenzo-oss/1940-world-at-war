@@ -120,7 +120,7 @@ Da confrontare con `data/buildings.ts` e `data/units.ts` (ricordando che da noi 
 
 In ordine di importanza per giocare:
 
-1. **Rallentamento sotto il 50% della vita** e **−50% di velocità in territorio nemico**.
+1. ✅ **Rallentamento sotto il 50% della vita** e **−50% di velocità in territorio nemico** (30/11/2026).
 2. **Liste Armate e Province** (tabelle ordinabili).
 3. **Coda di costruzione e produzione** (fino a 8) e **punto di raduno**.
 4. **Forza della guarnigione** e obiettivo di morale con le influenze di vicini e capitale.

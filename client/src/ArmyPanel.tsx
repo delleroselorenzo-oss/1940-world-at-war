@@ -9,6 +9,8 @@ import {
   armyRangeKm,
   armySpeedKmh,
   armyTerrainSpeeds,
+  atWar,
+  healthSpeedFactor,
   canFireAtRange,
   COMBAT,
   arrivalTime,
@@ -89,7 +91,13 @@ export function ArmyPanel(props: ArmyPanelProps) {
   const doctrine = doctrineOf(army.owner);
   // Terreno dove si trova adesso: cambia la velocità fuori strada e la forza.
   const terrain = terrainAt(map.nav, armyPosition(army, now));
-  const terrainSpeed = terrain ? Math.round(speed * armyTerrainSpeeds(army)[terrain] * 10) / 10 : speed;
+  // Rallentamenti della marcia: vita sotto la metà e territorio nemico (la marcia forzata la raddoppia).
+  const healthSlow = healthSpeedFactor(army);
+  const hereId = provinceIdAt(map.nav, armyPosition(army, now));
+  const hereOwner = hereId ? game.provinces[hereId]?.owner : undefined;
+  const inEnemyLand = hereOwner !== undefined && atWar(game, army.owner, hereOwner);
+  const slow = healthSlow * (inEnemyLand ? MOVEMENT.enemyTerritorySpeed : 1) * (army.forced ? MOVEMENT.forcedMarchSpeed : 1);
+  const terrainSpeed = Math.round(speed * (terrain ? armyTerrainSpeeds(army)[terrain] : 1) * slow * 10) / 10;
   // Tempo reale che manca a un minuto di gioco.
   const countdown = (t: number) => formatCountdown(((t - now) * 60) / game.clock.speed);
   // Meta: della marcia in corso, o di quella che partirà dopo il ritardo.
@@ -237,6 +245,8 @@ export function ArmyPanel(props: ArmyPanelProps) {
                   : `artiglieria pronta tra ${countdown(army.settledAt! + COMBAT.setupMinutes)}`,
             );
           if (army.forced) notes.push("marcia forzata: velocità doppia, −5% di vita all'ora");
+          if (known && healthSlow < 1) notes.push(`malridotta: velocità −${Math.round((1 - healthSlow) * 100)}%`);
+          if (inEnemyLand) notes.push(`territorio nemico: velocità −${Math.round((1 - MOVEMENT.enemyTerritorySpeed) * 100)}%`);
           const stops = mine && army.move ? remainingVia(army, now).length : 0;
           if (stops > 0) notes.push(stops === 1 ? "ancora una tappa" : `ancora ${stops} tappe`);
           if (army.seaPlan) notes.push(`si imbarca a ${map.provinces.get(army.seaPlan.embark)?.name ?? army.seaPlan.embark}`);

@@ -46,7 +46,7 @@ import { buildingDamage, buildingTargetInRange, hitBuildingsAt } from "./bombard
 import { damageBuildings } from "./buildings.js";
 import { terrainAt } from "./terrain.js";
 import { planRoute } from "./routing.js";
-import { marchPlanVia, planLandVia, remainingVia } from "./waypoints.js";
+import { marchPlanVia, planLandVia, remainingVia, replanMarches } from "./waypoints.js";
 import type { Army, ArmyId, GameState, ResourceAmounts, Squadron } from "./state.js";
 import { countRole, nearestRiverCrossing, targetStillValid, WORK_BUILDINGS } from "./works.js";
 
@@ -330,7 +330,11 @@ function sample(s: GameState, world: EngineWorld, t: number): boolean {
       if (!a.move) continue;
       const id = provinceIdAt(nav, to.get(a.id)!);
       const owner = id ? s.provinces[id]?.owner : undefined;
-      if (owner && !mayEnter(s, a.owner, owner)) startWar(s, owner, a.owner, t);
+      if (owner && !mayEnter(s, a.owner, owner)) {
+        startWar(s, owner, a.owner, t);
+        // In territorio nemico si va più piano: chi è in marcia nelle due nazioni ricalcola la marcia da qui.
+        replanMarches(s, nav, t, (x) => x.owner === owner || x.owner === a.owner);
+      }
     }
 
   const stopAt = new Map<ArmyId, number>();
@@ -848,22 +852,14 @@ function completeWorks(s: GameState, world: EngineWorld, t: number): boolean {
  * sospeso dal combattimento) ci passava vicino lo ricalcolano; se non c'è un'altra strada si fermano.
  */
 function reroute(s: GameState, world: EngineWorld, at: LngLat, t: number) {
-  const nav = world.nav!;
   const near = (points: LngLat[]) => points.some((p, i) => i > 0 && segmentDistanceKm(points[i - 1]!, p, at) <= REROUTE_KM);
-  for (const a of Object.values(s.armies)) {
+  replanMarches(s, world.nav!, t, (a) => {
     if (a.move) {
-      const pos = armyPosition(a, t);
-      const rest = remainingRoute(a.move, t, pos);
-      if (!rest || !near(rest.points)) continue;
-      const route = planLandVia(s, nav, a.owner, pos, remainingVia(a, t), rest.points[rest.points.length - 1]!, moverOf(a));
-      a.position = pos;
-      a.move = typeof route !== "string" && route.km >= 0.5 ? scheduleRoute(route, moverOf(a), t) : null;
-      if (!a.move) a.settledAt = t;
-    } else if (a.halted && near(a.halted.points)) {
-      const route = planLandVia(s, nav, a.owner, a.halted.points[0]!, remainingVia(a, t), a.halted.points[a.halted.points.length - 1]!, moverOf(a));
-      a.halted = typeof route !== "string" ? { points: route.points, onRoad: route.onRoad, rail: route.rail, terrain: route.terrain, ...(route.sea ? { sea: route.sea } : {}) } : null;
+      const rest = remainingRoute(a.move, t, armyPosition(a, t));
+      return !!rest && near(rest.points);
     }
-  }
+    return !!a.halted && near(a.halted.points);
+  });
 }
 
 /** Partenze ritardate arrivate all'ora: il percorso si calcola adesso, con la mappa di adesso. Chi parte lascia il lavoro. */

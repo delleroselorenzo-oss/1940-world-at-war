@@ -18,6 +18,17 @@ export const MOVEMENT = {
   forcedMarchSpeed: 2,
   forcedMarchHpPerHour: 0.05,
   forcedMarchMinHealth: 0.1,
+  /**
+   * Armata malridotta (dal 30/11/2026, come nel gioco di riferimento): sotto questa frazione della vita complessiva
+   * rallenta in proporzione, fino a `lowHealthMinSpeed` della velocità a vita zero.
+   */
+  lowHealthBelow: 0.5,
+  lowHealthMinSpeed: 0.5,
+  /**
+   * In territorio nemico (province di chi è in guerra con lei) un'armata va a questa frazione della velocità,
+   * su strada e fuori strada (dal 30/11/2026, come nel gioco di riferimento). Il treno non ci va comunque.
+   */
+  enemyTerritorySpeed: 0.5,
   /** Fuori strada si va a questa frazione della velocità dell'unità. */
   offRoadFactor: 0.5,
   /** Su strada si va alla velocità piena dell'unità. */
