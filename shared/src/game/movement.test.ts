@@ -141,16 +141,19 @@ describe("arruolamento", () => {
     expect(capitalArmy(advance(game, world, minutes)).units).toHaveLength(size + 1);
   });
 
-  it("la coda produce un'unità dopo l'altra", () => {
+  it("niente code: la caserma addestra un'unità alla volta, la prossima si ordina quando è pronta", () => {
     let game = newGame();
     const size = capitalArmy(game).units.length;
     game = order(game, { type: "recruit", province: "A1", unitType: "infantry" });
+    const busy = applyOrder(game, world, "AAA", { type: "recruit", province: "A1", unitType: "infantry" });
+    expect(busy.ok).toBe(false);
+    if (!busy.ok) expect(busy.error).toContain("un'unità alla volta");
+    const minutes = UNIT_TYPES.infantry.productionHours * 60;
+    game = advance(game, world, minutes);
+    expect(capitalArmy(game).units).toHaveLength(size + 1);
+    expect(game.production.A1).toBeUndefined();
     game = order(game, { type: "recruit", province: "A1", unitType: "infantry" });
-    const hours = UNIT_TYPES.infantry.productionHours * 60;
-    expect(capitalArmy(advance(game, world, hours)).units).toHaveLength(size + 1);
-    const done = advance(game, world, 2 * hours);
-    expect(capitalArmy(done).units).toHaveLength(size + 2);
-    expect(done.production.A1).toBeUndefined();
+    expect(capitalArmy(advance(game, world, 2 * minutes)).units).toHaveLength(size + 2);
   });
 
   it("solo nelle proprie città e con risorse sufficienti", () => {

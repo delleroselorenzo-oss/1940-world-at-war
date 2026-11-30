@@ -135,7 +135,16 @@ export function buildOptions(state: GameState, province: Province, nation: Natio
 /** Perché l'unità non si può arruolare nella provincia (null = si può). */
 export function recruitMissing(state: GameState, provinceId: ProvinceId, unitType: ProducibleId): string | null {
   const building = productionType(unitType).building;
-  return buildingLevel(state, provinceId, building) > 0 ? null : `Serve: ${BUILDING_TYPES[building].name}.`;
+  if (buildingLevel(state, provinceId, building) <= 0) return `Serve: ${BUILDING_TYPES[building].name}.`;
+  return lineBusy(state, provinceId, building) ? `${BUILDING_TYPES[building].name}: già al lavoro, un'unità alla volta.` : null;
+}
+
+/**
+ * La linea dell'edificio sta già producendo? Niente code (30/11/2026, scelta di progetto): ogni edificio di una città
+ * produce un'unità alla volta e la prossima si ordina quando quella è pronta.
+ */
+export function lineBusy(state: Pick<GameState, "production">, provinceId: ProvinceId, building: BuildingId): boolean {
+  return (state.production[provinceId] ?? []).some((item) => productionLine(item) === building);
 }
 
 /** Minuti per arruolare l'unità nella provincia: ogni livello dell'edificio oltre il primo accorcia i tempi. */

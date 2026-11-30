@@ -55,9 +55,11 @@ describe("aviazione: produzione e basi", () => {
     expect(error(game, { type: "recruit", province: "B1", unitType: "fighter" }, "BBB")).toBe("Serve: Fabbrica aeronautica.");
     expect(error(game, { type: "recruit", province: "A1", unitType: "zeppelin" as AircraftTypeId })).toBe("Provincia o unità sconosciuta.");
     game = order(game, { type: "recruit", province: "A1", unitType: "fighter" });
+    // Un aereo alla volta nella fabbrica: il secondo si ordina quando il primo è pronto.
+    expect(error(game, { type: "recruit", province: "A1", unitType: "tacticalBomber" })).toContain("un'unità alla volta");
+    game = advance(game, world, AIRCRAFT_TYPES.fighter.productionHours * 60);
     game = order(game, { type: "recruit", province: "A1", unitType: "tacticalBomber" });
-    const hours = AIRCRAFT_TYPES.fighter.productionHours + AIRCRAFT_TYPES.tacticalBomber.productionHours;
-    game = advance(game, world, hours * 60);
+    game = advance(game, world, game.time + AIRCRAFT_TYPES.tacticalBomber.productionHours * 60);
     const squadrons = Object.values(game.squadrons);
     expect(squadrons).toHaveLength(1);
     expect(squadrons[0]).toMatchObject({ owner: "AAA", base: "A1", flight: null });

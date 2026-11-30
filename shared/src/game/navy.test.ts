@@ -32,8 +32,11 @@ describe("marina", () => {
     expect(applyOrder(game, world, "BBB", { type: "recruit", province: "B1", unitType: "destroyer" }).ok).toBe(false); // manca il cantiere
     game.buildings.B1 = { ...game.buildings.B1, shipyard: 1 };
     game = order(game, "BBB", { type: "recruit", province: "B1", unitType: "destroyer" });
+    // Una nave alla volta nel cantiere: la seconda si ordina quando la prima è pronta.
+    expect(applyOrder(game, world, "BBB", { type: "recruit", province: "B1", unitType: "submarine" }).ok).toBe(false);
+    game = advance(game, world, recruitMinutes(game, "B1", "destroyer"));
     game = order(game, "BBB", { type: "recruit", province: "B1", unitType: "submarine" });
-    game = advance(game, world, 60 * 60);
+    game = advance(game, world, game.time + recruitMinutes(game, "B1", "submarine"));
     const fleets = Object.values(game.fleets);
     expect(fleets).toHaveLength(1);
     expect(fleets[0]!.port).toBe("B1");
@@ -44,21 +47,16 @@ describe("marina", () => {
   it("ogni edificio della città ha la sua linea di produzione: caserma, fabbrica aeronautica e cantiere lavorano insieme", () => {
     let game = newGame();
     game.buildings.B1 = { ...game.buildings.B1, barracks: 1, aircraftFactory: 1, shipyard: 1 };
-    for (const unitType of ["infantry", "infantry", "fighter", "destroyer"] as const) game = order(game, "BBB", { type: "recruit", province: "B1", unitType });
+    for (const unitType of ["infantry", "fighter", "destroyer"] as const) game = order(game, "BBB", { type: "recruit", province: "B1", unitType });
+    // Niente code: la seconda fanteria si ordina solo quando la caserma è libera.
+    expect(applyOrder(game, world, "BBB", { type: "recruit", province: "B1", unitType: "infantry" }).ok).toBe(false);
     const minutes = (t: "infantry" | "fighter" | "destroyer") => recruitMinutes(game, "B1", t);
-    // Partono subito la prima fanteria, il caccia e il cacciatorpediniere; la seconda fanteria aspetta la caserma.
-    expect(game.production.B1!.map((i) => i.finishesAt)).toEqual([minutes("infantry"), null, minutes("fighter"), minutes("destroyer")]);
+    // Partono subito tutte e tre, ognuna nel suo edificio.
+    expect(game.production.B1!.map((i) => i.finishesAt)).toEqual([minutes("infantry"), minutes("fighter"), minutes("destroyer")]);
 
-    game = advance(game, world, minutes("infantry"));
-    expect(game.production.B1!.map((i) => [i.unitType, i.finishesAt])).toEqual([
-      ["infantry", 2 * minutes("infantry")],
-      ["fighter", minutes("fighter")],
-      ["destroyer", minutes("destroyer")],
-    ]);
-
-    game = advance(game, world, Math.max(2 * minutes("infantry"), minutes("fighter"), minutes("destroyer")));
+    game = advance(game, world, Math.max(minutes("infantry"), minutes("fighter"), minutes("destroyer")));
     expect(game.production.B1).toBeUndefined();
-    expect(Object.values(game.armies).flatMap((a) => a.units.map((u) => u.type))).toEqual(["infantry", "infantry"]);
+    expect(Object.values(game.armies).flatMap((a) => a.units.map((u) => u.type))).toEqual(["infantry"]);
     expect(Object.values(game.squadrons).flatMap((sq) => sq.aircraft.map((x) => x.type))).toEqual(["fighter"]);
     expect(Object.values(game.fleets).flatMap((f) => f.ships.map((x) => x.type))).toEqual(["destroyer"]);
   });

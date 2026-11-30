@@ -8,6 +8,7 @@ import {
   BUILDING_TYPES,
   canAfford,
   productionLine,
+  buildingLevel,
   productionType,
   recruitMinutes,
   recruitMissing,
@@ -70,7 +71,9 @@ export function ProductionPanel({ map, game, now, only, order, onFocusProvince, 
     () => map.data.provinces.filter((p) => p.type === "urban" && game.provinces[p.id]?.owner === me && (!only || p.id === only)),
     [map, game.provinces, me, only],
   );
-  const able = unit ? cities.filter((c) => recruitMissing(game, c.id, unit) === null) : [];
+  // Città con l'edificio giusto (anche se la sua linea è occupata) e, tra queste, quelle libere adesso.
+  const equipped = unit ? cities.filter((c) => buildingLevel(game, c.id, productionType(unit).building) > 0) : [];
+  const able = unit ? equipped.filter((c) => recruitMissing(game, c.id, unit) === null) : [];
   const ableKey = able.map((c) => c.id).join(",");
 
   useEffect(() => {
@@ -123,7 +126,7 @@ export function ProductionPanel({ map, game, now, only, order, onFocusProvince, 
                 <h3>In produzione</h3>
                 <ul className="plain-list">
                   {queues.map(([id, q]) => {
-                    // Una unità in lavorazione per edificio; le altre aspettano il loro edificio.
+                    // Una unità in lavorazione per edificio (le partite vecchie possono avere ancora unità in attesa).
                     const running = q.filter((item) => item.finishesAt !== null);
                     const waiting = q.length - running.length;
                     return (
@@ -195,26 +198,26 @@ export function ProductionPanel({ map, game, now, only, order, onFocusProvince, 
                 Vedi le caratteristiche
               </button>
             </p>
-            {able.length === 0 ? (
+            {equipped.length === 0 ? (
               <p className="muted">Nessuna città con {BUILDING_TYPES[type.building].name.toLowerCase()}.</p>
             ) : (
               <ul className="place-list">
-                {able.map((c) => {
-                  // In coda nello stesso edificio (gli altri edifici della città lavorano per conto loro).
-                  const queue = (game.production[c.id] ?? []).filter((item) => productionLine(item) === type.building);
+                {equipped.map((c) => {
+                  // Niente code: ogni edificio produce un'unità alla volta (gli altri edifici della città lavorano per conto loro).
+                  const busy = (game.production[c.id] ?? []).find((item) => productionLine(item) === type.building);
                   return (
                     <li key={c.id}>
                       <div className="recruit-head">
                         <button className="link-button" onClick={() => onFocusProvince(c.id)}>
                           {c.name}
                         </button>
-                        <span className="muted small">
-                          {formatDelay(recruitMinutes(game, c.id, unit))}
-                          {queue.length > 0 && ` · ${queue.length} in coda`}
+                        <span className="muted small" title={busy ? `In produzione: ${productionType(busy.unitType).name}` : undefined}>
+                          {busy ? `occupata${busy.finishesAt !== null ? ` · libera tra ${countdown(busy.finishesAt)}` : ""}` : formatDelay(recruitMinutes(game, c.id, unit))}
                         </span>
                         <button
                           className="button small"
-                          disabled={!canAfford(stock, type.cost)}
+                          disabled={!!busy || !canAfford(stock, type.cost)}
+                          title={busy ? `${BUILDING_TYPES[type.building].name}: un'unità alla volta` : undefined}
                           onClick={() => send({ type: "recruit", province: c.id, unitType: unit })}
                         >
                           {actionName(unit)}
@@ -225,9 +228,9 @@ export function ProductionPanel({ map, game, now, only, order, onFocusProvince, 
                 })}
               </ul>
             )}
-            {cities.length > able.length && (
+            {cities.length > equipped.length && (
               <p className="muted small">
-                {cities.length - able.length} {cities.length - able.length === 1 ? "città non ha" : "città non hanno"}{" "}
+                {cities.length - equipped.length} {cities.length - equipped.length === 1 ? "città non ha" : "città non hanno"}{" "}
                 {BUILDING_TYPES[type.building].name.toLowerCase()}.{" "}
                 <button className="link-button" onClick={() => onBuild(type.building)}>
                   Costruisci
