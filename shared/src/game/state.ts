@@ -155,7 +155,12 @@ export interface Convoy {
   to: ProvinceId;
   /** Porta da cui è entrato (id di `nav.sea.gates`). */
   gate: string;
+  /** Stretti ancora da passare (id di `nav.sea.straits`) con il minuto del passaggio: lì si paga il pedaggio o si perde il carico. */
+  straits?: { strait: string; time: number }[];
 }
+
+/** Regola di chi controlla uno stretto verso i convogli di una nazione (assente = passaggio libero). */
+export type StraitPolicy = { mode: "toll"; rate: number } | { mode: "seize" };
 
 export type SquadronId = string;
 
@@ -402,6 +407,9 @@ export type GameEvent =
   | { time: number; type: "fleetDestroyed"; fleet: FleetId; owner: NationId; by: NationId; at: LngLat; zone: string | null }
   /** Convoglio affondato (by = null: perso perché non aveva più un porto dove arrivare). */
   | { time: number; type: "convoySunk"; owner: NationId; by: NationId | null; at: LngLat; zone: string | null; cargo: Partial<ResourceAmounts> }
+  /** Convoglio di `owner` passato da uno stretto controllato da `by`: pedaggio (parte del carico) o sequestro (tutto). */
+  | { time: number; type: "convoyToll"; owner: NationId; by: NationId; strait: string; rate: number; cargo: Partial<ResourceAmounts> }
+  | { time: number; type: "convoySeized"; owner: NationId; by: NationId; strait: string; cargo: Partial<ResourceAmounts> }
   | { time: number; type: "conquest"; province: ProvinceId; from: NationId; to: NationId }
   /** La provincia si è ribellata ed è tornata alla nazione d'origine. */
   | { time: number; type: "revolt"; province: ProvinceId; from: NationId; to: NationId }
@@ -492,6 +500,10 @@ export interface GameState {
   fleets: Record<FleetId, Fleet>;
   /** Rapporti tra nazioni, per coppia (chiave di `pairKey`). */
   relations: Record<string, Relation>;
+  /** Opinione di una nazione sull'altra (chiave `opinionKey`, "A>B" = A su B), da −100 a +100; assente = la base. */
+  opinions?: Record<string, number>;
+  /** Regole di chi controlla uno stretto (prima chiave) verso i convogli di un'altra nazione (seconda). */
+  straitPolicies?: Record<NationId, Record<NationId, StraitPolicy>>;
   /** Proposte diplomatiche, dalla più vecchia (quelle chiuse restano come storico). */
   proposals: Proposal[];
   /** Chat tra nazioni, per coppia (chiave di `pairKey`). */

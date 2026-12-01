@@ -2,6 +2,7 @@ import { useState } from "react";
 import { BUILDING_TYPES, formatGameTime, type GameEvent, type GameState, type ProvinceId } from "@waw/shared";
 import type { LoadedMap } from "../map/loadMap.js";
 import { PROPOSAL_NAMES } from "./diplomacyText.js";
+import { formatAmount } from "./format.js";
 
 // Notizie della partita che riguardano il giocatore: guerre, battaglie (anche navali), conquiste, rivolte, armate e flotte distrutte,
 // lavori del genio, edifici completati.
@@ -76,6 +77,17 @@ export function describeEvent(
       const at = e.zone ? ` (${e.zone})` : "";
       if (e.owner === me) return { text: e.by ? `Un tuo convoglio è stato affondato da ${nation(e.by)}${at}` : `Un tuo convoglio è andato perso: nessun porto dove arrivare`, tone: "bad", province: null };
       if (e.by === me) return { text: `Convoglio di ${nation(e.owner)} affondato${at}`, tone: "good", province: null };
+      return null;
+    }
+    case "convoyToll":
+    case "convoySeized": {
+      const strait = map.nav.sea?.straits.find((s) => s.id === e.strait)?.name ?? e.strait;
+      const total = Object.values(e.cargo).reduce((sum, v) => sum + (v ?? 0), 0);
+      const what = e.type === "convoySeized" ? "sequestrato" : `ha pagato un pedaggio del ${Math.round(e.rate * 100)}%`;
+      if (e.owner === me)
+        return { text: `Un tuo convoglio ${e.type === "convoySeized" ? "è stato sequestrato" : what} da ${nation(e.by)} (${strait}, ${formatAmount(Math.round(total))} di carico)`, tone: "bad", province: null };
+      if (e.by === me)
+        return { text: `Convoglio di ${nation(e.owner)} ${what} (${strait}): +${formatAmount(Math.round(total))} di carico`, tone: "good", province: null };
       return null;
     }
     case "conquest":

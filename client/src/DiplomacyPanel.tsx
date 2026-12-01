@@ -9,7 +9,9 @@ import {
   inTruce,
   isHuman,
   leaderAt,
+  opinionOf,
   pairKey,
+  straitControllers,
   relationOf,
   type AgreementKind,
   type GameState,
@@ -84,6 +86,51 @@ function relationTags(game: GameState, me: NationId, other: NationId): { text: s
   if (hasEmbargo(game, me, other)) tags.push({ text: "Embargo tuo", tone: "neutral" });
   if (hasEmbargo(game, other, me)) tags.push({ text: "Embargo suo", tone: "war" });
   return tags;
+}
+
+/** Opinione con il segno e il colore. */
+function OpinionValue({ value }: { value: number }) {
+  const v = Math.round(value);
+  return <strong className={v > 0 ? "good" : v < 0 ? "bad" : undefined}>{v > 0 ? `+${v}` : v}</strong>;
+}
+
+/** Regola negli stretti che controlli verso i convogli di questa nazione. */
+function StraitPolicyRow({ game, map, me, nation, send }: { game: GameState; map: LoadedMap; me: NationId; nation: NationId; send(o: Order): void }) {
+  const policy = game.straitPolicies?.[me]?.[nation];
+  const value = !policy ? "free" : policy.mode === "seize" ? "seize" : String(policy.rate);
+  const mine = (map.nav.sea?.straits ?? []).filter((s) => straitControllers(game, s, game.time).includes(me)).map((s) => s.name);
+  const allied = hasAgreement(game, me, nation, "alliance");
+  const rates = Array.from({ length: Math.round(CONVOY.maxToll * 10) }, (_, i) => (i + 1) / 10);
+  return (
+    <li>
+      <span>
+        <strong>Convogli negli stretti</strong>
+        <span className="muted small">
+          Cosa succede ai convogli mercantili di questa nazione negli stretti che controlli (con la riva, o con almeno{" "}
+          {CONVOY.straitFleetMinShips} navi nello stretto):{" "}
+          {mine.length > 0 ? `adesso ${mine.join(", ")}.` : "adesso nessuno."}{" "}
+          {allied ? "Gli alleati passano sempre liberi." : "Il pedaggio è una parte del carico, che va a te; col sequestro prendi tutto. Peggiorano l'opinione che hanno di te."}
+        </span>
+      </span>
+      <select
+        value={value}
+        disabled={allied}
+        aria-label="Regola negli stretti"
+        onChange={(e) => {
+          const v = e.target.value;
+          send({ type: "setStraitPolicy", against: nation, policy: v === "free" ? null : v === "seize" ? { mode: "seize" } : { mode: "toll", rate: Number(v) } });
+        }}
+      >
+        <option value="free">Libero</option>
+        {rates.map((r) => (
+          <option key={r} value={String(r)}>
+            Pedaggio {Math.round(r * 100)}%
+          </option>
+        ))}
+        <option value="seize">Sequestro</option>
+      </select>
+    </li>
+  );
 }
 
 function NationList({ map, game, onNation }: { map: LoadedMap; game: GameState; onNation(id: NationId): void }) {
@@ -233,6 +280,14 @@ function NationDetail({
       )}
 
       <h3>Rapporti</h3>
+      <p className="small">
+        Opinione di {n.name} su di te: <OpinionValue value={opinionOf(game, nation, me)} /> · tua su {n.name}:{" "}
+        <OpinionValue value={opinionOf(game, me, nation)} />
+      </p>
+      <p className="muted small">
+        Da −100 a +100: scende con guerre, embargo, pedaggi e sequestri nei tuoi stretti; sale con accordi e scambi in borsa; ogni
+        giorno torna un po' verso la base (dottrine uguali o diverse). I computer la useranno per decidere guerre e accordi.
+      </p>
       <div className="diplomacy-actions">
         {r.war && [propose("truce"), propose("peace")]}
         {truce && propose("peace")}
@@ -285,6 +340,7 @@ function NationDetail({
             {hasEmbargo(game, me, nation) ? "Togli" : "Imponi"}
           </button>
         </li>
+        <StraitPolicyRow game={game} map={map} me={me} nation={nation} send={send} />
       </ul>
       {error && (
         <p className="error-text" role="alert">

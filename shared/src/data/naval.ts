@@ -168,6 +168,29 @@ export const CONVOY = {
   minHp: 10,
   /** Ogni giorno a mezzanotte parte un convoglio per ogni nazione con importazioni via mare. */
   departEveryMinutes: 1440,
+  /**
+   * Il convoglio arriva sempre entro questi minuti di gioco dalla partenza (1/12/2026): sulle rotte lunghe va più veloce
+   * di `kmh`, così le importazioni arrivano ogni giorno qualunque sia la distanza.
+   */
+  maxMinutes: 20 * 60,
+  /** Nolo: parte del valore del carico pagata in più ogni 1.000 km di rotta (le rotte lunghe costano di più). */
+  freightPer1000Km: 0.03,
+  /**
+   * Rischio nella scelta della rotta: per ogni nave (sottomarini compresi) o squadriglia di chi è in guerra con la nazione
+   * che può raggiungere la rotta (navi entro `riskKm`, aerei entro il raggio d'azione dalla base) conta come perdere questa
+   * parte del carico, fino a tutto.
+   */
+  riskPerShip: 0.1,
+  riskPerSquadron: 0.05,
+  riskKm: 50,
+  /** Pedaggio massimo che chi controlla uno stretto può chiedere (parte del carico). */
+  maxToll: 0.5,
+  /**
+   * Controllo degli stretti con la flotta: almeno `straitFleetMinShips` navi (anche sottomarini) entro `straitFleetKm`
+   * dallo stretto e nessuna nave di chi ha la riva o dei suoi alleati: comanda la flotta al posto della riva.
+   */
+  straitFleetMinShips: 2,
+  straitFleetKm: 25,
   /** Navi di superficie nemiche (o di chi ha messo l'embargo) che servono in una zona di mare per bloccarne i porti. */
   blockadeMinShips: 2,
 } as const;

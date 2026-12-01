@@ -1,6 +1,7 @@
 import { buildingDamage, buildingTargetInRange, hitBuildingsAt } from "./bombard.js";
 import { damageBuildings } from "./buildings.js";
 import { COMBAT } from "../data/combat.js";
+import { ECONOMY } from "../data/economy.js";
 import { NAVAL, SHIP_TYPES, type ShipTypeId } from "../data/naval.js";
 import { ARMOR_CLASSES, UNIT_TYPES } from "../data/units.js";
 import type { LngLat } from "../map/types.js";
@@ -156,6 +157,27 @@ type NavalHit =
   | { kind: "army"; by: { owner: string; at: LngLat }; target: Army; damage: ReturnType<typeof noDamage> };
 
 /** Combattimento navale al tick `t`. Modifica `s`; restituisce true se sono cambiate navi o unità. */
+/** Distanza minima tra `here` e il tratto fatto dal convoglio nell'ultimo turno di combattimento. */
+function convoyPassKm(here: LngLat, convoy: Fleet, t: number): number {
+  const steps = 6;
+  let best = Infinity;
+  let prev = fleetPosition(convoy, t - ECONOMY.tickMinutes);
+  for (let k = 1; k <= steps; k++) {
+    const next = fleetPosition(convoy, t - ECONOMY.tickMinutes + (ECONOMY.tickMinutes * k) / steps);
+    const len = flatKm(prev, next);
+    if (len < 1e-6) best = Math.min(best, flatKm(here, next));
+    else {
+      // Punto del tratto più vicino (in gradi va bene per tratti così corti).
+      const dx = next[0] - prev[0];
+      const dy = next[1] - prev[1];
+      const u = Math.max(0, Math.min(1, ((here[0] - prev[0]) * dx + (here[1] - prev[1]) * dy) / (dx * dx + dy * dy)));
+      best = Math.min(best, flatKm(here, [prev[0] + dx * u, prev[1] + dy * u]));
+    }
+    prev = next;
+  }
+  return best;
+}
+
 export function navalFight(s: GameState, world: { map: MapData; nav?: NavData }, t: number): boolean {
   // Cambiamenti fatti già mentre si cercano i bersagli (edifici bombardati).
   let bombarded = false;
@@ -190,7 +212,8 @@ export function navalFight(s: GameState, world: { map: MapData; nav?: NavData },
     let best = Infinity;
     for (const g of fleets) {
       if (g.owner === f.owner || !atWar(s, f.owner, g.owner) || !canSee(f.owner, g)) continue;
-      const d = flatKm(here, fleetAt.get(g.id)!);
+      // Un convoglio veloce in mezz'ora fa molta strada: conta il punto più vicino del tratto fatto dall'ultimo turno.
+      const d = g.convoy ? convoyPassKm(here, g, t) : flatKm(here, fleetAt.get(g.id)!);
       if (d <= (g.convoy ? hunt : reach) && d < best) [target, best] = [g, d];
     }
     if (target) {

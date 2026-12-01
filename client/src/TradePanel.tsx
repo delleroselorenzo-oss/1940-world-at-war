@@ -1,9 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   BUILDINGS,
   blockadeHolds,
   cargoAtSea,
   CONVOY,
+  convoyPlan,
+  planCost,
+  seaImportsPerDay,
+  straitControllers,
   portZone,
   zoneForces,
   convoysActive,
@@ -50,6 +54,15 @@ export function TradePanel({ map, game, error, onSetImport, order, onSelectProvi
   const blockades = [...new Set(capacity.blockaded.map((id) => portZone(map.nav, id)))]
     .filter((z) => forces.has(z) && blockadeHolds(forces.get(z)!))
     .map((z) => ({ zone: z, name: map.nav.sea?.zones[z]?.name ?? "", ports: capacity.blockaded.filter((id) => portZone(map.nav, id) === z), ...forces.get(z)! }));
+  // Rotta del prossimo convoglio con i suoi costi (si ricalcola ogni mezz'ora di gioco o quando cambiano contratti e regole).
+  const slot = Math.floor(game.time / 30);
+  const plan = useMemo(
+    () => (byConvoy ? convoyPlan(map.data, game, map.nav, nation, null, game.time) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [byConvoy, slot, game.nations[nation]?.imports, game.straitPolicies, game.relations, nation],
+  );
+  const seaToday = byConvoy ? seaImportsPerDay(map.data, game, nation, map.nav) : { cargo: {}, cost: 0 };
+  const nationName = (id: string) => map.nations.get(id)?.name ?? id;
   const quota = map.nations.get(nation)?.oilConcessionPerDay ?? 0;
   const contracted = Object.values(game.nations[nation]?.imports ?? {}).reduce((sum, v) => sum + (v ?? 0), 0);
   const plants = map.data.provinces
@@ -86,7 +99,7 @@ export function TradePanel({ map, game, error, onSetImport, order, onSelectProvi
               Il resto del mondo (Americhe, Medio Oriente, colonie) vende risorse a chi può farle arrivare: via mare dalle città costiere e
               dai porti, via terra attraverso i vicini con cui non sei in guerra e senza embargo.
               {byConvoy
-                ? " Via terra si paga a ogni accredito; via mare il carico del giorno parte a mezzanotte con un convoglio, pagato alla partenza, che le navi, i sottomarini e gli aerei nemici possono affondare."
+                ? " Via terra si paga a ogni accredito; via mare il carico del giorno parte a mezzanotte con un convoglio, pagato alla partenza con il nolo, che le navi, i sottomarini e gli aerei nemici possono affondare e che negli stretti può pagare un pedaggio o essere sequestrato."
                 : " Si paga in denaro a ogni accredito."}
             </p>
 
@@ -139,6 +152,61 @@ export function TradePanel({ map, game, error, onSetImport, order, onSelectProvi
                   : " · nessun convoglio in mare"}
                 .
               </p>
+            )}
+            {byConvoy && seaToday.cost > 0 && (
+              <>
+                <h3>Convoglio del giorno</h3>
+                {plan ? (
+                  <>
+                    <p className="small">
+                      Entra da <strong>{plan.gate?.name}</strong> e arriva a{" "}
+                      <button className="link-button" onClick={() => onSelectProvince(plan.to)}>
+                        {map.provinces.get(plan.to)?.name ?? plan.to}
+                      </button>
+                      : {formatAmount(Math.round(plan.km))} km in {Math.max(1, Math.round(plan.minutes / 60))} h. Parte a mezzanotte (e subito,
+                      con la differenza, quando alzi un contratto) e arriva sempre entro {Math.round(CONVOY.maxMinutes / 60)} ore.
+                    </p>
+                    <ul className="convoy-route small">
+                      <li>
+                        Nolo: {(plan.freight * 100).toFixed(1)}% del carico ({formatAmount(Math.round(seaToday.cost * plan.freight))} di
+                        denaro al giorno)
+                      </li>
+                      {plan.straits.map((x, i) => (
+                        <li key={i}>
+                          {x.strait.name} ({straitControllers(game, x.strait, game.time).map(nationName).join(", ") || "nessuno"}):{" "}
+                          {x.charges.length === 0 ? (
+                            <span className="good">libero</span>
+                          ) : (
+                            x.charges.map((c, k) => (
+                              <span key={k} className="bad">
+                                {k > 0 && ", "}
+                                {c.policy.mode === "seize"
+                                  ? `sequestro di ${nationName(c.by)}: perdi tutto il carico`
+                                  : `pedaggio di ${nationName(c.by)} del ${Math.round(c.policy.rate * 100)}%`}
+                              </span>
+                            ))
+                          )}
+                        </li>
+                      ))}
+                      {plan.risk > 0 && (
+                        <li className="bad">Rischio: navi o aerei nemici vicino alla rotta (conta come perdere il {Math.round(plan.risk * 100)}%)</li>
+                      )}
+                    </ul>
+                    {plan.kept === 0 && (
+                      <p className="warning small">
+                        Tutte le rotte passano da uno stretto dove sequestrano i tuoi convogli: il carico pagato andrà perso. Riduci i contratti,
+                        scorta i convogli prendendo lo stretto con la flotta, o tratta.
+                      </p>
+                    )}
+                    <p className="muted small">
+                      Tra le rotte possibili il convoglio prende quella che costa meno in tutto (nolo, pedaggi, rischio): adesso il{" "}
+                      {Math.round(planCost(plan) * 100)}% del carico.
+                    </p>
+                  </>
+                ) : (
+                  <p className="warning small">Nessun porto raggiungibile dal mare: i convogli non partono.</p>
+                )}
+              </>
             )}
             <p className="muted small">
               Ogni città costiera vale {formatAmount(TRADE.portCityPerDay)}, ogni porto costruito dal genio {formatAmount(TRADE.portPerLevel)};

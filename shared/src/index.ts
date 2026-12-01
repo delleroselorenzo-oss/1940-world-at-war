@@ -37,6 +37,7 @@ export * from "./game/submarines.js";
 export * from "./game/amphibious.js";
 export * from "./game/blockade.js";
 export * from "./game/convoys.js";
+export * from "./game/straits.js";
 export * from "./game/trade.js";
 export * from "./game/terrain.js";
 export * from "./game/vision.js";

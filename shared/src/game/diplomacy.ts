@@ -1,5 +1,6 @@
 import { COMBAT } from "../data/combat.js";
-import { DIPLOMACY } from "../data/diplomacy.js";
+import { DIPLOMACY, OPINION } from "../data/diplomacy.js";
+import { doctrineOf } from "../data/doctrines.js";
 import type { NationId } from "../map/types.js";
 import type { AgreementKind, GameState, Proposal, ProposalKind, Relation } from "./state.js";
 
@@ -85,8 +86,48 @@ export function isHuman(state: GameState, nation: NationId): boolean {
  */
 export function startWar(state: GameState, by: NationId, against: NationId, time: number): void {
   if (by === against || atWar(state, by, against)) return;
+  // Gli alleati della vittima prima della guerra (dopo i rapporti con `by` cambiano).
+  const allies = Object.keys(state.nations).filter((n) => n !== by && n !== against && hasAgreement(state, n, against, "alliance"));
   state.relations[pairKey(by, against)] = { war: true, warSince: time, passage: false, sharedVision: false };
   logEvent(state, { time, type: "war", by, against });
+  changeOpinion(state, against, by, OPINION.warDeclared);
+  for (const a of allies) changeOpinion(state, a, by, OPINION.warOnAlly);
+}
+
+/** Chiave dell'opinione di `of` su `toward`. */
+export function opinionKey(of: NationId, toward: NationId): string {
+  return `${of}>${toward}`;
+}
+
+/** Opinione di partenza: dottrine uguali o diverse. */
+export function baseOpinion(of: NationId, toward: NationId): number {
+  return doctrineOf(of) === doctrineOf(toward) ? OPINION.sameDoctrine : OPINION.otherDoctrine;
+}
+
+/** Opinione di `of` su `toward`, da −100 a +100. */
+export function opinionOf(state: GameState, of: NationId, toward: NationId): number {
+  return state.opinions?.[opinionKey(of, toward)] ?? baseOpinion(of, toward);
+}
+
+/** Cambia l'opinione di `of` su `toward` (copia l'elenco delle opinioni, così va bene anche per gli ordini). */
+export function changeOpinion(state: GameState, of: NationId, toward: NationId, delta: number): void {
+  if (of === toward || delta === 0) return;
+  const value = Math.max(-100, Math.min(100, opinionOf(state, of, toward) + delta));
+  state.opinions = { ...state.opinions, [opinionKey(of, toward)]: Math.round(value * 100) / 100 };
+}
+
+/** A ogni cambio giorno le opinioni tornano un po' verso la base (modifica `state`). */
+export function settleOpinions(state: GameState): boolean {
+  if (!state.opinions) return false;
+  const next: Record<string, number> = {};
+  for (const [key, value] of Object.entries(state.opinions)) {
+    const [of, toward] = key.split(">") as [NationId, NationId];
+    const base = baseOpinion(of, toward);
+    const v = value + (base - value) * OPINION.dailyReturn;
+    if (Math.abs(v - base) >= 0.5) next[key] = Math.round(v * 100) / 100;
+  }
+  state.opinions = next;
+  return true;
 }
 
 /** Perché `from` non può proporre `kind` a `to` adesso (null = può). */
@@ -155,6 +196,9 @@ export function applyAgreement(state: GameState, a: NationId, b: NationId, kind:
       state.relations[key] = { ...r, [kind]: true };
   }
   logEvent(state, { time, type: "agreement", kind, nations: [a, b] });
+  const delta = kind === "peace" ? OPINION.peace : kind === "truce" ? OPINION.truce : kind === "alliance" ? OPINION.alliance : OPINION.agreement;
+  changeOpinion(state, a, b, delta);
+  changeOpinion(state, b, a, delta);
 }
 
 /** Chiude una proposta in attesa (copia l'elenco). */

@@ -1,8 +1,8 @@
 import { BUILDING_TYPES, type BuildingId } from "../data/buildings.js";
-import { DIPLOMACY } from "../data/diplomacy.js";
+import { DIPLOMACY, OPINION } from "../data/diplomacy.js";
 import { TRADE } from "../data/economy.js";
 import { isAircraftType, productionType, type ProducibleId } from "../data/air.js";
-import { isShipType } from "../data/naval.js";
+import { CONVOY, isShipType } from "../data/naval.js";
 import { UNIT_TYPES } from "../data/units.js";
 import type { LngLat, MainResourceId, MapData, NationId, ProvinceId, ResourceId } from "../map/types.js";
 import { provinceIdAt } from "../nav/grid.js";
@@ -12,6 +12,7 @@ import {
   applyAgreement,
   atWar,
   botAnswer,
+  changeOpinion,
   closeProposal,
   hasEmbargo,
   isHuman,
@@ -29,8 +30,9 @@ import { canAfford, pay, refund } from "./economy.js";
 import { mapIndex } from "./mapIndex.js";
 import { cancelMarketOrder, marketOrderMissing, placeMarketOrder, roundPrice } from "./market.js";
 import { armyPosition, moverOf, scheduleRoute } from "./movement.js";
-import type { AgreementKind, Army, ArmyId, FireMode, Fleet, FleetId, GameState, ProposalKind, Squadron, SquadronId, WorkType } from "./state.js";
+import type { AgreementKind, Army, ArmyId, FireMode, Fleet, FleetId, GameState, ProposalKind, Squadron, SquadronId, StraitPolicy, WorkType } from "./state.js";
 import { importCapacityPerDay } from "./trade.js";
+import { seaImportsPerDay, sendTopUpConvoy } from "./convoys.js";
 import { availableWorks, countRole, workMinutes } from "./works.js";
 import { marchPlan } from "./amphibious.js";
 import { MAX_WAYPOINTS, marchPlanVia, remainingVia, replanMarches, validWaypoints } from "./waypoints.js";
@@ -110,6 +112,8 @@ export type Order =
   /** Revoca un accordo (passaggio, visione condivisa, alleanza): non serve il consenso dell'altro. */
   | { type: "revokeAgreement"; with: NationId; kind: AgreementKind }
   | { type: "setEmbargo"; against: NationId; on: boolean }
+  /** Regola negli stretti che controlli verso i convogli di `against` (null = passaggio libero). */
+  | { type: "setStraitPolicy"; against: NationId; policy: StraitPolicy | null }
   | { type: "sendMessage"; to: NationId; text: string }
   /** Ordine in borsa: vendere o comprare `amount` unità a `price` di denaro l'una. */
   | { type: "placeMarketOrder"; side: "buy" | "sell"; resource: MainResourceId; amount: number; price: number }
@@ -219,6 +223,8 @@ export function applyOrder(state: GameState, world: World, nation: NationId, ord
       return revokeAgreement(state, nation, order.with, order.kind);
     case "setEmbargo":
       return setEmbargo(state, world.map, nation, order.against, order.on);
+    case "setStraitPolicy":
+      return setStraitPolicy(state, world.map, nation, order.against, order.policy);
     case "sendMessage":
       return sendMessage(state, nation, order.to, order.text);
     case "placeMarketOrder":
@@ -610,7 +616,10 @@ function setImport(state: GameState, map: MapData, nav: NavData | undefined, nat
     return fail(`Supera la capacità di importazione: restano ${Math.max(0, Math.floor(capacity - contracted))} al giorno.`);
   const { [resource]: _, ...others } = n.imports ?? {};
   const imports = perDay > 0 ? { ...others, [resource]: Math.round(perDay) } : others;
-  return ok({ ...state, nations: { ...state.nations, [nation]: { ...n, imports } } });
+  const next: GameState = { ...state, nations: { ...state.nations, [nation]: { ...n, imports, stock: { ...n.stock } } }, fleets: { ...state.fleets } };
+  // Se ora ne arriva di più via mare, il convoglio con la differenza parte subito (non a mezzanotte).
+  if (nav) sendTopUpConvoy(next, { map, nav }, nation, seaImportsPerDay(map, state, nation, nav), state.time);
+  return ok(next);
 }
 
 function propose(state: GameState, nation: NationId, to: NationId, kind: ProposalKind): OrderResult {
@@ -668,7 +677,18 @@ function setEmbargo(state: GameState, map: MapData, nation: NationId, against: N
   const embargo = on ? [...(n.embargo ?? []), against].sort() : (n.embargo ?? []).filter((x) => x !== against);
   const next: GameState = { ...state, nations: { ...state.nations, [nation]: { ...n, embargo } }, events: [...state.events] };
   logEvent(next, { time: state.time, type: "embargo", by: nation, against, on });
+  if (on) changeOpinion(next, against, nation, OPINION.embargo);
   return ok(next);
+}
+
+function setStraitPolicy(state: GameState, map: MapData, nation: NationId, against: NationId, policy: StraitPolicy | null): OrderResult {
+  if (against === nation || !map.nations.some((n) => n.id === against)) return fail("Nazione non valida.");
+  if (policy?.mode === "toll" && !(policy.rate > 0 && policy.rate <= CONVOY.maxToll))
+    return fail(`Il pedaggio va da più di 0 al ${Math.round(CONVOY.maxToll * 100)}% del carico.`);
+  const mine = { ...state.straitPolicies?.[nation] };
+  if (policy) mine[against] = policy.mode === "toll" ? { mode: "toll", rate: Math.round(policy.rate * 100) / 100 } : { mode: "seize" };
+  else delete mine[against];
+  return ok({ ...state, straitPolicies: { ...state.straitPolicies, [nation]: mine } });
 }
 
 function sendMessage(state: GameState, nation: NationId, to: NationId, text: string): OrderResult {

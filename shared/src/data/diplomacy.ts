@@ -29,6 +29,34 @@ export const DIPLOMACY = {
   },
 } as const;
 
+/**
+ * Opinione di una nazione su un'altra (1/12/2026), da −100 a +100: i bot la useranno per decidere guerre e accordi.
+ * Parte dalla base (stessa dottrina, dottrine diverse, le altre 0) e ogni giorno torna verso la base di `dailyReturn`
+ * della distanza. Cambia con quello che si fa.
+ */
+export const OPINION = {
+  sameDoctrine: 10,
+  otherDoctrine: -10,
+  dailyReturn: 0.05,
+  /** Convoglio sequestrato in uno stretto (chi lo subisce verso chi sequestra). */
+  seized: -20,
+  /** Pedaggio pagato in uno stretto: −`tollBase` e −`tollPerRate` × la percentuale (10% → −2, 50% → −6). */
+  tollBase: -1,
+  tollPerRate: -10,
+  /** Embargo messo (chi lo subisce verso chi lo mette). */
+  embargo: -10,
+  /** Guerra dichiarata: chi la subisce, e i suoi alleati, verso chi la dichiara. */
+  warDeclared: -50,
+  warOnAlly: -20,
+  /** Accordi firmati (tutte e due). */
+  peace: 10,
+  truce: 5,
+  agreement: 10,
+  alliance: 20,
+  /** Scambio in borsa (tutte e due). */
+  trade: 1,
+} as const;
+
 export const MARKET = {
   /** Risorse che si scambiano in borsa (il denaro è la moneta di pagamento). */
   resources: ["food", "goods", "metal", "oil"] as readonly MainResourceId[],

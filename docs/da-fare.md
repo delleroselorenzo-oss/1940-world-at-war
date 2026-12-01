@@ -32,9 +32,9 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
   diventano i punti dove la rete del mare tocca la costa.
 - [ ] **Imbarco e sbarco** solo negli approdi: lo sbarco già (sulla rete); l'imbarco avviene già all'approdo del porto, da
   legare alla rete del mare.
-- [ ] **Convogli mercantili** da rifare (lo avevi chiesto il 17/11). Difetto noto: col fattore ×3 un convoglio fa circa 30 km
-  tra un turno di combattimento e l'altro, quindi su rotte brevi può sfuggire alle navi nemiche. Prima mi dici cosa non ti
-  piace.
+- [x] **Convogli mercantili** rifatti (1/12): arrivo in giornata, partenza subito, rotta con nolo, pedaggi e rischio,
+  stretti con pedaggio e sequestro, intercettazione lungo il tratto percorso.
+- [ ] **Opinione tra nazioni e bot**: parlarne con calma (valori, ritorno verso la base, soglie dei bot per guerre e accordi).
 - [ ] **Traghetti:** una flotta nemica che arriva mentre un'armata attraversa oggi non la ferma (si controlla solo all'ordine).
 - [ ] **Manica senza traghetto** (per la Gran Bretagna serve uno sbarco) e **isole lontane** (Baleari, Creta, Egeo, Ionie,
   Gotland, Orcadi, Shetland, Ebridi) raggiungibili solo con i trasporti: confermare.

@@ -1,6 +1,6 @@
-import { MARKET } from "../data/diplomacy.js";
+import { MARKET, OPINION } from "../data/diplomacy.js";
 import type { MainResourceId, NationId } from "../map/types.js";
-import { tradeBlocked } from "./diplomacy.js";
+import { changeOpinion, tradeBlocked } from "./diplomacy.js";
 import type { GameState, MarketOrder, MarketTrade } from "./state.js";
 
 // Borsa degli scambi tra nazioni: chi vende mette un'offerta (risorsa e prezzo), chi compra una richiesta.
@@ -78,6 +78,8 @@ export function placeMarketOrder(state: GameState, order: MarketOrder): MarketTr
     o.amount -= amount;
     left -= amount;
     trades.push({ time: state.time, resource: order.resource, amount, price, seller, buyer });
+    changeOpinion(state, seller, buyer, OPINION.trade);
+    changeOpinion(state, buyer, seller, OPINION.trade);
   }
 
   const orders = book.filter((o) => o.amount > 0);

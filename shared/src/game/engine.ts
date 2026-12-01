@@ -12,7 +12,7 @@ import { gameBridges } from "../nav/types.js";
 import type { NavData } from "../nav/types.js";
 import { airOps, evacuateBases, nextAirEvent } from "./air.js";
 import { CONVOY, isShipType } from "../data/naval.js";
-import { convoyOps, dispatchConvoys } from "./convoys.js";
+import { convoyOps, dispatchConvoys, nextConvoyEvent } from "./convoys.js";
 import { navalFight } from "./navalCombat.js";
 import { embark, marchPlan, nextTransportEvent, transportOps } from "./amphibious.js";
 import { dockedFleet, harborPoint, navalOps, newFleet, newShip, nextNavalEvent } from "./navy.js";
@@ -35,7 +35,7 @@ import {
   rangedPart,
   segmentDistanceKm,
 } from "./combat.js";
-import { atWar, expireDiplomacy, logEvent, mayEnter, startWar } from "./diplomacy.js";
+import { atWar, expireDiplomacy, logEvent, mayEnter, settleOpinions, startWar } from "./diplomacy.js";
 import { nationProductionPerDay, netPerDayByNation, refund } from "./economy.js";
 import { applyTradeTick } from "./trade.js";
 import { mapIndex } from "./mapIndex.js";
@@ -184,7 +184,7 @@ export function advance(state: GameState, world: EngineWorld, until: number, eco
       if (a.task && a.task.finishesAt < t) t = a.task.finishesAt;
       if (a.departure && a.departure.at < t) t = a.departure.at;
     }
-    t = Math.min(t, nextAirEvent(s), nextTransferEvent(s), nextNavalEvent(s), nextTransportEvent(s));
+    t = Math.min(t, nextAirEvent(s), nextTransferEvent(s), nextNavalEvent(s), nextTransportEvent(s), nextConvoyEvent(s));
     if (t > until) break;
     s.time = t;
 
@@ -221,6 +221,7 @@ export function advance(state: GameState, world: EngineWorld, until: number, eco
       applyTradeTick(s, map, ticksPerDay, economy, world.nav);
       if (t % CONVOY.departEveryMinutes === 0) dispatchConvoys(s, world, t);
       if (t % economy.dayMinutes === 0 && updateMorale(s, world, t)) rates = netPerDayByNation(map, s, economy);
+      if (t % economy.dayMinutes === 0) settleOpinions(s);
     }
   }
   s.time = until;

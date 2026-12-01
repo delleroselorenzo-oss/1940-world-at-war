@@ -2,9 +2,13 @@ import { describe, expect, it } from "vitest";
 import { CONVOY, type ShipTypeId } from "../data/naval.js";
 import { TRADE } from "../data/economy.js";
 import type { LngLat } from "../map/types.js";
+import { OPINION } from "../data/diplomacy.js";
 import { blockadedPorts } from "./blockade.js";
-import { pairKey } from "./diplomacy.js";
+import { convoyPlan } from "./convoys.js";
+import { opinionOf, pairKey, settleOpinions } from "./diplomacy.js";
 import { advance, createGame } from "./engine.js";
+import { applyOrder } from "./orders.js";
+import { straitControllers } from "./straits.js";
 import { newFleet, newShip } from "./navy.js";
 import type { GameState } from "./state.js";
 import { cell, testWorld } from "./testMaps.js";
@@ -43,10 +47,12 @@ describe("convogli", () => {
     expect(c?.convoy).toMatchObject({ to: "A9", gate: "ocean" });
     expect(c!.convoy!.cargo.food).toBeCloseTo(1000);
     expect(c!.convoy!.maxHp).toBe(CONVOY.minHp);
-    // Pagato alla partenza: rispetto a una partita senza contratto mancano 1.000 × il prezzo del cibo.
+    // Pagato alla partenza: rispetto a una partita senza contratto mancano 1.000 × il prezzo del cibo, più il nolo.
     const free = newGame(false);
     free.nations.AAA = { ...free.nations.AAA!, imports: {} };
-    expect(advance(free, world, DAY).nations.AAA!.stock.money - game.nations.AAA!.stock.money).toBeCloseTo(1000 * TRADE.prices.food!);
+    const plan = convoyPlan(world.map, game, world.nav!, "AAA", null, DAY)!;
+    expect(plan.freight).toBeCloseTo((CONVOY.freightPer1000Km * plan.km) / 1000);
+    expect(advance(free, world, DAY).nations.AAA!.stock.money - game.nations.AAA!.stock.money).toBeCloseTo(1000 * TRADE.prices.food! * (1 + plan.freight));
     game = advance(game, world, DAY + 6 * 60);
     expect(convoys(game)).toHaveLength(0);
     expect(game.nations.AAA!.stock.food).toBeCloseTo(1000);
@@ -115,4 +121,113 @@ describe("convogli", () => {
     expect(game.events.some((e) => e.type === "convoySunk" && e.by === null)).toBe(true);
     expect(game.nations.AAA!.stock.food).toBeLessThan(1);
   });
+
+  it("arriva sempre entro il tempo massimo, e alzando il contratto il convoglio con la differenza parte subito", () => {
+    let game = newGame(false);
+    game = advance(game, world, DAY);
+    const v = convoys(game)[0]!.voyage!;
+    expect(v.times[v.times.length - 1]! - v.times[0]!).toBeLessThanOrEqual(CONVOY.maxMinutes);
+    // A mezzogiorno si passa da 1.000 a 1.400 di cibo: parte subito un convoglio con 400 × mezza giornata.
+    game = advance(game, world, DAY + 720);
+    const r = applyOrder(game, world, "AAA", { type: "setImport", resource: "food", perDay: 1400 });
+    if (!r.ok) throw new Error(r.error);
+    const extra = convoys(r.state).find((f) => f.voyage!.times[0] === DAY + 720);
+    expect(extra?.convoy?.cargo.food).toBeCloseTo(200);
+    // Abbassando il contratto non parte niente.
+    const down = applyOrder(game, world, "AAA", { type: "setImport", resource: "food", perDay: 500 });
+    if (!down.ok) throw new Error(down.error);
+    expect(convoys(down.state)).toHaveLength(convoys(game).length);
+  });
 });
+
+// Uno stretto finto sulla rotta: la riva è B1 (di BBB). Le celle non servono: il passaggio si mette a mano nel convoglio.
+const STRAIT = { id: "s1", name: "Stretto di prova", at: cell(21, 3), provinces: ["B1"] };
+const straitWorld = { ...world, nav: { ...world.nav!, sea: { ...world.nav!.sea!, straits: [STRAIT] } } };
+
+/** Convoglio di AAA partito a mezzanotte, che passa dallo stretto a metà del viaggio. */
+function throughStrait(game: GameState): GameState {
+  game = advance(game, straitWorld, DAY);
+  const [c] = convoys(game);
+  const v = c!.voyage!;
+  c!.convoy!.straits = [{ strait: "s1", time: (v.times[0]! + v.times[v.times.length - 1]!) / 2 }];
+  return game;
+}
+
+describe("stretti", () => {
+  it("lo controlla chi ha la riva, finché non arriva una flotta di almeno 2 navi (anche sottomarini) senza navi della riva", () => {
+    const game = newGame(false);
+    expect(straitControllers(game, STRAIT, 0)).toEqual(["BBB"]);
+    fleet(game, "AAA", cell(21, 3), ["submarine"]);
+    expect(straitControllers(game, STRAIT, 0)).toEqual(["BBB"]);
+    fleet(game, "AAA", cell(21, 2), ["submarine"]);
+    expect(straitControllers(game, STRAIT, 0)).toEqual(["AAA"]);
+    fleet(game, "BBB", cell(20, 3), ["destroyer"]);
+    expect(straitControllers(game, STRAIT, 0)).toEqual(["BBB"]);
+  });
+
+  it("pedaggio: una parte del carico va a chi controlla lo stretto, e l'opinione scende", () => {
+    let game = newGame(false);
+    game.straitPolicies = { BBB: { AAA: { mode: "toll", rate: 0.2 } } };
+    const before = game.nations.BBB!.stock.food;
+    game = throughStrait(game);
+    game = advance(game, straitWorld, DAY + 6 * 60);
+    expect(game.nations.AAA!.stock.food).toBeCloseTo(800);
+    expect(game.nations.BBB!.stock.food - before).toBeGreaterThan(199);
+    expect(game.events.find((e) => e.type === "convoyToll")).toMatchObject({ owner: "AAA", by: "BBB", strait: "s1", rate: 0.2 });
+    expect(opinionOf(game, "AAA", "BBB")).toBeLessThan(opinionOf(newGame(false), "AAA", "BBB"));
+  });
+
+  it("sequestro: tutto il carico va a chi controlla; gli alleati passano sempre liberi", () => {
+    let game = newGame(false);
+    game.straitPolicies = { BBB: { AAA: { mode: "seize" } } };
+    game = throughStrait(game);
+    game = advance(game, straitWorld, DAY + 6 * 60);
+    expect(game.nations.AAA!.stock.food).toBeLessThan(1);
+    expect(game.events.some((e) => e.type === "convoySeized" && e.by === "BBB")).toBe(true);
+    expect(opinionOf(game, "AAA", "BBB")).toBeCloseTo(opinionOf(newGame(false), "AAA", "BBB") + OPINION.seized);
+
+    let allies = newGame(false);
+    allies.straitPolicies = { BBB: { AAA: { mode: "seize" } } };
+    allies.relations[pairKey("AAA", "BBB")] = { war: false, passage: true, sharedVision: true, alliance: true };
+    allies = throughStrait(allies);
+    allies = advance(allies, straitWorld, DAY + 6 * 60);
+    expect(allies.nations.AAA!.stock.food).toBeCloseTo(1000);
+  });
+
+  it("la regola si mette con un ordine; il pedaggio non supera il massimo", () => {
+    const game = newGame(false);
+    const ok = applyOrder(game, world, "BBB", { type: "setStraitPolicy", against: "AAA", policy: { mode: "toll", rate: 0.3 } });
+    expect(ok.ok && ok.state.straitPolicies?.BBB?.AAA).toEqual({ mode: "toll", rate: 0.3 });
+    expect(applyOrder(game, world, "BBB", { type: "setStraitPolicy", against: "AAA", policy: { mode: "toll", rate: CONVOY.maxToll + 0.1 } }).ok).toBe(false);
+    if (!ok.ok) return;
+    const off = applyOrder(ok.state, world, "BBB", { type: "setStraitPolicy", against: "AAA", policy: null });
+    expect(off.ok && off.state.straitPolicies?.BBB?.AAA).toBeUndefined();
+  });
+
+  it("nella scelta della rotta contano pedaggi e rischio", () => {
+    const game = newGame(false);
+    const calm = convoyPlan(world.map, game, world.nav!, "AAA", null, 0)!;
+    expect(calm.kept).toBe(1);
+    expect(calm.risk).toBe(0);
+    game.relations[pairKey("AAA", "BBB")] = { war: true, warSince: 0, passage: false, sharedVision: false };
+    fleet(game, "BBB", cell(21, 3), ["submarine"]);
+    expect(convoyPlan(world.map, game, world.nav!, "AAA", null, 0)!.risk).toBeCloseTo(CONVOY.riskPerShip);
+  });
+});
+
+describe("opinioni", () => {
+  it("la guerra dichiarata e l'embargo le abbassano, gli accordi le alzano, ogni giorno tornano verso la base", () => {
+    const game = newGame(false);
+    const base = opinionOf(game, "BBB", "AAA");
+    const war = applyOrder(game, world, "AAA", { type: "declareWar", against: "BBB" });
+    if (!war.ok) throw new Error(war.error);
+    expect(opinionOf(war.state, "BBB", "AAA")).toBe(base + OPINION.warDeclared);
+    const embargo = applyOrder(game, world, "AAA", { type: "setEmbargo", against: "BBB", on: true });
+    if (!embargo.ok) throw new Error(embargo.error);
+    expect(opinionOf(embargo.state, "BBB", "AAA")).toBe(base + OPINION.embargo);
+    const s = { ...war.state };
+    settleOpinions(s);
+    expect(opinionOf(s, "BBB", "AAA")).toBeCloseTo(base + OPINION.warDeclared * (1 - OPINION.dailyReturn));
+  });
+});
+

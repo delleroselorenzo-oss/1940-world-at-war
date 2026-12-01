@@ -3035,3 +3035,27 @@ p.effect {
 .morale-details td.bad {
   color: var(--danger);
 }
+
+/* Opinione tra nazioni e rotta dei convogli (1/12/2026). */
+strong.good,
+.convoy-route .good {
+  color: var(--good);
+}
+
+strong.bad,
+.convoy-route .bad {
+  color: var(--danger);
+}
+
+.agreements select {
+  max-width: 130px;
+}
+
+.convoy-route {
+  margin: 0 0 12px;
+  padding-left: 18px;
+}
+
+.convoy-route li {
+  margin: 2px 0;
+}
