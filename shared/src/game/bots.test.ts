@@ -62,14 +62,21 @@ describe("risposte dei bot", () => {
 });
 
 describe("decisioni del giorno", () => {
-  it("con un'opinione molto bassa: embargo e regole negli stretti; mai guerra finché i bot non muovono le armate", () => {
+  it("con un'opinione molto bassa: embargo e regole negli stretti; guerra solo a un confinante e se è molto più forte", () => {
     const g = withOpinion(game(), "BBB", "AAA", -90);
     army(g, "b", "BBB", cell(17, 2), 40);
     const orders = botOrders(g, world.map, "BBB", 0);
     expect(orders).toContainEqual({ type: "setEmbargo", against: "AAA", on: true });
     expect(orders).toContainEqual({ type: "setStraitPolicy", against: "AAA", policy: { mode: "seize" } });
-    expect(BOTS.declareWars).toBe(false);
+    // Nel mondo di prova B1 non confina con nessuno: niente guerra.
     expect(orders.some((o) => o.type === "declareWar")).toBe(false);
+    // Con B1 confinante con A3: guerra (BOTS.declareWars è acceso).
+    expect(BOTS.declareWars).toBe(true);
+    const bordered = { ...world.map, provinces: world.map.provinces.map((p) => (p.id === "B1" ? { ...p, neighbors: [{ id: "A3", distanceKm: 55 }] } : p)) };
+    expect(botOrders(g, bordered, "BBB", 0)).toContainEqual({ type: "declareWar", against: "AAA" });
+    // Ma non se AAA è forte quanto lui.
+    army(g, "a", "AAA", cell(2, 2), 40);
+    expect(botOrders(g, bordered, "BBB", 0).some((o) => o.type === "declareWar")).toBe(false);
   });
 
   it("a mezzanotte il bot agisce: in guerra e perdente propone la pace al giocatore", () => {

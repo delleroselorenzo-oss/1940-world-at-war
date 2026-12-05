@@ -27,7 +27,7 @@ import { knowsComposition, visionOf } from "./vision.js";
 type Danger = "peace" | "tension" | "war";
 
 /** Forza di un'armata vista dal bot: attacco + difesa contro i non corazzati per la vita (stimata se non la conosce). */
-function armyStrength(army: Army, known = true): number {
+export function armyStrength(army: Army, known = true): number {
   if (!known) return army.units.length * BOT_DEFENSE.unknownUnitPower;
   return army.units.reduce((n, u) => n + (UNIT_TYPES[u.type].attack.soft + UNIT_TYPES[u.type].defense.soft) * (u.hp / UNIT_TYPES[u.type].hp), 0);
 }
@@ -66,10 +66,12 @@ export function affordsWithReserve(
   return true;
 }
 
-/** Le decisioni di difesa di `bot` al minuto `t`, in ordine. */
-export function defenseOrders(state: GameState, world: { map: MapData; nav: NavData }, bot: NationId, t: number): Order[] {
-  const { map, nav } = world;
-  const orders: Order[] = [];
+/**
+ * Quadro della situazione di `bot` al minuto `t`, comune a difesa e attacco: pericolo, nemici visti (con la nebbia),
+ * città con la guarnigione che serve e quella che c'è.
+ */
+export function botSituation(state: GameState, world: { map: MapData; nav: NavData }, bot: NationId, t: number) {
+  const { map } = world;
   const danger = dangerOf(state, map, bot);
   const index = mapIndex(map).provinces;
   const centres = provinceCentres(world);
@@ -77,7 +79,7 @@ export function defenseOrders(state: GameState, world: { map: MapData; nav: NavD
   const mine = Object.values(state.armies).filter((a) => a.owner === bot && a.units.length > 0);
   const idle = mine.filter((a) => !a.move && !a.task && !a.halted);
 
-  // Nemici visti nel proprio territorio (solo in guerra serve la vista).
+  // Nemici visti (solo in guerra serve la vista).
   const vision = danger === "war" ? visionOf(state, world, bot, t) : null;
   const enemies = vision
     ? Object.values(state.armies).filter((a) => a.units.length > 0 && vision.armies.has(a.id) && atWar(state, bot, a.owner))
@@ -94,10 +96,25 @@ export function defenseOrders(state: GameState, world: { map: MapData; nav: NavD
   const need = (id: ProvinceId, at: LngLat) =>
     (danger === "peace" ? BOT_DEFENSE.garrisonPeace : danger === "tension" ? BOT_DEFENSE.garrisonTension : front(at) ? BOT_DEFENSE.garrisonFront : BOT_DEFENSE.garrisonWar) +
     (id === capital ? BOT_DEFENSE.capitalExtra : 0);
+  const cityOf = (a: Army) => cities.find((c) => flatKm(armyPosition(a, t), centres.get(c.id)!) <= BOT_DEFENSE.garrisonKm);
+  /** Un'armata ferma non serve alla guarnigione della sua città (o non è in una città). */
+  const spare = (a: Army, used: Set<string>) => {
+    const city = cityOf(a);
+    if (!city) return true;
+    const at = centres.get(city.id)!;
+    return garrisonAt(at, new Set([...used, a.id])) >= need(city.id, at);
+  };
+  return { danger, index, centres, capital, idle, vision, enemies, enemyAt, enemyLand, cities, garrisonAt, front, need, cityOf, spare };
+}
+
+/** Le decisioni di difesa di `bot` al minuto `t`, in ordine. */
+export function defenseOrders(state: GameState, world: { map: MapData; nav: NavData }, bot: NationId, t: number): Order[] {
+  const { nav } = world;
+  const orders: Order[] = [];
+  const { danger, index, centres, idle, vision, enemies, enemyAt, cities, garrisonAt, front, need, cityOf } = botSituation(state, world, bot, t);
 
   // Risposta alle invasioni: armate libere che non servono alla guarnigione della loro città.
   const used = new Set<string>();
-  const cityOf = (a: Army) => cities.find((c) => flatKm(armyPosition(a, t), centres.get(c.id)!) <= BOT_DEFENSE.garrisonKm);
   /**
    * Un'armata può rispondere all'invasore in `threat`: se non è di guarnigione, se la sua città ha guarnigione d'avanzo, o
    * se l'invasore minaccia proprio la sua città (difenderla attaccandolo è il compito della guarnigione).

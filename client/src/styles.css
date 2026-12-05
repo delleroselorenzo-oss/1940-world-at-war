@@ -638,7 +638,7 @@ button {
 
 .map-modes {
   position: absolute;
-  left: 68px;
+  left: 16px;
   top: 16px;
   display: grid;
   justify-items: start;
@@ -1292,16 +1292,6 @@ button {
     border-radius: 14px 14px 0 0;
   }
 
-  .zoom-controls {
-    left: auto;
-    right: 16px;
-  }
-
-  /* Lo zoom è a destra: le modalità della mappa vanno a sinistra. */
-  .map-modes {
-    left: 16px;
-    max-width: calc(100% - 84px);
-  }
 
   .map-mode-buttons button {
     padding: 0 8px;
@@ -3073,4 +3063,59 @@ strong.bad,
 
 .reach-note.out {
   color: var(--danger);
+}
+
+/* Controlli della mappa (5/12/2026): un pulsante con la mappa del tesoro apre zoom e modalità. */
+.map-toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+
+.map-toggle:hover,
+.map-toggle.open {
+  background: var(--bg);
+}
+
+.map-toggle.open {
+  outline: 2px solid var(--accent);
+}
+
+.map-controls-box {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.map-zoom-row {
+  display: flex;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.map-zoom-row button {
+  width: 40px;
+  height: 36px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 19px;
+  cursor: pointer;
+}
+
+.map-zoom-row button:last-child {
+  border-right: 0;
+  font-size: 16px;
+}
+
+.map-zoom-row button:hover {
+  background: var(--bg);
 }

@@ -66,6 +66,8 @@ describe("trasporti e sbarchi", () => {
     game.relations[pairKey("AAA", "BBB")] = { war: true, warSince: 0, passage: false, sharedVision: false };
     army(game, "b", "BBB", cell(17, 2), ["infantry", "infantry"]);
     army(game, "def", "AAA", cell(22, 2), ["infantry", "infantry", "infantry"]);
+    // I difensori restano fermi: AAA è un giocatore (da bot, in guerra, andrebbe all'attacco).
+    game.playerNation = "AAA";
     game = sendToIsland(game);
     // Si ferma a sbarco in corso e confronta con lo stesso viaggio senza difensori.
     let free = newGame();

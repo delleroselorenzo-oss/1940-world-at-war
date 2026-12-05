@@ -42,8 +42,10 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 - [x] **Bot, strato 2: difesa** (5/12): guarnigioni secondo il pericolo, arruolamento con riserva, contrattacco o rinforzo,
   riparazioni, con la nebbia di guerra.
 - [x] **Bot, strato 3: economia** (5/12): contratti, costruzioni secondo il bisogno, borsa.
-- [ ] **Bot, strato 4: attacco** (allora si accendono le guerre dichiarate dai bot). Da valutare giocando: i bot investono
-  molto in industria (200 livelli in 10 giorni sulla mappa intera).
+- [x] **Bot, strato 4: attacco** (5/12): città nemiche più convenienti, superiorità 1,5, guerre dei bot accese.
+- [ ] **Bot da rifinire giocando:** investono molto in industria (200 livelli in 10 giorni); puntano solo le città (le
+  campagne nemiche restano); non usano ancora navi, aerei, sbarchi né il treno di proposito; con forze pari le guerre si
+  spengono in tregua; nessuna "ambizione": i bot aggressivi dichiarano guerra solo se l'opinione è già scesa.
 - [ ] **Traghetti:** una flotta nemica che arriva mentre un'armata attraversa oggi non la ferma (si controlla solo all'ordine).
 - [x] **Manica senza traghetto** (per la Gran Bretagna serve uno sbarco) e **isole lontane** (Baleari, Creta, Egeo, Ionie,
   Gotland, Orcadi, Shetland, Ebridi) raggiungibili solo con i trasporti: confermato il 5/12.

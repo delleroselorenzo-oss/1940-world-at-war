@@ -42,6 +42,7 @@ export * from "./game/botMind.js";
 export * from "./game/bots.js";
 export * from "./game/botDefense.js";
 export * from "./game/botEconomy.js";
+export * from "./game/botAttack.js";
 export * from "./game/submarines.js";
 export * from "./game/amphibious.js";
 export * from "./game/blockade.js";

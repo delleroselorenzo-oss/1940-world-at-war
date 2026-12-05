@@ -62,6 +62,11 @@ export function losing(state: GameState, bot: NationId, other: NationId): boolea
   return powerRatio(state, bot, other) < BOTS.losingRatio;
 }
 
+/** `bot` sta vincendo nettamente la guerra con `other`: il suo blocco è molto più forte. */
+export function winning(state: GameState, bot: NationId, other: NationId): boolean {
+  return powerRatio(state, bot, other) >= BOTS.winningRatio;
+}
+
 /** Hanno un nemico in comune. */
 function commonEnemy(state: GameState, a: NationId, b: NationId): boolean {
   const theirs = new Set(enemiesOf(state, b));
@@ -79,10 +84,14 @@ export function botWants(state: GameState, bot: NationId, other: NationId, kind:
   switch (kind) {
     case "truce":
       if (losing(state, bot, other)) return { yes: true, reason: "Accettiamo la tregua: è il momento di fermarsi." };
+      if (winning(state, bot, other)) return { yes: false, reason: "La guerra va bene per noi: niente tregua." };
       return hours >= rules.truceHours ? { yes: true, reason: "Accettiamo la tregua." } : { yes: false, reason: "È troppo presto per una tregua." };
     case "peace":
       if (!atWar(state, bot, other)) return { yes: true, reason: "Accettiamo la pace." };
       if (losing(state, bot, other)) return { yes: true, reason: "Accettiamo la pace: la guerra non ci conviene più." };
+      // Chi vince nettamente aspetta il doppio prima di fermarsi.
+      if (winning(state, bot, other))
+        return hours >= rules.peaceDays * 24 * 2 ? { yes: true, reason: "Abbiamo ottenuto abbastanza: facciamo la pace." } : { yes: false, reason: "Stiamo vincendo: non ancora." };
       return hours >= rules.peaceDays * 24 || attitude > 0
         ? { yes: true, reason: "Accettiamo la pace." }
         : { yes: false, reason: "Non siamo ancora pronti a fare la pace." };

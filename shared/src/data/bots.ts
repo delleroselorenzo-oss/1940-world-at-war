@@ -63,16 +63,15 @@ export function personalityOf(nation: string): BotPersonality {
 }
 
 export const BOTS = {
-  /**
-   * I bot dichiarano guerra da soli. Spento finché non sapranno muovere le armate (strati "difesa" e "attacco"):
-   * una guerra che nessuno combatte non ha senso.
-   */
-  declareWars: false,
+  /** I bot dichiarano guerra da soli (acceso dal 5/12/2026, con lo strato "attacco"). */
+  declareWars: true,
   /** Paura: punti di atteggiamento per ogni raddoppio della forza dell'altro blocco sul proprio (× il peso del carattere), fino a `fearMax`. */
   fearPerDouble: 12,
   fearMax: 40,
   /** Sta perdendo una guerra: il suo blocco è sotto questa frazione di quello nemico (tregua e pace subito). */
   losingRatio: 0.6,
+  /** Sta vincendo nettamente: il suo blocco è almeno tante volte quello nemico (rifiuta la tregua, la pace aspetta il doppio). */
+  winningRatio: 1.5,
   /** Dopo un rifiuto non ripropone la stessa cosa alla stessa nazione per tanti giorni. */
   retryDays: 7,
   /** Al massimo tante proposte nuove al giorno per bot (così non riempiono di messaggi i giocatori). */
@@ -140,4 +139,24 @@ export const BOT_ECONOMY = {
   /** Borsa: compra tre giorni del buco che i contratti non coprono, pagando il prezzo del mercato estero × questo. */
   buyDays: 3,
   buyPremium: 1.1,
+} as const;
+
+/**
+ * Bot, strato 4: attacco (5/12/2026). In guerra, ogni `everyMinutes`, un bot non neutrale sceglie la città nemica più
+ * conveniente (vicina e poco difesa), riunisce un gruppo con le armate che non servono alle guarnigioni e attacca se è
+ * almeno `superiority` volte più forte della difesa che vede; altrimenti arruola per l'attacco nella sua città più vicina.
+ */
+export const BOT_ATTACK = {
+  everyMinutes: 60,
+  superiority: 1.5,
+  /** Difesa stimata di una città nemica che non vede (le guarnigioni di partenza: due fanterie). */
+  unknownCityDefense: 10,
+  /** Le armate nemiche entro tanti km dal nodo di una città la difendono. */
+  defenseKm: 15,
+  /** Città nemiche considerate: entro tanti km da una sua città o da una sua armata. */
+  maxTargetKm: 450,
+  /** Nella scelta dell'obiettivo un punto di difesa pesa come tanti km di strada. */
+  kmPerDefense: 15,
+  /** Un'armata che marcia all'attacco conta per la città se la sua meta è entro tanti km dal nodo. */
+  committedKm: 20,
 } as const;

@@ -734,19 +734,13 @@ function Game({ map }: { map: LoadedMap }) {
         onSelectFleet={onMapFleet}
       />
 
-      <div className="zoom-controls" role="group" aria-label="Zoom">
-        <button onClick={() => mapRef.current?.zoomBy(1.6)} aria-label="Avvicina">
-          +
-        </button>
-        <button onClick={() => mapRef.current?.zoomBy(1 / 1.6)} aria-label="Allontana">
-          −
-        </button>
-        <button onClick={() => mapRef.current?.fit()} aria-label="Vista d'insieme" title="Vista d'insieme">
-          ⤢
-        </button>
-      </div>
-
-      {state && <MapModeSwitch mode={mapMode} onChange={changeMapMode} />}
+      <MapModeSwitch
+        mode={mapMode}
+        onChange={changeMapMode}
+        onZoomIn={() => mapRef.current?.zoomBy(1.6)}
+        onZoomOut={() => mapRef.current?.zoomBy(1 / 1.6)}
+        onFit={() => mapRef.current?.fit()}
+      />
 
       {game.offline && <OfflineBanner report={game.offline} onClose={game.dismissOffline} />}
 
