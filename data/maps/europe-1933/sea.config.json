@@ -29,8 +29,7 @@
     { "id": "levant", "name": "Mediterraneo orientale", "seeds": [[30, 34.5], [33.5, 35.9], [27.5, 34.7]] },
     { "id": "marmara", "name": "Mar di Marmara", "seeds": [[28, 40.75]] },
     { "id": "black", "name": "Mar Nero", "seeds": [[31, 43.5], [35, 43], [39, 42.5], [31, 45.5], [29.6, 42.3], [37.8, 44.4]] },
-    { "id": "azov", "name": "Mar d'Azov", "seeds": [[36.5, 46]] },
-    { "id": "caspian", "name": "Mar Caspio", "seeds": [[51, 42], [50, 39], [50.5, 45]] }
+    { "id": "azov", "name": "Mar d'Azov", "seeds": [[36.5, 46]] }
   ],
   "straits": [
     { "id": "gibraltar", "name": "Stretto di Gibilterra", "at": [-5.6, 35.97], "radiusKm": 12 },
@@ -56,7 +55,6 @@
     { "id": "iceland", "name": "Atlantico (rotta dell'Islanda)", "at": [-11.9, 63.5] },
     { "id": "west-approaches", "name": "Atlantico (approcci occidentali)", "at": [-11.9, 52] },
     { "id": "gibraltar", "name": "Atlantico (rotta di Gibilterra)", "at": [-11.9, 38] },
-    { "id": "suez", "name": "Suez", "at": [32.4, 34.1] },
-    { "id": "persia", "name": "Persia", "at": [51.5, 37.6] }
+    { "id": "suez", "name": "Suez", "at": [32.4, 34.1] }
   ]
 }

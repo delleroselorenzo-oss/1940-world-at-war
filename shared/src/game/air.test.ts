@@ -64,7 +64,8 @@ describe("aviazione: produzione e basi", () => {
     expect(squadrons).toHaveLength(1);
     expect(squadrons[0]).toMatchObject({ owner: "AAA", base: "A1", flight: null });
     expect(squadrons[0]!.aircraft.map((a) => a.type)).toEqual(["fighter", "tacticalBomber"]);
-    expect(Object.keys(game.armies)).toHaveLength(0);
+    // Nessuna armata di AAA (il bot BBB invece arruola la sua guarnigione).
+    expect(Object.values(game.armies).filter((a) => a.owner === "AAA")).toHaveLength(0);
     // Il mantenimento degli aerei comprende il petrolio.
     expect(nationUpkeepPerDay(game, "AAA").oil).toBe(AIRCRAFT_TYPES.fighter.upkeepPerDay.oil! + AIRCRAFT_TYPES.tacticalBomber.upkeepPerDay.oil!);
   });

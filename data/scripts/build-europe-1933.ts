@@ -87,7 +87,19 @@ interface MapConfig {
     areaPerCityKm2: number;
     /** Città in più, per nazione (nome in Natural Earth), oltre a quelle scelte per popolazione. */
     extra?: Record<string, string[]>;
+    /**
+     * Città scambiate, per nazione: quando la scelta per popolazione prenderebbe la prima, prende la seconda
+     * (5/12/2026: Odessa al posto di Baku, il Caspio non è più un mare).
+     */
+    replace?: Record<string, Record<string, string>>;
   };
+  /**
+   * Laghi: distese d'acqua grandi che non contano come mare (un punto dentro ciascuna). Le province sulle loro rive non
+   * sono costiere: niente approdi né cantieri navali (5/12/2026: il Caspio, inutile in una mappa dell'Europa).
+   */
+  lakes?: { name: string; at: LngLat }[];
+  /** Nomi di province cambiati a mano, per id (5/12/2026: ROU_odessa è il Budjak, Odessa è la città sovietica). */
+  renameProvinces?: Record<string, string>;
   cityProvinces: CityProvinceConfig;
   nations: NationConfig[];
   renames: Record<string, string>;
@@ -247,6 +259,7 @@ async function main() {
   for (const g of [...foreignLand, ...excludedLand]) raster.fill(g, FOREIGN_LAND);
   for (const p of pieces) raster.fill(p.geometry, p.index + 1);
   raster.markSea(MIN_SEA_CELLS);
+  markLakes(raster, config.lakes ?? []);
   const pieceContacts = new Map<number, Map<number, number>>(); // pezzo -> vicino -> contatti
   const seaContacts = new Map<number, number>();
   for (const [key, count] of raster.contacts()) {
@@ -372,8 +385,19 @@ async function main() {
     const area = provinces.filter((p) => p.nation === n.id).reduce((s, p) => s + p.areaKm2, 0);
     const target = Math.min(config.urban.maxPerNation, Math.max(1, Math.ceil(area / config.urban.areaPerCityKm2)));
     let count = provinces.filter((p) => p.nation === n.id && p.type === "urban").length;
-    for (const c of cities) {
+    const swaps = config.urban.replace?.[n.id] ?? {};
+    for (const found of cities) {
       if (count >= target) break;
+      let c = found;
+      const swap = swaps[found.properties.NAME] ?? swaps[found.properties.NAME_IT];
+      if (swap) {
+        const other = cities.find((x) => (x.properties.NAME === swap || x.properties.NAME_IT === swap) && provinceAt(x.geometry.coordinates as LngLat)?.nation === n.id);
+        if (!other) {
+          console.warn(`  ! città al posto di ${found.properties.NAME} non trovata: ${swap} (${n.id})`);
+          continue;
+        }
+        c = other;
+      } else if (Object.values(swaps).includes(found.properties.NAME) || Object.values(swaps).includes(found.properties.NAME_IT)) continue;
       const at = c.geometry.coordinates as LngLat;
       const p = provinceAt(at);
       if (!p || p.nation !== n.id || p.type === "urban") continue;
@@ -405,6 +429,8 @@ async function main() {
   dedupeNames(provinces);
   const ids = new Set<string>();
   for (const p of provinces) p.id = uniqueId(`${p.nation}_${slug(p.name)}`, ids);
+  // Nomi cambiati dopo gli id (l'id resta quello di prima, così i salvataggi non perdono la provincia).
+  for (const p of provinces) if (config.renameProvinces?.[p.id]) p.name = config.renameProvinces[p.id]!;
 
   // Città → campagna, per id (dati economici scritti per la provincia di prima valgono per tutte e due).
   const pairIds = new Map([...pairs].map(([city, rural]) => [city.id, rural.id]));
@@ -415,6 +441,7 @@ async function main() {
   for (const g of [...foreignLand, ...excludedLand]) finalRaster.fill(g, FOREIGN_LAND);
   provinces.forEach((p, i) => finalRaster.fill(fullShapes.get(p)!, i + 1));
   finalRaster.markSea(MIN_SEA_CELLS);
+  markLakes(finalRaster, config.lakes ?? []);
   const finalAt = (at: LngLat) => {
     const step = config.rasterStepDeg;
     for (let r = 0; r <= 4; r++)
@@ -1058,3 +1085,28 @@ main().catch((err) => {
   console.error(err);
   process.exit(1);
 });
+
+/** Le acque dei laghi (`config.lakes`) smettono di essere mare: le celle di mare collegate al punto tornano vuote. */
+function markLakes(raster: Raster, lakes: readonly { name: string; at: LngLat }[]) {
+  for (const lake of lakes) {
+    const start = raster.indexOf(lake.at[0], lake.at[1]);
+    if (start < 0 || raster.cells[start] !== SEA) {
+      console.warn(`  ! lago ${lake.name}: il punto non è in mare`);
+      continue;
+    }
+    const queue = [start];
+    raster.cells[start] = EMPTY;
+    for (let k = 0; k < queue.length; k++) {
+      const i = queue[k]!;
+      const x = i % raster.width;
+      const y = Math.floor(i / raster.width);
+      for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) {
+        if (nx < 0 || ny < 0 || nx >= raster.width || ny >= raster.height) continue;
+        const j = ny * raster.width + nx;
+        if (raster.cells[j] !== SEA) continue;
+        raster.cells[j] = EMPTY;
+        queue.push(j);
+      }
+    }
+  }
+}

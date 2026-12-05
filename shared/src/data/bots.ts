@@ -83,3 +83,33 @@ export const BOTS = {
   shipPower: 6,
   aircraftPower: 3,
 } as const;
+
+/**
+ * Bot, strato 2: difesa (5/12/2026). Ogni `everyMinutes` il bot guarda il pericolo (pace, tensione, guerra), tiene una
+ * guarnigione in ogni città (forza = difesa contro i non corazzati per la vita, come per il morale: una fanteria sana vale 3),
+ * arruola dove manca (solo se gli resta una riserva di risorse), risponde alle invasioni che vede e ripara gli edifici.
+ */
+export const BOT_DEFENSE = {
+  everyMinutes: 60,
+  /** Guarnigione da tenere in ogni città: in pace, in tensione (un vicino più forte gli è ostile), in guerra lontano dal fronte e al fronte. */
+  garrisonPeace: 6,
+  garrisonTension: 9,
+  garrisonWar: 9,
+  garrisonFront: 15,
+  /** In più nella capitale. */
+  capitalExtra: 6,
+  /** Un'armata conta come guarnigione di una città se è ferma entro tanti km dal suo nodo. */
+  garrisonKm: 5,
+  /** Una città è al fronte se un'armata nemica vista o una provincia nemica è entro tanti km. */
+  frontKm: 120,
+  /** Le armate libere entro tanti km rispondono a un'invasione. */
+  responseKm: 200,
+  /** Si contrattacca se le armate che rispondono sono almeno tante volte più forti dell'invasore. */
+  counterRatio: 1.3,
+  /** Forza stimata per unità di un'armata nemica di cui non si conosce la composizione. */
+  unknownUnitPower: 5,
+  /** Riserva: dopo aver pagato, ogni scorta deve bastare per tanti giorni di mantenimento (con la nuova unità). */
+  reserveDays: 5,
+  /** In guerra, al fronte, ogni tante fanterie in guarnigione si arruola un'artiglieria (se la città ha la fabbrica). */
+  artilleryEvery: 3,
+} as const;

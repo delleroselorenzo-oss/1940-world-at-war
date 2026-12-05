@@ -38,6 +38,7 @@ export * from "./game/navalCombat.js";
 export * from "./game/ranges.js";
 export * from "./game/botMind.js";
 export * from "./game/bots.js";
+export * from "./game/botDefense.js";
 export * from "./game/submarines.js";
 export * from "./game/amphibious.js";
 export * from "./game/blockade.js";

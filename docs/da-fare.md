@@ -39,8 +39,10 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 - [x] **Convogli mercantili** rifatti (1/12): arrivo in giornata, partenza subito, rotta con nolo, pedaggi e rischio,
   stretti con pedaggio e sequestro, intercettazione lungo il tratto percorso.
 - [x] **Opinione tra nazioni e bot**: discusso il 5/12; fatto lo strato 1 (diplomazia con carattere, opinione e paura).
-- [ ] **Bot, strato 2: difesa** (arruolare, guarnigioni nelle città minacciate, rispondere alle invasioni, riparare), poi
-  economia (strato 3) e attacco (strato 4, e allora si accendono le guerre dichiarate dai bot).
+- [x] **Bot, strato 2: difesa** (5/12): guarnigioni secondo il pericolo, arruolamento con riserva, contrattacco o rinforzo,
+  riparazioni, con la nebbia di guerra.
+- [ ] **Bot, strato 3: economia** (costruire industria e propaganda, contratti di importazione quando manca qualcosa) e
+  **strato 4: attacco** (allora si accendono le guerre dichiarate dai bot).
 - [ ] **Traghetti:** una flotta nemica che arriva mentre un'armata attraversa oggi non la ferma (si controlla solo all'ordine).
 - [x] **Manica senza traghetto** (per la Gran Bretagna serve uno sbarco) e **isole lontane** (Baleari, Creta, Egeo, Ionie,
   Gotland, Orcadi, Shetland, Ebridi) raggiungibili solo con i trasporti: confermato il 5/12.

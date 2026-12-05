@@ -22,6 +22,11 @@
       "YUG": [
         "Ljubljana"
       ]
+    },
+    "replace": {
+      "SOV": {
+        "Baku": "Odessa"
+      }
     }
   },
   "nations": [
@@ -246,7 +251,8 @@
     "Voivodato di Opole": "Alta Slesia",
     "Voivodato della Pomerania Occidentale": "Pomerania",
     "Voivodato della Varmia-Masuria": "Masuria",
-    "Voivodato di Lubusz": "Brandeburgo Orientale"
+    "Voivodato di Lubusz": "Brandeburgo Orientale",
+    "Quba": "Azerbaigian orientale"
   },
   "resources": {
     "_note": "Le città di una nazione hanno risorse principali diverse tra loro (cityOrder). Le province rurali ne hanno una con probabilità ruralShare, scelta con i pesi ruralWeights. overrides fissa la risorsa di una provincia (per id) con riferimenti storici. Il petrolio non si assegna qui: c'è solo nei giacimenti veri (economy.oilFields).",
@@ -545,7 +551,6 @@
       "POL_voivodato_della_podlachia": 0.8
     },
     "oilFields": {
-      "SOV_baku": 22,
       "SOV_daghestan": 2.6,
       "SOV_territorio_di_krasnodar": 2.3,
       "SOV_baschiria_sud": 1.0,
@@ -553,7 +558,8 @@
       "GER_bassa_sassonia": 0.55,
       "ALB_coriza": 0.13,
       "ROU_muntenia": 4.5,
-      "POL_galizia_orientale": 0.5
+      "POL_galizia_orientale": 0.5,
+      "SOV_azerbaigian_orientale": 22
     }
   },
   "cityProvinces": {
@@ -1022,13 +1028,6 @@
           45.296962
         ]
       },
-      "SOV_baku": {
-        "name": "Azerbaigian orientale",
-        "node": [
-          48.93,
-          39.94
-        ]
-      },
       "SOV_gor_kij": {
         "name": "Regione di Gor'kij",
         "node": [
@@ -1154,7 +1153,26 @@
           15.65,
           46.56
         ]
+      },
+      "SOV_odessa": {
+        "name": "Mykolaïv",
+        "node": [
+          30.461,
+          47.04
+        ]
       }
     }
+  },
+  "lakes": [
+    {
+      "name": "Mar Caspio",
+      "at": [
+        51.0,
+        42.0
+      ]
+    }
+  ],
+  "renameProvinces": {
+    "ROU_odessa": "Budjak"
   }
 }

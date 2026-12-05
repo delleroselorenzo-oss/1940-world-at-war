@@ -11147,7 +11147,7 @@
     },
     {
       "id": "ROU_odessa",
-      "name": "Odessa",
+      "name": "Budjak",
       "nation": "ROU",
       "type": "rural",
       "isCapital": false,
@@ -11353,7 +11353,7 @@
       "isCapital": false,
       "terrain": "forest",
       "resource": null,
-      "population": 314,
+      "population": 313,
       "gdpPerCapita": 2015,
       "center": [
         44.395,
@@ -11423,7 +11423,7 @@
       "isCapital": false,
       "terrain": "forest",
       "resource": null,
-      "population": 875,
+      "population": 874,
       "gdpPerCapita": 2015,
       "center": [
         44.644,
@@ -11466,7 +11466,7 @@
       "isCapital": false,
       "terrain": "forest",
       "resource": "food",
-      "population": 1496,
+      "population": 1495,
       "gdpPerCapita": 2015,
       "center": [
         39.969,
@@ -11505,14 +11505,14 @@
       "isCapital": false,
       "terrain": "plains",
       "resource": null,
-      "population": 1200,
+      "population": 1199,
       "gdpPerCapita": 2015,
       "center": [
         47.853,
         47.026
       ],
       "areaKm2": 45855,
-      "coastal": true,
+      "coastal": false,
       "neighbors": [
         {
           "id": "SOV_calmucchia",
@@ -11523,62 +11523,6 @@
           "distanceKm": 342
         }
       ]
-    },
-    {
-      "id": "SOV_azerbaigian_orientale",
-      "name": "Azerbaigian orientale",
-      "nation": "SOV",
-      "type": "rural",
-      "isCapital": false,
-      "terrain": "plains",
-      "resource": null,
-      "population": 1127,
-      "gdpPerCapita": 2015,
-      "center": [
-        48.93,
-        39.94
-      ],
-      "areaKm2": 45974,
-      "coastal": true,
-      "neighbors": [
-        {
-          "id": "SOV_baku",
-          "distanceKm": 94
-        },
-        {
-          "id": "SOV_cachezia",
-          "distanceKm": 342
-        },
-        {
-          "id": "SOV_daghestan",
-          "distanceKm": 321
-        }
-      ]
-    },
-    {
-      "id": "SOV_baku",
-      "name": "Baku",
-      "nation": "SOV",
-      "type": "urban",
-      "isCapital": false,
-      "terrain": "hills",
-      "resource": "oil",
-      "population": 412,
-      "gdpPerCapita": 2015,
-      "center": [
-        49.860271,
-        40.397218
-      ],
-      "areaKm2": 835,
-      "coastal": true,
-      "neighbors": [
-        {
-          "id": "SOV_azerbaigian_orientale",
-          "distanceKm": 94
-        }
-      ],
-      "city": "Baku",
-      "oilMtPerYear": 22
     },
     {
       "id": "SOV_baschiria_nord",
@@ -11667,7 +11611,7 @@
       "isCapital": false,
       "terrain": "plains",
       "resource": "metal",
-      "population": 3725,
+      "population": 3724,
       "gdpPerCapita": 2015,
       "center": [
         33.671,
@@ -11718,19 +11662,15 @@
       "isCapital": false,
       "terrain": "mountains",
       "resource": null,
-      "population": 2902,
+      "population": 2901,
       "gdpPerCapita": 2015,
       "center": [
         45.634,
         41.737
       ],
-      "areaKm2": 86552,
+      "areaKm2": 86570,
       "coastal": false,
       "neighbors": [
-        {
-          "id": "SOV_azerbaigian_orientale",
-          "distanceKm": 342
-        },
         {
           "id": "SOV_daghestan",
           "distanceKm": 142
@@ -11738,6 +11678,10 @@
         {
           "id": "SOV_mingrelia_alta_svanezia",
           "distanceKm": 200
+        },
+        {
+          "id": "SOV_quba",
+          "distanceKm": 257
         },
         {
           "id": "TUR_kars",
@@ -11760,7 +11704,7 @@
         46.517
       ],
       "areaKm2": 73440,
-      "coastal": true,
+      "coastal": false,
       "neighbors": [
         {
           "id": "SOV_astrachan",
@@ -11839,7 +11783,7 @@
       "isCapital": false,
       "terrain": "forest",
       "resource": null,
-      "population": 1193,
+      "population": 1192,
       "gdpPerCapita": 2015,
       "center": [
         34.056,
@@ -11886,7 +11830,7 @@
       "isCapital": false,
       "terrain": "plains",
       "resource": "goods",
-      "population": 2273,
+      "population": 2272,
       "gdpPerCapita": 2015,
       "center": [
         32.21,
@@ -11995,19 +11939,15 @@
       "isCapital": false,
       "terrain": "mountains",
       "resource": "oil",
-      "population": 2769,
+      "population": 2768,
       "gdpPerCapita": 2015,
       "center": [
         47.059,
         42.461
       ],
-      "areaKm2": 90085,
-      "coastal": true,
+      "areaKm2": 90068,
+      "coastal": false,
       "neighbors": [
-        {
-          "id": "SOV_azerbaigian_orientale",
-          "distanceKm": 321
-        },
         {
           "id": "SOV_cachezia",
           "distanceKm": 142
@@ -12019,6 +11959,10 @@
         {
           "id": "SOV_mingrelia_alta_svanezia",
           "distanceKm": 320
+        },
+        {
+          "id": "SOV_quba",
+          "distanceKm": 238
         },
         {
           "id": "SOV_territorio_di_krasnodar",
@@ -12231,7 +12175,7 @@
       "isCapital": false,
       "terrain": "forest",
       "resource": "goods",
-      "population": 3284,
+      "population": 3283,
       "gdpPerCapita": 2015,
       "center": [
         39.081,
@@ -12274,7 +12218,7 @@
       "isCapital": false,
       "terrain": "plains",
       "resource": "metal",
-      "population": 2292,
+      "population": 2291,
       "gdpPerCapita": 2015,
       "center": [
         37.832,
@@ -12380,7 +12324,7 @@
       "isCapital": false,
       "terrain": "forest",
       "resource": null,
-      "population": 993,
+      "population": 992,
       "gdpPerCapita": 2015,
       "center": [
         50.324,
@@ -12427,7 +12371,7 @@
       "isCapital": false,
       "terrain": "forest",
       "resource": "metal",
-      "population": 1420,
+      "population": 1419,
       "gdpPerCapita": 2015,
       "center": [
         44.031,
@@ -12466,7 +12410,7 @@
       "isCapital": false,
       "terrain": "plains",
       "resource": "goods",
-      "population": 1780,
+      "population": 1779,
       "gdpPerCapita": 2015,
       "center": [
         50.606,
@@ -12564,7 +12508,7 @@
       "isCapital": true,
       "terrain": "plains",
       "resource": "goods",
-      "population": 4673,
+      "population": 4674,
       "gdpPerCapita": 3223,
       "center": [
         37.6156,
@@ -12588,7 +12532,7 @@
       "isCapital": false,
       "terrain": "forest",
       "resource": "goods",
-      "population": 3827,
+      "population": 3826,
       "gdpPerCapita": 3223,
       "center": [
         37.55,
@@ -12689,13 +12633,13 @@
       "isCapital": false,
       "terrain": "plains",
       "resource": null,
-      "population": 2195,
+      "population": 1939,
       "gdpPerCapita": 2015,
       "center": [
         30.461,
         47.04
       ],
-      "areaKm2": 47483,
+      "areaKm2": 46968,
       "coastal": true,
       "neighbors": [
         {
@@ -12717,6 +12661,10 @@
         {
           "id": "SOV_dnipropetrovs_k",
           "distanceKm": 389
+        },
+        {
+          "id": "SOV_odessa",
+          "distanceKm": 64
         },
         {
           "id": "SOV_poltava",
@@ -12798,7 +12746,7 @@
       "isCapital": false,
       "terrain": "forest",
       "resource": null,
-      "population": 1757,
+      "population": 1756,
       "gdpPerCapita": 2015,
       "center": [
         31.991,
@@ -12824,6 +12772,30 @@
           "distanceKm": 358
         }
       ]
+    },
+    {
+      "id": "SOV_odessa",
+      "name": "Odessa",
+      "nation": "SOV",
+      "type": "urban",
+      "isCapital": false,
+      "terrain": "plains",
+      "resource": "goods",
+      "population": 254,
+      "gdpPerCapita": 2015,
+      "center": [
+        30.708055,
+        46.491962
+      ],
+      "areaKm2": 541,
+      "coastal": true,
+      "neighbors": [
+        {
+          "id": "SOV_mykolaiv",
+          "distanceKm": 64
+        }
+      ],
+      "city": "Odessa"
     },
     {
       "id": "SOV_orenburg_est",
@@ -12926,7 +12898,7 @@
       "isCapital": false,
       "terrain": "plains",
       "resource": "food",
-      "population": 3033,
+      "population": 3032,
       "gdpPerCapita": 2015,
       "center": [
         33.783,
@@ -13013,6 +12985,33 @@
       ]
     },
     {
+      "id": "SOV_quba",
+      "name": "Quba",
+      "nation": "SOV",
+      "type": "rural",
+      "isCapital": false,
+      "terrain": "plains",
+      "resource": "goods",
+      "population": 1573,
+      "gdpPerCapita": 2015,
+      "center": [
+        48.247,
+        40.518
+      ],
+      "areaKm2": 46830,
+      "coastal": false,
+      "neighbors": [
+        {
+          "id": "SOV_cachezia",
+          "distanceKm": 257
+        },
+        {
+          "id": "SOV_daghestan",
+          "distanceKm": 238
+        }
+      ]
+    },
+    {
       "id": "SOV_regione_di_gor_kij",
       "name": "Regione di Gor'kij",
       "nation": "SOV",
@@ -13020,7 +13019,7 @@
       "isCapital": false,
       "terrain": "forest",
       "resource": null,
-      "population": 2159,
+      "population": 2158,
       "gdpPerCapita": 2015,
       "center": [
         43.46,
@@ -13297,7 +13296,7 @@
       "isCapital": false,
       "terrain": "plains",
       "resource": null,
-      "population": 3440,
+      "population": 3438,
       "gdpPerCapita": 2015,
       "center": [
         41.667,
@@ -13352,7 +13351,7 @@
       "isCapital": false,
       "terrain": "plains",
       "resource": null,
-      "population": 3596,
+      "population": 3595,
       "gdpPerCapita": 2015,
       "center": [
         40.949,
@@ -13395,7 +13394,7 @@
       "isCapital": false,
       "terrain": "plains",
       "resource": "goods",
-      "population": 2609,
+      "population": 2608,
       "gdpPerCapita": 2015,
       "center": [
         47.898,
@@ -13442,7 +13441,7 @@
       "isCapital": false,
       "terrain": "forest",
       "resource": "food",
-      "population": 1913,
+      "population": 1912,
       "gdpPerCapita": 2015,
       "center": [
         32.602,
@@ -13485,7 +13484,7 @@
       "isCapital": false,
       "terrain": "plains",
       "resource": null,
-      "population": 1577,
+      "population": 1576,
       "gdpPerCapita": 2015,
       "center": [
         45.299,
@@ -13806,7 +13805,7 @@
       "isCapital": false,
       "terrain": "forest",
       "resource": null,
-      "population": 3159,
+      "population": 3158,
       "gdpPerCapita": 2015,
       "center": [
         34.597,
@@ -13892,7 +13891,7 @@
       "isCapital": false,
       "terrain": "forest",
       "resource": "food",
-      "population": 1050,
+      "population": 1049,
       "gdpPerCapita": 2015,
       "center": [
         53.041,
@@ -13927,7 +13926,7 @@
       "isCapital": false,
       "terrain": "plains",
       "resource": "food",
-      "population": 1838,
+      "population": 1837,
       "gdpPerCapita": 2015,
       "center": [
         47.408,
@@ -13974,7 +13973,7 @@
       "isCapital": false,
       "terrain": "plains",
       "resource": null,
-      "population": 3605,
+      "population": 3604,
       "gdpPerCapita": 2015,
       "center": [
         30.084,
@@ -14111,7 +14110,7 @@
       "isCapital": false,
       "terrain": "forest",
       "resource": "food",
-      "population": 2033,
+      "population": 2032,
       "gdpPerCapita": 2015,
       "center": [
         37.002,
@@ -14158,7 +14157,7 @@
       "isCapital": false,
       "terrain": "plains",
       "resource": null,
-      "population": 1673,
+      "population": 1672,
       "gdpPerCapita": 2015,
       "center": [
         40.128,
