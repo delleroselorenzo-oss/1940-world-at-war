@@ -3059,3 +3059,18 @@ strong.bad,
 .convoy-route li {
   margin: 2px 0;
 }
+
+/* Gittate leggibili: chi colpisce un nemico (5/12/2026). */
+.reach-note {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.reach-note.in {
+  color: var(--good);
+}
+
+.reach-note.out {
+  color: var(--danger);
+}

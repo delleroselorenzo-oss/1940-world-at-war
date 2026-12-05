@@ -4,15 +4,16 @@ import { MinHeap } from "./heap.js";
 import type { NavData } from "./types.js";
 
 // Rete fissa del mare (5/12/2026, docs/game-design.md §8), come le strade a terra: punti fissi e rotte dritte tra i punti.
-//  - Punti: gli approdi delle province, gli stretti (i punti del canale, o il centro), le porte dei convogli e gli incroci
-//    al largo (una maglia di punti in mare aperto, lontani dalla costa).
+//  - Punti: gli approdi delle province, gli stretti (i punti del canale, o il centro), le porte dei convogli, i punti
+//    costieri (uno ogni `coastSpacingKm` sulla fascia di mare accanto alla terra: le navi arrivano vicino a ogni tratto di
+//    costa, per sbarcare e per bombardare) e gli incroci al largo (una maglia di punti in mare aperto, lontani dalla costa).
 //  - Rotte: tra due punti che si vedono per mare (linea dritta senza terra), non troppo lunghe, sfoltite come un grafo dei
 //    vicini relativi (si toglie la rotta u–v se c'è un punto w più vicino a tutti e due, collegato a entrambi). Una rotta
 //    che attraversa uno stretto deve avere un estremo nello stretto: così chi chiude lo stretto chiude le sue rotte.
 //  - Gli approdi in fondo ai fiordi che non vedono nessun punto si collegano lungo la rotta per celle.
 // Le navi stanno sempre su una rotta o su un punto; si fermano anche a metà di una rotta.
 
-export type SeaNodeKind = "harbor" | "strait" | "gate" | "open";
+export type SeaNodeKind = "harbor" | "strait" | "gate" | "coast" | "open";
 
 export interface SeaNode {
   at: LngLat;
@@ -41,6 +42,12 @@ export interface SeaNetworkOptions {
   spacingKm?: number;
   /** I punti al largo stanno almeno a tanto dalla costa. */
   coastKm?: number;
+  /** Distanza tra i punti costieri (0 = niente punti costieri). */
+  coastSpacingKm?: number;
+  /** Rotta più lunga che tocca un punto costiero. */
+  coastLinkKm?: number;
+  /** I punti costieri stanno sulle celle di mare a questa distanza dalla terra, in celle (1 = accanto alla terra). */
+  coastCells?: number;
   /** Rotta più lunga ammessa tra due punti. */
   maxEdgeKm?: number;
   /** Una rotta si tiene se senza di lei il giro sulla rete sarebbe più lungo di tante volte. */
@@ -55,7 +62,7 @@ export interface SeaNetworkOptions {
   add?: [LngLat, LngLat][];
 }
 
-const DEFAULTS = { spacingKm: 130, coastKm: 25, maxEdgeKm: 320, stretch: 1.2, coastPairKm: 450, coastStretch: 1.3 };
+const DEFAULTS = { spacingKm: 130, coastKm: 25, coastSpacingKm: 40, coastCells: 1, maxEdgeKm: 320, stretch: 1.35, coastPairKm: 450, coastNearKm: 0, coastLinkKm: 90, coastStretch: 1.3 };
 
 const isWater = (nav: NavData, cell: number) => cell >= 0 && (nav.sea?.zone[cell] ?? 0) > 0;
 
@@ -172,7 +179,7 @@ const round = ([x, y]: LngLat): LngLat => [Math.round(x * 1e4) / 1e4, Math.round
 /** Costruisce la rete del mare per `nav` (che deve avere `nav.sea`). */
 export function buildSeaNetwork(nav: NavData, options: SeaNetworkOptions = {}): { network: SeaNetwork; log: string[] } {
   const sea = nav.sea!;
-  const { spacingKm, coastKm, maxEdgeKm, stretch, coastPairKm, coastStretch } = { ...DEFAULTS, ...options };
+  const { spacingKm, coastKm, coastSpacingKm, coastCells, maxEdgeKm, stretch, coastPairKm, coastNearKm, coastLinkKm, coastStretch } = { ...DEFAULTS, ...options };
   const log: string[] = [];
   const nodes: SeaNode[] = [];
   const byCell = new Map<number, number>();
@@ -248,6 +255,33 @@ export function buildSeaNetwork(nav: NavData, options: SeaNetworkOptions = {}): 
     }
   }
 
+  // Lungo la costa: sulle celle di mare accanto alla terra, uno ogni `coastSpacingKm` (lontano dagli altri punti).
+  if (coastSpacingKm > 0) {
+    const placed = nodes.map((n) => n.at);
+    const bucket = new Map<string, LngLat[]>();
+    const size = coastSpacingKm / 111;
+    const keyOf = ([x, y]: LngLat) => `${Math.floor(x / size)},${Math.floor(y / size)}`;
+    const addPlaced = (p: LngLat) => {
+      const k = keyOf(p);
+      bucket.set(k, [...(bucket.get(k) ?? []), p]);
+    };
+    placed.forEach(addPlaced);
+    const tooClose = (p: LngLat) => {
+      const [bx, by] = [Math.floor(p[0] / size), Math.floor(p[1] / size)];
+      for (let dx = -3; dx <= 3; dx++)
+        for (let dy = -2; dy <= 2; dy++) for (const q of bucket.get(`${bx + dx},${by + dy}`) ?? []) if (flatKm(p, q) < coastSpacingKm) return true;
+      return false;
+    };
+    const total = nav.grid.width * nav.grid.height;
+    for (let cell = 0; cell < total; cell++) {
+      if (fromLand[cell] !== coastCells || (sea.strait[cell] ?? 0) > 0) continue;
+      const p = cellCenter(nav, cell);
+      if (tooClose(p)) continue;
+      addNode(cell, "coast");
+      addPlaced(p);
+    }
+  }
+
   // Stretti a cui appartiene ogni punto (per la regola: una rotta che attraversa uno stretto ha un estremo nello stretto).
   const nodeStrait = nodes.map((n) => (sea.strait[cellAt(nav, n.at)] ?? 0) - 1);
   const key = (a: number, b: number) => (a < b ? `${a}|${b}` : `${b}|${a}`);
@@ -263,7 +297,9 @@ export function buildSeaNetwork(nav: NavData, options: SeaNetworkOptions = {}): 
     for (let b = a + 1; b < nodes.length; b++) {
       const pa = nodes[a]!.at;
       const pb = nodes[b]!.at;
-      if (flatKm(pa, pb) > maxEdgeKm) continue;
+      // I punti costieri fanno da fila lungo la costa: solo rotte corte, verso i punti vicini.
+      const coastal = nodes[a]!.kind === "coast" || nodes[b]!.kind === "coast";
+      if (flatKm(pa, pb) > (coastal ? coastLinkKm : maxEdgeKm)) continue;
       const line = lineAlong(nav, pa, pb);
       if (!line.clear) continue;
       // Ogni stretto attraversato deve contenere un estremo.
@@ -315,14 +351,16 @@ export function buildSeaNetwork(nav: NavData, options: SeaNetworkOptions = {}): 
 
   // Approdi vicini che sulla rete fanno un giro troppo lungo (mari stretti come il Kattegat o il Mare d'Irlanda, dove i
   // punti al largo non ci stanno e la costa nasconde la linea dritta): una rotta lungo il mare vero, se accorcia davvero.
-  const harbors = nodes.map((n, i) => (n.kind === "harbor" ? i : -1)).filter((i) => i >= 0);
+  // Anche tra punti costieri vicini (entro `coastNearKm`): la fila lungo la costa resta continua.
+  const shore = nodes.map((n, i) => (n.kind === "harbor" || n.kind === "coast" ? i : -1)).filter((i) => i >= 0);
   const pairs: [number, number, number][] = [];
-  for (let i = 0; i < harbors.length; i++)
-    for (let j = i + 1; j < harbors.length; j++) {
-      const a = harbors[i]!;
-      const b = harbors[j]!;
+  for (let i = 0; i < shore.length; i++)
+    for (let j = i + 1; j < shore.length; j++) {
+      const a = shore[i]!;
+      const b = shore[j]!;
       const d = flatKm(nodes[a]!.at, nodes[b]!.at);
-      if (d <= coastPairKm) pairs.push([a, b, d]);
+      const both = nodes[a]!.kind === "harbor" && nodes[b]!.kind === "harbor";
+      if (d <= (both ? coastPairKm : coastNearKm)) pairs.push([a, b, d]);
     }
   pairs.sort((x, y) => x[2] - y[2]);
   let coastal = 0;
@@ -354,7 +392,7 @@ export function buildSeaNetwork(nav: NavData, options: SeaNetworkOptions = {}): 
   // Collegare i pezzi staccati (approdi nei fiordi, mari chiusi da uno stretto stretto): lungo la rotta per celle fino al
   // punto più vicino di un altro pezzo, se il mare li unisce.
   const edges = () => [...kept.values()];
-  for (let pass = 0; pass < 50; pass++) {
+  for (let pass = 0; pass < 20; pass++) {
     const parent = nodes.map((_, i) => i);
     const find = (x: number): number => (parent[x] === x ? x : (parent[x] = find(parent[x]!)));
     for (const e of edges()) parent[find(e.a)] = find(e.b);
@@ -364,11 +402,11 @@ export function buildSeaNetwork(nav: NavData, options: SeaNetworkOptions = {}): 
       groups.set(r, [...(groups.get(r) ?? []), i]);
     });
     if (groups.size <= 1) break;
+    // Ogni pezzo (tranne il più grande) si collega al punto più vicino fuori da sé, se il mare li unisce.
     const sorted = [...groups.values()].sort((x, y) => x.length - y.length);
-    let merged = false;
+    let merged = 0;
     for (const group of sorted.slice(0, -1)) {
       const inGroup = new Set(group);
-      // Le coppie più vicine tra il pezzo e il resto.
       const pairs: [number, number, number][] = [];
       for (const a of group)
         for (let b = 0; b < nodes.length; b++) if (!inGroup.has(b)) pairs.push([a, b, flatKm(nodes[a]!.at, nodes[b]!.at)]);
@@ -380,12 +418,11 @@ export function buildSeaNetwork(nav: NavData, options: SeaNetworkOptions = {}): 
         const straits = new Set<number>();
         for (let i = 1; i < pts.length; i++) for (const s of lineAlong(nav, pts[i - 1]!, pts[i]!).straits) straits.add(s);
         kept.set(key(a, b), { a, b, points: pts.map(round), km: polylineKm(pts), ...(straits.size ? { strait: [...straits][0] } : {}) });
-        merged = true;
+        merged++;
         break;
       }
-      if (merged) break;
     }
-    if (!merged) {
+    if (merged === 0) {
       log.push(`${groups.size} pezzi di rete non collegabili (mari separati)`);
       break;
     }
@@ -394,7 +431,7 @@ export function buildSeaNetwork(nav: NavData, options: SeaNetworkOptions = {}): 
   const out = edges().sort((x, y) => x.a - y.a || x.b - y.b);
   const kinds = (k: SeaNodeKind) => nodes.filter((n) => n.kind === k).length;
   log.unshift(
-    `${nodes.length} punti (${kinds("harbor")} approdi, ${kinds("strait")} negli stretti, ${kinds("gate")} porte, ${kinds("open")} al largo), ` +
+    `${nodes.length} punti (${kinds("harbor")} approdi, ${kinds("strait")} negli stretti, ${kinds("gate")} porte, ${kinds("coast")} sulla costa, ${kinds("open")} al largo), ` +
       `${out.length} rotte (da ${candidates.size} possibili)`,
   );
   return { network: { nodes, edges: out.map((e) => ({ ...e, km: Math.round(e.km * 10) / 10 })) }, log };

@@ -39,7 +39,7 @@ export class SeaNetworkLayer {
       const ys = pts.map((p) => p[1]);
       return { pts, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
     });
-    this.nodes = (network?.nodes ?? []).filter((n) => n.kind !== "harbor").map((n) => ({ at: project(n.at), kind: n.kind }));
+    this.nodes = (network?.nodes ?? []).filter((n) => n.kind !== "harbor" && n.kind !== "coast").map((n) => ({ at: project(n.at), kind: n.kind }));
   }
 
   update(cam: Camera, view: Viewport, scale: number): void {

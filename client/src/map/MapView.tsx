@@ -1,3 +1,4 @@
+import type { RangeView } from "./RangeLayer.js";
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 import type { Army, Fleet, LngLat, Squadron } from "@waw/shared";
 import type { LoadedMap } from "./loadMap.js";
@@ -40,6 +41,8 @@ interface MapViewProps {
   selectedFleetId: string | null;
   /** Province da evidenziare (per esempio dove si può costruire quello che si è scelto). */
   highlighted?: ReadonlySet<string>;
+  /** Cerchi delle gittate e bersagli a tiro. */
+  ranges?: RangeView | null;
   /** Minuto di gioco attuale (chiamato a ogni fotogramma). */
   now(): number;
   onSelect(id: string | null, at: LngLat): void;
@@ -69,6 +72,7 @@ export function MapView({
   selectedSquadronId,
   selectedFleetId,
   highlighted,
+  ranges,
   now,
   onSelect,
   onSelectArmy,
@@ -197,6 +201,10 @@ export function MapView({
   useEffect(() => {
     rendererRef.current?.setRouteChoices(routeChoices ?? []);
   }, [routeChoices]);
+
+  useEffect(() => {
+    rendererRef.current?.setRanges(ranges ?? null);
+  }, [ranges]);
 
   useEffect(() => {
     rendererRef.current?.setSquadronAim(squadronAim ?? null);

@@ -6,6 +6,12 @@ import {
   victoryPoints,
   victoryTarget,
   armyRangeKm,
+  armyFireReach,
+  fleetFireReach,
+  reachKm,
+  targetsInReach,
+  type TargetsInReach,
+  type FireReach,
   UNIT_TYPES,
   armyPosition,
   atWar,
@@ -34,6 +40,7 @@ import {
   type GameState,
   type Vision,
   snapToNetwork,
+  attachToSeaNetwork,
   marchPlanVia,
   moverOf,
   scheduleRoute,
@@ -50,6 +57,7 @@ import { ProductionPanel } from "./ProductionPanel.js";
 import { useLocalGame } from "./game/useLocalGame.js";
 import { loadMap, type LoadedMap } from "./map/loadMap.js";
 import { MapView, type MapViewHandle } from "./map/MapView.js";
+import type { RangeView } from "./map/RangeLayer.js";
 import type { MapWorks } from "./map/TerrainLayer.js";
 import type { ProvinceStyle } from "./map/MapRenderer.js";
 import type { MapMode, Standing } from "./map/mapModes.js";
@@ -265,6 +273,9 @@ function Game({ map }: { map: LoadedMap }) {
   const choosingTarget = mySquadronSelected && squadronMode === "strike";
   const choosingPatrol = mySquadronSelected && squadronMode === "patrol";
   const choosingSea = !!selectedFleet && selectedFleet.owner === state?.playerNation && fleetMode === "sail";
+  // Punto del mare sotto il cursore mentre si sceglie dove navigare (per il cerchio della gittata da lì).
+  const [seaHover, setSeaHover] = useState<LngLat | null>(null);
+  useEffect(() => setSeaHover(null), [choosingSea, selectedFleet?.id]);
 
   const sailTo = useCallback(
     (at: LngLat) => {
@@ -383,6 +394,12 @@ function Game({ map }: { map: LoadedMap }) {
   }, [previewing, selectedArmy?.id, armyMode]);
   const onHoverPoint = useCallback(
     (at: LngLat) => {
+      if (choosingSea) {
+        const net = map.nav.sea?.network;
+        const snapped = net ? (attachToSeaNetwork(net, at)?.at ?? at) : at;
+        setSeaHover((old) => (old && flatKm(old, snapped) < 1 ? old : snapped));
+        return;
+      }
       if (!previewing || !selectedArmy || !state || fordChoice) return;
       const now = game.nowExact();
       const current = destination(selectedArmy) ?? selectedArmy.departure?.target ?? null;
@@ -401,7 +418,7 @@ function Game({ map }: { map: LoadedMap }) {
       const delay = append ? 0 : delayMinutes;
       setPreview({ points: plan.route.points, eta: scheduleRoute(plan.route, mover, now + delay).times.at(-1)! });
     },
-    [previewing, selectedArmy, state, fordChoice, game, armyMode, map, useRail, delayMinutes],
+    [previewing, selectedArmy, state, fordChoice, game, armyMode, map, useRail, delayMinutes, choosingSea],
   );
   const routeChoices = useMemo(
     () =>
@@ -416,6 +433,44 @@ function Game({ map }: { map: LoadedMap }) {
           : [],
     [fordChoice, preview, armyMode],
   );
+
+  // Gittate leggibili: con un'armata con artiglieria o una flotta selezionata, il cerchio della gittata e i bersagli a tiro;
+  // mentre si sceglie dove andare (Muovi, Naviga), un secondo cerchio nel punto d'arrivo.
+  const ranges = useMemo((): RangeView | null => {
+    if (!state || !vision) return null;
+    const me = state.playerNation;
+    const t = game.now;
+    let reach: FireReach;
+    let at: LngLat;
+    let color: string;
+    let ahead: LngLat | null = null;
+    if (myArmySelected && selectedArmy) {
+      reach = armyFireReach(selectedArmy);
+      at = armyPosition(selectedArmy, t);
+      color = "#f2994a";
+      ahead = preview?.points.at(-1) ?? null;
+    } else if (selectedFleet && selectedFleet.owner === me && !selectedFleet.convoy && !selectedFleet.transport) {
+      reach = fleetFireReach(selectedFleet);
+      at = fleetPosition(selectedFleet, t);
+      color = "#5fb8f0";
+      ahead = choosingSea ? seaHover : null;
+    } else return null;
+    const km = reachKm(reach);
+    if (km <= 0) return null;
+    const world = { map: map.data, nav: map.nav };
+    const points = (tg: TargetsInReach): LngLat[] => [
+      ...tg.armies.map((id) => armyPosition(state.armies[id]!, t)),
+      ...tg.fleets.map((id) => fleetPosition(state.fleets[id]!, t)),
+      ...tg.provinces.map((p) => p.at),
+    ];
+    const here = points(targetsInReach(state, world, me, at, reach, t, vision));
+    const there = ahead ? points(targetsInReach(state, world, me, ahead, reach, t, vision)) : [];
+    return {
+      rings: [{ at, km, color }, ...(ahead ? [{ at: ahead, km, color, dashed: true }] : [])],
+      targets: here,
+      previewTargets: there.filter((p) => !here.some((q) => flatKm(p, q) < 0.01)),
+    };
+  }, [state, vision, game.now, myArmySelected, selectedArmy, selectedFleet, preview, choosingSea, seaHover, map]);
 
   const targeting = myArmySelected && armyMode !== null;
 
@@ -668,6 +723,7 @@ function Game({ map }: { map: LoadedMap }) {
         selectedSquadronId={selectedSquadron?.id ?? null}
         selectedFleetId={selectedFleet?.id ?? null}
         highlighted={choosingBase ? reachableBases : highlighted}
+        ranges={ranges}
         routeChoices={routeChoices}
         squadronAim={choosingBase ? "fly" : choosingTarget ? "strike" : choosingPatrol ? "patrol" : null}
         onHoverPoint={onHoverPoint}

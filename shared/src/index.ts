@@ -33,6 +33,7 @@ export * from "./game/works.js";
 export * from "./game/air.js";
 export * from "./game/navy.js";
 export * from "./game/navalCombat.js";
+export * from "./game/ranges.js";
 export * from "./game/submarines.js";
 export * from "./game/amphibious.js";
 export * from "./game/blockade.js";

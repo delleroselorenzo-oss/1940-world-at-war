@@ -1,3 +1,4 @@
+import { ReachNote } from "./ui/ReachNote.js";
 import { useState, type Ref } from "react";
 import {
   AIRCRAFT_TYPES,
@@ -419,6 +420,7 @@ function WarFleetPanel({ map, fleet, game, now, error, mode, onMode, onSail, onS
       </div>
       {inBattle && <p className="error-text">In combattimento con una flotta nemica</p>}
       {notes.length > 0 && <p className="army-banner-notes">{notes.join(" · ")}</p>}
+      {!mine && <ReachNote map={map} game={game} owner={fleet.owner} at={here} target="fleet" now={now} />}
       {mine && showPorts && (
         <ul className="place-list">
           {ports.map(({ province, at, km }) => (

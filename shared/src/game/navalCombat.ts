@@ -107,7 +107,7 @@ export function shoreDamageTo(fleet: Fleet, target: Army, km: number): ReturnTyp
 }
 
 /** La nave spara contro la costa (ha almeno un valore di tiro sopra zero). */
-function firesAtShore(type: Ship["type"]): boolean {
+export function firesAtShore(type: Ship["type"]): boolean {
   return Object.values(SHIP_TYPES[type].shore).some((v) => v > 0);
 }
 

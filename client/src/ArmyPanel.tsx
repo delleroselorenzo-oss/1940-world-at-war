@@ -1,3 +1,4 @@
+import { ReachNote } from "./ui/ReachNote.js";
 import { useEffect, useState, type ReactNode, type Ref } from "react";
 import {
   ARMOR_CLASSES,
@@ -252,6 +253,7 @@ export function ArmyPanel(props: ArmyPanelProps) {
           if (army.seaPlan) notes.push(`si imbarca a ${map.provinces.get(army.seaPlan.embark)?.name ?? army.seaPlan.embark}`);
           return notes.length > 0 ? <p className="army-banner-notes">{notes.join(" · ")}</p> : null;
         })()}
+        {!mine && <ReachNote map={map} game={game} owner={army.owner} at={armyPosition(army, now)} target="army" now={now} />}
         {/* Lavoro in corso (gli altri comandi stanno nella barra sopra e nell'intestazione). */}
         {mine && army.task && (
           <div className="army-banner-actions">
