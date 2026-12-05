@@ -25,8 +25,8 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 - [x] **Giro in Norvegia e Svezia** (5/12): isolette bianche fuori dalle province tolte (diventano mare anche per le navi),
   niente più alone verdognolo lungo le coste, strada Drammen–Oslo (e via Drammen–Østlandet che attraversava il fiordo),
   fiordi di Oslo e Drammen navigabili con gli approdi sotto le città, approdo di Uppland a Östhammar passando da Uppsala.
-- [ ] **Isole perse:** Lofoten e Vesterålen, Åland, Bornholm, Isola di Man, Wight, Dodecaneso non stanno in nessuna provincia;
-  ora sono mare. Decidere se farle diventare province (o parti di province).
+- [x] **Isole perse** (5/12): Lofoten e Vesterålen, Åland, Bornholm, Isola di Man, Wight, Dodecaneso non stanno in nessuna
+  provincia e restano mare: deciso di lasciarle così.
 - [ ] **Strade:** controllare a occhio le linee dritte su tutta la mappa (gomiti strani, linee che si incrociano, approdi in
   posti scomodi) e correggerle a mano dove serve.
 
