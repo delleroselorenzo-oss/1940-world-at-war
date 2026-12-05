@@ -1,6 +1,7 @@
 import type { LngLat, ProvinceId } from "../map/types.js";
 import { cellAt, cellCenter, flatKm } from "./grid.js";
 import { MinHeap } from "./heap.js";
+import { findSeaNetworkRoute } from "./seaNetwork.js";
 import type { NavData, SeaZone, Strait } from "./types.js";
 
 // Navigazione: celle di mare della griglia, zone con un nome, stretti, approdi delle province.
@@ -64,9 +65,16 @@ export function nearestNavigable(nav: NavData, at: LngLat, maxCells = 2): number
   return best;
 }
 
-/** Rotta più breve per mare tra due punti (ciascuno su una cella navigabile o accanto). */
+/**
+ * Rotta più breve per mare tra due punti (ciascuno su una cella navigabile o accanto). Con la rete fissa del mare
+ * (`nav.sea.network`) va lungo le sue rotte e arriva nel punto della rete più vicino a `to`; senza, per celle.
+ */
 export function findSeaRoute(nav: NavData, from: LngLat, to: LngLat, options: SeaRouteOptions = {}): SeaRoute | null {
   if (!nav.sea) return null;
+  if (nav.sea.network) {
+    if (nearestNavigable(nav, to) < 0) return null;
+    return findSeaNetworkRoute(nav.sea.network, from, to, options.closedStraits);
+  }
   const closed = options.closedStraits;
   const open = (cell: number) => {
     if (!isNavigable(nav, cell)) return false;

@@ -14,6 +14,8 @@ export interface SeaConfig {
   straits: { id: string; name: string; at: LngLat; radiusKm: number; channel?: LngLat[] }[];
   /** Porte dei convogli sull'oceano: spostate sulla cella navigabile più vicina. */
   gates?: { id: string; name: string; at: LngLat }[];
+  /** Rete fissa del mare: distanze e correzioni a mano (rotte tra i punti più vicini alle coordinate). */
+  network?: { spacingKm?: number; coastKm?: number; maxEdgeKm?: number; remove?: [LngLat, LngLat][]; add?: [LngLat, LngLat][] };
 }
 
 interface Grid {

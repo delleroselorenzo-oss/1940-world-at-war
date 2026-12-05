@@ -30,6 +30,7 @@ import {
 } from "@waw/shared";
 import { Raster } from "./lib/raster.js";
 import { buildSea, type SeaConfig } from "./lib/sea.js";
+import { buildSeaNetwork } from "@waw/shared";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const RAW = join(ROOT, "raw");
@@ -243,6 +244,13 @@ function main() {
     rivers,
     sea,
   };
+  // 8. Rete fissa del mare: punti e rotte (shared/src/nav/seaNetwork.ts), con le correzioni a mano di sea.config.json.
+  console.log("· Rete del mare");
+  const channels = Object.fromEntries(seaConfig.straits.filter((s) => s.channel?.length).map((s) => [s.id, s.channel!]));
+  const built = buildSeaNetwork(nav, { channels, ...seaConfig.network });
+  for (const line of built.log) console.log(`  ${line}`);
+  sea.network = built.network;
+
   const json = JSON.stringify(encodeNav(nav));
   writeFileSync(join(OUT, "nav.json"), json + "\n");
   console.log(`  nodi senza cella (isolati da un fiume): ${unlinked}`);

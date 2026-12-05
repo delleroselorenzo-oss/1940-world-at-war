@@ -27,17 +27,16 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 
 ## 2. Mare
 
-- [ ] **Rete del mare**, come le strade a terra: punti fissi e rotte tra i punti, invece di navigare ovunque. I combattimenti
-  in mare avvengono sulle rotte e nei punti, così si capisce dove difendersi. Gli approdi delle province (già disegnati)
-  diventano i punti dove la rete del mare tocca la costa.
-- [ ] **Imbarco e sbarco** solo negli approdi: lo sbarco già (sulla rete); l'imbarco avviene già all'approdo del porto, da
-  legare alla rete del mare.
+- [x] **Rete del mare** (5/12): approdi, incroci al largo, stretti e porte, con rotte dritte tra i punti; ci vanno flotte,
+  trasporti e convogli, e si fermano anche a metà rotta. Imbarco e sbarco negli approdi, che sono punti della rete.
+- [ ] **Rete del mare da controllare a occhio** (come le strade): rotte strane da togliere o aggiungere a mano in
+  `sea.config.json` (`network.remove`/`add`); i traghetti a terra restano quelli della rete delle strade.
 - [x] **Convogli mercantili** rifatti (1/12): arrivo in giornata, partenza subito, rotta con nolo, pedaggi e rischio,
   stretti con pedaggio e sequestro, intercettazione lungo il tratto percorso.
 - [ ] **Opinione tra nazioni e bot**: parlarne con calma (valori, ritorno verso la base, soglie dei bot per guerre e accordi).
 - [ ] **Traghetti:** una flotta nemica che arriva mentre un'armata attraversa oggi non la ferma (si controlla solo all'ordine).
-- [ ] **Manica senza traghetto** (per la Gran Bretagna serve uno sbarco) e **isole lontane** (Baleari, Creta, Egeo, Ionie,
-  Gotland, Orcadi, Shetland, Ebridi) raggiungibili solo con i trasporti: confermare.
+- [x] **Manica senza traghetto** (per la Gran Bretagna serve uno sbarco) e **isole lontane** (Baleari, Creta, Egeo, Ionie,
+  Gotland, Orcadi, Shetland, Ebridi) raggiungibili solo con i trasporti: confermato il 5/12.
 
 ## 3. Strade e marcia
 

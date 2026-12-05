@@ -1,3 +1,4 @@
+import type { SeaNetwork } from "./seaNetwork.js";
 import type { LngLat, ProvinceId, ProvinceLink } from "../map/types.js";
 
 // Rete di movimento: dove si può andare e quanto velocemente.
@@ -80,6 +81,8 @@ export interface SeaData {
   borders: LngLat[][];
   /** Porte da cui arrivano i convogli (assenti = niente convogli: le importazioni via mare arrivano subito). */
   gates?: SeaGate[];
+  /** Rete fissa del mare (`seaNetwork.ts`): se c'è, le navi vanno solo lungo le sue rotte. */
+  network?: SeaNetwork;
 }
 
 export interface NavData {

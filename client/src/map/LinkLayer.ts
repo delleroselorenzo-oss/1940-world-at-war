@@ -105,7 +105,7 @@ export class LinkLayer {
  * Linea tratteggiata da a a b. `phase` è quanto del ciclo trattino + spazio è già passato all'inizio (si continua dal tratto
  * precedente); restituisce la fase alla fine.
  */
-function dashed(g: Graphics, a: [number, number], b: [number, number], dash: number, gap: number, phase: number): number {
+export function dashed(g: Graphics, a: [number, number], b: [number, number], dash: number, gap: number, phase: number): number {
   const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const cycle = dash + gap;
   if (len === 0) return phase;
