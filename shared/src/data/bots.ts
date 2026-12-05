@@ -113,3 +113,31 @@ export const BOT_DEFENSE = {
   /** In guerra, al fronte, ogni tante fanterie in guarnigione si arruola un'artiglieria (se la città ha la fabbrica). */
   artilleryEvery: 3,
 } as const;
+
+/**
+ * Bot, strato 3: economia (5/12/2026). Ogni `everyMinutes` il bot guarda il saldo giornaliero di ogni risorsa (produzione,
+ * mantenimento, importazioni) e: aggiusta i contratti col mercato estero, costruisce una cosa secondo il bisogno, vende in
+ * borsa quello che avanza molto e compra quello che manca. Spende solo oltre `reserveDays` di mantenimento (la difesa,
+ * che viene prima, si ferma a `BOT_DEFENSE.reserveDays`).
+ */
+export const BOT_ECONOMY = {
+  everyMinutes: 360,
+  reserveDays: 10,
+  /** Contratto per coprire un saldo negativo: il buco × questo (arrotondato a 100). */
+  importCover: 1.2,
+  /** Un contratto si riduce quando il saldo con il contratto supera questo (e una parte del contratto). */
+  importSlack: 500,
+  /** Propaganda nelle province con il morale sotto questo. */
+  propagandaBelow: 60,
+  /** Ufficio di reclutamento se la manodopera in scorta basta per meno di tante fanterie. */
+  manpowerInfantry: 3,
+  /** Carburante sintetico se manca petrolio e il metallo avanza di almeno tante volte quello che consuma un livello. */
+  syntheticMetalMargin: 1.5,
+  /** Borsa: vende la parte (`sellShare`) che supera `surplusDays` di mantenimento (e almeno `surplusMin`), al prezzo del mercato estero. */
+  surplusDays: 30,
+  surplusMin: 20_000,
+  sellShare: 0.25,
+  /** Borsa: compra tre giorni del buco che i contratti non coprono, pagando il prezzo del mercato estero × questo. */
+  buyDays: 3,
+  buyPremium: 1.1,
+} as const;

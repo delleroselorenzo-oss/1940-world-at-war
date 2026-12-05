@@ -49,12 +49,18 @@ export function dangerOf(state: GameState, map: MapData, bot: NationId): Danger 
   return [...near].some((o) => opinionOf(state, bot, o) <= rules.embargo && powerRatio(state, bot, o) < 1) ? "tension" : "peace";
 }
 
-/** Dopo aver pagato `cost`, ogni scorta basta ancora per `reserveDays` di mantenimento (con l'unità nuova)? */
-function affordsWithReserve(state: GameState, bot: NationId, cost: Partial<Record<ResourceId, number>>, extraUpkeep: Partial<Record<ResourceId, number>> = {}): boolean {
+/** Dopo aver pagato `cost`, ogni scorta basta ancora per `days` di mantenimento (con l'unità nuova)? */
+export function affordsWithReserve(
+  state: GameState,
+  bot: NationId,
+  cost: Partial<Record<ResourceId, number>>,
+  extraUpkeep: Partial<Record<ResourceId, number>> = {},
+  days: number = BOT_DEFENSE.reserveDays,
+): boolean {
   const stock = state.nations[bot]!.stock;
   const upkeep = nationUpkeepPerDay(state, bot);
   for (const r of Object.keys(stock) as ResourceId[]) {
-    const need = (cost[r] ?? 0) + BOT_DEFENSE.reserveDays * ((upkeep[r] ?? 0) + (extraUpkeep[r] ?? 0));
+    const need = (cost[r] ?? 0) + days * ((upkeep[r] ?? 0) + (extraUpkeep[r] ?? 0));
     if (stock[r] < need) return false;
   }
   return true;

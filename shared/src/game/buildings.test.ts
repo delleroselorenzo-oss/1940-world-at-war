@@ -99,7 +99,8 @@ describe("edifici", () => {
     game = advance(game, world, minutes);
     expect(game.buildings.A1!.tankFactory).toBe(2);
     expect(game.construction.A1).toBeUndefined();
-    expect(game.events.find((e) => e.type === "built")).toMatchObject({ province: "A1", building: "tankFactory", level: 2 });
+    // (Il bot BBB intanto costruisce per conto suo: si guarda la notizia di AAA.)
+    expect(game.events.find((e) => e.type === "built" && e.by === "AAA")).toMatchObject({ province: "A1", building: "tankFactory", level: 2 });
   });
 
   it("annullare la costruzione restituisce le risorse", () => {

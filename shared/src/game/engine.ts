@@ -16,7 +16,8 @@ import { applyFiction } from "./fiction.js";
 import { convoyOps, dispatchConvoys, nextConvoyEvent } from "./convoys.js";
 import { botDiplomacy } from "./bots.js";
 import { botDefense } from "./botDefense.js";
-import { BOT_DEFENSE } from "../data/bots.js";
+import { BOT_DEFENSE, BOT_ECONOMY } from "../data/bots.js";
+import { botEconomy } from "./botEconomy.js";
 import { navalFight } from "./navalCombat.js";
 import { embark, marchPlan, nextTransportEvent, transportOps } from "./amphibious.js";
 import { dockedFleet, harborPoint, navalOps, newFleet, newShip, nextNavalEvent } from "./navy.js";
@@ -210,6 +211,8 @@ export function advance(state: GameState, world: EngineWorld, until: number, eco
       changed = checkVictory(s, world.map, t) || changed;
       // Difesa dei bot (botDefense.ts), ogni ora.
       if (t % BOT_DEFENSE.everyMinutes === 0) changed = botDefense(s, world, t) || changed;
+      // Economia dei bot (botEconomy.ts), ogni 6 ore.
+      if (t % BOT_ECONOMY.everyMinutes === 0) changed = botEconomy(s, world, t) || changed;
       // Basi perse (conquista, alleanza finita): gli aerei a terra se ne vanno o vanno persi.
       const before = Object.keys(s.squadrons).length;
       evacuateBases(s, map, t);
