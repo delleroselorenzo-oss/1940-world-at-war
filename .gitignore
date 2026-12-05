@@ -11,3 +11,6 @@ icone/
 
 # Foto delle risorse scelte in locale (immagini commerciali, non si possono pubblicare): se ci sono, il gioco usa queste al posto delle icone in SVG
 client/src/assets/resources-local/
+
+# Terreno dipinto a tessere (centinaia di MB): si rigenera con npm run build:terrain -w data
+client/public/terrain/

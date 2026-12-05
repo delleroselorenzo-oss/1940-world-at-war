@@ -2,6 +2,7 @@ import { Application, Assets, Container, Graphics, Sprite, Text, type Texture, t
 import type { Army, Fleet, Squadron } from "@waw/shared";
 import type { LngLat } from "@waw/shared";
 import { LinkLayer } from "./LinkLayer.js";
+import { ReliefTiles } from "./ReliefTiles.js";
 import { SeaNetworkLayer } from "./SeaNetworkLayer.js";
 import { RangeLayer, type RangeView } from "./RangeLayer.js";
 import { ArmyLayer, type RouteChoice } from "./ArmyLayer.js";
@@ -113,6 +114,7 @@ export class MapRenderer {
   private readonly overlay = new Graphics();
   /** Mappa base del rilievo, sotto tutto. */
   private readonly relief = new Container();
+  private reliefTiles: ReliefTiles | null = null;
   private readonly fills = new Graphics();
   private readonly provinceBorders = new Graphics();
   /** Confini tra stati: lati delle province che toccano una provincia di un'altra nazione. */
@@ -333,6 +335,19 @@ export class MapRenderer {
   }
 
   private async loadRelief(): Promise<void> {
+    // Il terreno dipinto a tessere, se è stato generato (build-terrain-tiles.ts); altrimenti la mappa base del rilievo.
+    const tiles = await ReliefTiles.open(import.meta.env.BASE_URL);
+    if (this.destroyed) {
+      tiles?.destroy();
+      return;
+    }
+    if (tiles) {
+      this.reliefTiles = tiles;
+      this.relief.addChild(tiles.container);
+      this.cleanup.push(() => tiles.destroy());
+      tiles.update(this.cam, this.view);
+      return;
+    }
     const { url, x, y, width, height } = this.map.relief;
     const texture = await Assets.load<Texture>(url);
     if (this.destroyed) return;
@@ -474,6 +489,7 @@ export class MapRenderer {
 
   private updateScaleDependent(): void {
     const scale = this.cam.scale;
+    this.reliefTiles?.update(this.cam, this.view);
     this.terrain.update(this.cam);
     this.links.update(this.cam, this.view, this.cam.scale);
     this.seaRoutes.update(this.cam, this.view, this.cam.scale);

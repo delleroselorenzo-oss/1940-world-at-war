@@ -4,15 +4,16 @@ import type { Camera, Viewport } from "./camera.js";
 import { project } from "./projection.js";
 
 // Strade della rete fissa tra le province (docs/proposta-rete-strade.md): le armate passano da una provincia all'altra
-// solo lungo questi collegamenti. Come nel gioco di riferimento: linee dritte, sottili e tratteggiate color sabbia scuro,
+// solo lungo questi collegamenti. Come nel gioco di riferimento: linee dritte, sottili e tratteggiate color ocra,
 // un pallino grigio su ogni centro di provincia; dalle province sulla costa l'approdo arriva a un puntino chiaro in mare
 // (dove si imbarca e si sbarca). Tutte le linee hanno lo stesso colore, spessore e tratteggio (strade, sterrati, traghetti
 // e approdi), come nel gioco di riferimento.
 // Trattini e spessori sono in pixel dello schermo: si ridisegna cambiando zoom, e solo la parte inquadrata (con un margine)
 // perché da vicino i trattini sono tantissimi.
 
-const ROAD_COLOR = "#5e4519";
-const HALO_COLOR = "#f1e6c8";
+// Ocra chiaro con un bordo scuro: si legge sul terreno dipinto, che è scuro e pieno di dettagli (5/12/2026).
+const ROAD_COLOR = "#e2c271";
+const HALO_COLOR = "#2e2412";
 const NODE_FILL = "#d8d2c2";
 const NODE_EDGE = "#3a2f1c";
 const SEA_DOT = "#eef0ea";
@@ -85,9 +86,9 @@ export class LinkLayer {
         // Il tratteggio continua da un tratto all'altro della linea (i tratti sono spesso più corti di un trattino).
         let phase = 0;
         for (let i = 1; i < pts.length; i++) phase = dashed(g, pts[i - 1]!, pts[i]!, DASH[0] * px, DASH[1] * px, phase);
-        // Un filo chiaro appena sotto: la linea resta leggibile anche sui colori scuri.
-        if (pass === "halo") g.stroke({ width: (LINE_PX + 1.2) * px, color: HALO_COLOR, alpha: 0.35, cap: "butt" });
-        else g.stroke({ width: LINE_PX * px, color: ROAD_COLOR, alpha: 0.9, cap: "butt" });
+        // Un bordo scuro appena sotto: la linea chiara resta leggibile anche sulle montagne innevate.
+        if (pass === "halo") g.stroke({ width: (LINE_PX + 1.6) * px, color: HALO_COLOR, alpha: 0.55, cap: "butt" });
+        else g.stroke({ width: LINE_PX * px, color: ROAD_COLOR, alpha: 0.95, cap: "butt" });
       }
     }
     // Pallini: i centri delle province e, in fondo agli approdi, il punto in mare.
