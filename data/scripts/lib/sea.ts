@@ -1,6 +1,7 @@
 import type { FeatureCollection, MultiPolygon, Polygon } from "geojson";
 import { flatKm, MinHeap, type LngLat, type MapData, type SeaData, type SeaZone, type Strait } from "@waw/shared";
 import { Raster } from "./raster.js";
+import { dropStrayLand, STRAY_LAND_KM } from "./strayLand.js";
 
 // Mare della rete di movimento (vedi SeaData in shared/src/nav/types.ts):
 //  1. terra = tutte le suddivisioni amministrative (anche fuori gioco, come l'Africa) più le province;
@@ -12,10 +13,17 @@ import { Raster } from "./raster.js";
 export interface SeaConfig {
   zones: { id: string; name: string; seeds: LngLat[]; label?: LngLat }[];
   straits: { id: string; name: string; at: LngLat; radiusKm: number; channel?: LngLat[] }[];
+  /**
+   * Fiordi e baie più stretti della griglia (5/12/2026): le celle lungo la linea diventano mare, come i canali degli stretti
+   * ma senza stretto, così le città in fondo (Oslo, Drammen) hanno l'approdo sotto casa invece che 40 km più in là.
+   */
+  fjords?: { name: string; line: LngLat[] }[];
+  /** Approdi fissati a mano (id della provincia → punto): la cella di mare più vicina, al posto di quella scelta da sola. */
+  harbors?: Record<string, LngLat>;
   /** Porte dei convogli sull'oceano: spostate sulla cella navigabile più vicina. */
   gates?: { id: string; name: string; at: LngLat }[];
   /** Rete fissa del mare: distanze e correzioni a mano (rotte tra i punti più vicini alle coordinate). */
-  network?: { spacingKm?: number; coastKm?: number; maxEdgeKm?: number; remove?: [LngLat, LngLat][]; add?: [LngLat, LngLat][] };
+  network?: { spacingKm?: number; coastKm?: number; coastSpacingKm?: number; coastCells?: number; maxEdgeKm?: number; remove?: [LngLat, LngLat][]; add?: [LngLat, LngLat][] };
 }
 
 interface Grid {
@@ -42,6 +50,12 @@ export function buildSea(grid: Grid, map: MapData, land: FeatureCollection<Polyg
   for (const f of land.features) if (f.geometry) raster.fill(f.geometry, 1);
   const water = new Uint8Array(cells);
   for (let i = 0; i < cells; i++) water[i] = raster.cells[i]! > 0 || province[i]! > 0 ? 0 : 1;
+  // Isolette e frange di costa fuori dalle province: mare, come nel disegno (lib/strayLand.ts).
+  const codes = Uint8Array.from(water, (w, i) => (province[i]! > 0 ? 1 : w ? 0 : 2));
+  const dropped = dropStrayLand(codes, width, height, bbox[3], step, STRAY_LAND_KM);
+  for (let i = 0; i < cells; i++) if (codes[i] === 0) water[i] = 1;
+  console.log(`  ${dropped} celle di terra sparsa fuori dalle province diventano mare`);
+  for (const f of config.fjords ?? []) for (const cell of lineCells(f.line, cellOf, width)) water[cell] = 1;
   const channelCells = new Map<number, number>(); // cella -> stretto
   config.straits.forEach((s, si) => {
     for (const cell of lineCells(s.channel ?? [], cellOf, width)) {
@@ -105,9 +119,30 @@ export function buildSea(grid: Grid, map: MapData, land: FeatureCollection<Polyg
     return { id: s.id, name: s.name, at: s.at, provinces: [...banks].sort() };
   });
 
-  // Approdi: la cella di mare aperto accanto alla provincia più vicina al suo centro (la città).
+  // Approdi: la cella di mare aperto accanto alla provincia più vicina al suo centro (la città), tra quelle che si
+  // raggiungono in linea dritta restando nella provincia o passando da una sua città dell'interno (5/12/2026: da Västerås
+  // l'approdo di Uppland andava verso Stoccolma attraversando il Mälaren e la città; ora va sulla costa a nord-est
+  // passando da Uppsala). Se nessuna si raggiunge così, la più vicina.
   const harbor = new Int32Array(map.provinces.length).fill(-1);
   const harborKm = new Float64Array(map.provinces.length).fill(Infinity);
+  const loose = new Int32Array(map.provinces.length).fill(-1);
+  const looseKm = new Float64Array(map.provinces.length).fill(Infinity);
+  const inlandCity = map.provinces.map((p) => p.type === "urban" && !p.coastal);
+  const straightInside = (p: number, cell: number): boolean => {
+    const from = map.provinces[p]!.center;
+    const to = centerOf(cell);
+    const n = Math.max(1, Math.ceil(flatKm(from, to) / 3));
+    for (let k = 1; k < n; k++) {
+      const c = cellOf([from[0] + ((to[0] - from[0]) * k) / n, from[1] + ((to[1] - from[1]) * k) / n]);
+      if (c < 0 || c === cell) continue;
+      const q = province[c]! - 1;
+      // Il mare lungo la linea va bene (vicino alla costa la linea lo tocca prima della cella d'arrivo).
+      if (q === p || (q < 0 && zone[c])) continue;
+      if (q >= 0 && inlandCity[q] && map.provinces[q]!.nation === map.provinces[p]!.nation) continue;
+      return false;
+    }
+    return true;
+  };
   for (let cell = 0; cell < cells; cell++) {
     if (!zone[cell] || strait[cell]) continue;
     for (const [next] of neighbors8(cell, width, height)) {
@@ -115,8 +150,20 @@ export function buildSea(grid: Grid, map: MapData, land: FeatureCollection<Polyg
       // Solo le province sul mare (`coastal` di map.json): le altre toccano al massimo un lago o una fessura della griglia.
       if (p < 0 || !map.provinces[p]!.coastal) continue;
       const km = flatKm(centerOf(cell), map.provinces[p]!.center);
-      if (km < harborKm[p]!) [harbor[p], harborKm[p]] = [cell, km];
+      if (km < looseKm[p]!) [loose[p], looseKm[p]] = [cell, km];
+      if (km < harborKm[p]! && straightInside(p, cell)) [harbor[p], harborKm[p]] = [cell, km];
     }
+  }
+  map.provinces.forEach((_, p) => {
+    if (harbor[p]! < 0 && loose[p]! >= 0) [harbor[p], harborKm[p]] = [loose[p]!, looseKm[p]!];
+  });
+  for (const [id, at] of Object.entries(config.harbors ?? {})) {
+    const p = map.provinces.findIndex((x) => x.id === id);
+    let best = -1;
+    for (let cell = 0; cell < cells; cell++)
+      if (zone[cell] && !strait[cell] && (best < 0 || flatKm(centerOf(cell), at) < flatKm(centerOf(best), at))) best = cell;
+    if (p < 0 || best < 0) console.warn(`  ! approdo fissato a mano non valido: ${id}`);
+    else [harbor[p], harborKm[p]] = [best, flatKm(centerOf(best), map.provinces[p]!.center)];
   }
   // Province sul mare in fondo a un fiordo o a una baia più stretti della griglia (Oslo, Trondheim, Vyborg): l'approdo è
   // la cella di mare aperto più vicina al centro, entro FJORD_KM.

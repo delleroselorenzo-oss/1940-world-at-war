@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { FeatureCollection, MultiPolygon, Polygon } from "geojson";
 import { Raster } from "./lib/raster.js";
-import { buildProvinceLinks, cellTerrain, decodeNav, findRoute, flatKm, linksCross, terrainSpeeds, type Bridge, type FerrySpec, type LngLat, type MapData, type NavFile } from "@waw/shared";
+import { buildProvinceLinks, railBetweenCenters, cellTerrain, decodeNav, findRoute, flatKm, linksCross, terrainSpeeds, type Bridge, type FerrySpec, type LngLat, type MapData, type NavFile } from "@waw/shared";
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), "../maps/europe-1933");
 
@@ -125,6 +125,8 @@ for (const f of config.add ?? []) {
     rail: false,
     stretch: Math.round(Math.max(1, km / Math.max(lineKm, 1e-6)) * 1000) / 1000,
   });
+  // Anche le strade aggiunte a mano hanno il treno, se la ferrovia vera c'è (Drammen–Oslo).
+  railBetweenCenters(nav, [links[links.length - 1]!], new Map([[f.a, from], [f.b, to]]), terrain);
 }
 for (const f of config.bends ?? []) {
   const l = find(f);

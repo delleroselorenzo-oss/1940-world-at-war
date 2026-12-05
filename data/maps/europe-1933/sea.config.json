@@ -43,6 +43,15 @@
     { "id": "messina", "name": "Stretto di Messina", "at": [15.62, 38.22], "radiusKm": 8, "channel": [[15.67, 38.32], [15.62, 38.22], [15.56, 38.05]] },
     { "id": "kerch", "name": "Stretto di Kerč", "at": [36.6, 45.3], "radiusKm": 10, "channel": [[36.62, 45.45], [36.6, 45.3], [36.55, 45.1]] }
   ],
+  "_note_fjords": "Fiordi e baie più stretti della griglia di 0,1°: le celle lungo la linea diventano mare, così le città in fondo hanno l'approdo sotto casa (lib/sea.ts).",
+  "fjords": [
+    { "name": "Oslofjord interno", "line": [[10.74, 59.89], [10.68, 59.8], [10.62, 59.7], [10.6, 59.6], [10.6, 59.5]] },
+    { "name": "Drammensfjord", "line": [[10.22, 59.73], [10.34, 59.66], [10.41, 59.61], [10.36, 59.54], [10.4, 59.46], [10.5, 59.4]] }
+  ],
+  "_note_harbors": "Approdi fissati a mano: la cella di mare più vicina al punto (lib/sea.ts).",
+  "harbors": {
+    "SWE_uppland": [18.65, 60.25]
+  },
   "gates": [
     { "id": "iceland", "name": "Atlantico (rotta dell'Islanda)", "at": [-11.9, 63.5] },
     { "id": "west-approaches", "name": "Atlantico (approcci occidentali)", "at": [-11.9, 52] },

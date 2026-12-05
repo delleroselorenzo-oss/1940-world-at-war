@@ -584,7 +584,7 @@ function ferryLink(
  * di `RAIL_DETOUR` volte la strada. Serve perché la ferrovia vera spesso esce dalle due province (Roma–Napoli passa per la
  * campagna) e perché i collegamenti spostati sulle città prendevano la ferrovia di quelli di prima. Non per traghetti e approdi.
  */
-function railBetweenCenters(
+export function railBetweenCenters(
   nav: NavData,
   links: ProvinceLink[],
   center: ReadonlyMap<string, LngLat>,

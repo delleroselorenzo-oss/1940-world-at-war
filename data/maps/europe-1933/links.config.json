@@ -28,6 +28,11 @@
       "a": "FRA_alta_normandia",
       "b": "FRA_ile_de_france",
       "why": "incrociava le strade di Rouen; da Le Havre a Parigi si passa da Rouen"
+    },
+    {
+      "a": "NOR_drammen",
+      "b": "NOR_stlandet",
+      "why": "attraversava l'Oslofjord; da Drammen a Østlandet si passa da Oslo"
     }
   ],
   "bends": [],
@@ -64,6 +69,12 @@
       "b": "FRA_ile_de_france",
       "via": [],
       "why": "la strada per Parigi parte da Rouen"
+    },
+    {
+      "a": "NOR_drammen",
+      "b": "NOR_oslo",
+      "via": [],
+      "why": "le due città non confinano (in mezzo la campagna di Østlandet) ma la strada e la ferrovia dirette ci sono"
     }
   ]
 }

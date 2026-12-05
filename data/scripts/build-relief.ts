@@ -18,6 +18,7 @@ import jpeg from "jpeg-js";
 import { mapProject, mapUnproject } from "@waw/shared";
 import { decodePng } from "./lib/png.js";
 import { Raster } from "./lib/raster.js";
+import { dropStrayLand, STRAY_LAND_KM } from "./lib/strayLand.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const RAW = join(ROOT, "raw");
@@ -94,6 +95,23 @@ function main() {
   const world = JSON.parse(readFileSync(join(RAW, "ne_10m_admin_1_states_provinces.geojson"), "utf8")) as FeatureCollection<Polygon | MultiPolygon>;
   for (const f of world.features) if (f.geometry) land.fill(f.geometry, 2);
   for (const f of shapes.features) land.fill(f.geometry, 1);
+  // Isolette e frange di costa fuori dalle province: mare (lib/strayLand.ts).
+  const codes = Uint8Array.from(land.cells, (v) => (v === 1 ? 1 : v > 0 ? 2 : 0));
+  const big: string[] = [];
+  const dropped = dropStrayLand(codes, land.width, land.height, bbox[3], GRID_DEG, STRAY_LAND_KM, (cells) => {
+    const km2 = cells.length * (GRID_DEG * 111) ** 2 * 0.6;
+    if (km2 < 150) return;
+    let x = 0;
+    let y = 0;
+    for (const c of cells) {
+      x += c % land.width;
+      y += Math.floor(c / land.width);
+    }
+    big.push(`${Math.round(km2)} km² a ${(bbox[0] + (x / cells.length) * GRID_DEG).toFixed(2)},${(bbox[3] - (y / cells.length) * GRID_DEG).toFixed(2)}`);
+  });
+  if (big.length) console.log(`  pezzi più grandi tolti: ${big.join("; ")}`);
+  for (let i = 0; i < codes.length; i++) if (land.cells[i]! > 0 && codes[i] === 0) land.cells[i] = 0;
+  console.log(`  ${dropped} celle di terra sparsa fuori dalle province diventano mare`);
 
   console.log("· Altitudine");
   const elevation = elevationGrid(new Raster(bbox, GRID_DEG));
@@ -145,6 +163,29 @@ function main() {
       color[i * 3 + 1] = c[1];
       color[i * 3 + 2] = c[2];
     }
+
+  // Coste: la terra si ferma un pixel prima del bordo. L'immagine si ingrandisce sfumando tra i pixel, e da vicino il
+  // colore del suolo usciva in mare come un alone verdognolo oltre il bordo delle province; così la sfumatura verso il mare
+  // resta sotto il colore delle province.
+  const coast: number[] = [];
+  for (let py = 0; py < height; py++)
+    for (let px = 0; px < width; px++) {
+      const i = py * width + px;
+      if (!isLand[i]) continue;
+      let shore = false;
+      for (let dy = -1; dy <= 1 && !shore; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const x = px + dx;
+          const y = py + dy;
+          if (x >= 0 && y >= 0 && x < width && y < height && !isLand[y * width + x]) {
+            shore = true;
+            break;
+          }
+        }
+      if (shore) coast.push(i);
+    }
+  for (const i of coast) isLand[i] = 0;
+  console.log(`  ${coast.length} pixel di costa al colore del mare`);
 
   // Suolo un po' sfumato (niente puntini), altitudine ammorbidita per i colori e molto di più per le ombre.
   for (let k = 0; k < 3; k++) blurChannel(color, width, height, 3, k, 1.6, isLand);
