@@ -1,4 +1,4 @@
-import { TERRAIN_EFFECTS, TERRAINS } from "../data/terrain.js";
+import { TERRAIN_EFFECTS, TERRAIN_RULES, TERRAINS } from "../data/terrain.js";
 import { UNIT_TYPES, type UnitTypeId } from "../data/units.js";
 import type { LngLat, Terrain } from "../map/types.js";
 import { cellAt } from "../nav/grid.js";
@@ -38,6 +38,7 @@ export function terrainSpeeds(types: UnitTypeId[]): Record<Terrain, number> {
     return out;
   }
   const base = Math.min(...types.map((u) => UNIT_TYPES[u].speedKmh));
-  for (const t of TERRAINS) out[t] = Math.min(...types.map((u) => UNIT_TYPES[u].speedKmh * TERRAIN_EFFECTS[u][t].speed)) / base;
+  const soft = (speed: number) => 1 - (1 - speed) * TERRAIN_RULES.speedPenaltyShare;
+  for (const t of TERRAINS) out[t] = Math.min(...types.map((u) => UNIT_TYPES[u].speedKmh * soft(TERRAIN_EFFECTS[u][t].speed))) / base;
   return out;
 }

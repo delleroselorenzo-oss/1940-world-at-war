@@ -3,6 +3,7 @@ export * from "./map/projection.js";
 export * from "./geo.js";
 export * from "./data/economy.js";
 export * from "./data/units.js";
+export * from "./data/scale.js";
 export * from "./data/air.js";
 export * from "./data/naval.js";
 export * from "./data/movement.js";

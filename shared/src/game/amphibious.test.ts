@@ -71,12 +71,13 @@ describe("trasporti e sbarchi", () => {
     let free = newGame();
     army(free, "b", "BBB", cell(17, 2), ["infantry", "infantry"]);
     free = sendToIsland(free);
-    for (let t = 60; t <= 16 * 60; t += 60) {
+    const hp = (g: GameState) => transportOf(g)?.transport?.army.units.reduce((n, u) => n + u.hp, 0) ?? 0;
+    // A passi di 10 minuti: ci si ferma al primo colpo dei difensori durante lo sbarco.
+    for (let t = 10; t <= 16 * 60; t += 10) {
       game = advance(game, world, t);
       free = advance(free, world, t);
-      if (transportOf(game)?.transport?.phase === "landing" && transportOf(game)!.transport!.until - t <= NAVAL.landMinutes - 60) break;
+      if (transportOf(game)?.transport?.phase === "landing" && hp(game) < hp(free)) break;
     }
-    const hp = (g: GameState) => transportOf(g)?.transport?.army.units.reduce((n, u) => n + u.hp, 0) ?? 0;
     expect(transportOf(game)?.transport?.phase).toBe("landing");
     expect(hp(game)).toBeLessThan(hp(free));
     expect(game.armies.def!.units.reduce((n, u) => n + u.hp, 0)).toBe(3 * UNIT_TYPES.infantry.hp);

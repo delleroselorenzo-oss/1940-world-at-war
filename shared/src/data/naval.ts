@@ -1,3 +1,4 @@
+import { gameKm } from "./scale.js";
 import type { ResourceId } from "../map/types.js";
 import type { ArmorClass, AttackDefense } from "./units.js";
 
@@ -35,11 +36,15 @@ export interface ShipType {
   upkeepPerDay: Partial<Record<ResourceId, number>>;
   /** Scopre i sottomarini nemici entro questa distanza (sonar e cariche di profondità). */
   subDetectKm?: number;
+  /** Valori veri per le schede (il gioco usa quelli allungati dalla scala di gioco). */
+  realSightKm?: number;
+  realRangeKm?: number;
+  realSubDetectKm?: number;
   /** Solo portaerei: quanti aerei può ospitare (squadriglie con base sulla nave). */
   aircraftCapacity?: number;
 }
 
-export const SHIP_TYPES: Record<ShipTypeId, ShipType> = {
+const BASE_SHIP_TYPES: Record<ShipTypeId, ShipType> = {
   submarine: {
     id: "submarine",
     name: "Sottomarino",
@@ -133,6 +138,21 @@ export const SHIP_TYPES: Record<ShipTypeId, ShipType> = {
     aircraftCapacity: 8,
   },
 };
+
+/** Le navi come le usa il gioco: gittata, vista e scoperta dei sottomarini allungate dalla scala di gioco (`SCALE.combatKm`). */
+export const SHIP_TYPES: Record<ShipTypeId, ShipType> = Object.fromEntries(
+  Object.entries(BASE_SHIP_TYPES).map(([id, t]) => [
+    id,
+    {
+      ...t,
+      sightKm: gameKm(t.sightKm),
+      rangeKm: gameKm(t.rangeKm),
+      realSightKm: t.sightKm,
+      realRangeKm: t.rangeKm,
+      ...(t.subDetectKm ? { subDetectKm: gameKm(t.subDetectKm), realSubDetectKm: t.subDetectKm } : {}),
+    },
+  ]),
+) as Record<ShipTypeId, ShipType>;
 
 export const SHIP_TYPE_IDS = Object.keys(SHIP_TYPES) as ShipTypeId[];
 

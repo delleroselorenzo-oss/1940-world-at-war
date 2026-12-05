@@ -1,4 +1,4 @@
-import { MOVEMENT, travelKmh } from "../data/movement.js";
+import { landShare, MOVEMENT, travelKmh } from "../data/movement.js";
 import { NAVAL } from "../data/naval.js";
 import { UNIT_TYPES } from "../data/units.js";
 import type { LngLat, Terrain } from "../map/types.js";
@@ -102,7 +102,7 @@ export function scheduleRoute(route: RouteLeg, mover: Mover, start: number): Arm
     if (leg.sea && !(i > 0 && legs[i - 1]!.sea)) pause(0, MOVEMENT.ferryBoardMinutes / MOVEMENT.speedFactor, true);
     // Guado: una sosta sulla riva prima di passare.
     if (leg.wait > 0) pause(0, leg.wait, false, true);
-    const kmh = leg.sea ? travelKmh(NAVAL.transportKmh) : leg.rail || mover.speedKmh * (leg.onRoad ? MOVEMENT.roadFactor : MOVEMENT.offRoadFactor) * leg.terrain;
+    const kmh = leg.sea ? travelKmh(NAVAL.transportKmh) : leg.rail || mover.speedKmh * landShare(leg.onRoad, leg.terrain);
     times.push(times[times.length - 1]! + (flatKm(points[points.length - 1]!, leg.to) / kmh) * 60);
     points.push(leg.to);
     onRoad.push(leg.onRoad);

@@ -29,8 +29,13 @@ export const MOVEMENT = {
    * su strada e fuori strada (dal 30/11/2026, come nel gioco di riferimento). Il treno non ci va comunque.
    */
   enemyTerritorySpeed: 0.5,
-  /** Fuori strada si va a questa frazione della velocità dell'unità. */
-  offRoadFactor: 0.5,
+  /** Fuori strada si va a questa frazione della velocità dell'unità (0,5 fino al 5/12/2026). */
+  offRoadFactor: 0.8,
+  /**
+   * Strada, terreno e territorio nemico insieme non portano mai un'armata sotto questa frazione della sua velocità
+   * (5/12/2026, scala di gioco: rallentamenti pochi e chiari, come nel gioco di riferimento). La vita bassa conta a parte.
+   */
+  minLandShare: 0.5,
   /** Su strada si va alla velocità piena dell'unità. */
   roadFactor: 1,
   /** In treno tutte le unità vanno a questa velocità fissa (media di un convoglio militare con soste e incroci). */
@@ -62,4 +67,9 @@ export const MOVEMENT = {
 /** Velocità effettiva sulla mappa di una velocità di tabella (km/h): quella che usano il motore e l'interfaccia. */
 export function travelKmh(kmh: number): number {
   return kmh * MOVEMENT.speedFactor;
+}
+
+/** Frazione della velocità a piedi su un tratto: strada o fuori strada per terreno e territorio, mai sotto il minimo. */
+export function landShare(road: boolean, terrainAndTerritory: number): number {
+  return Math.max(MOVEMENT.minLandShare, (road ? MOVEMENT.roadFactor : MOVEMENT.offRoadFactor) * terrainAndTerritory);
 }

@@ -51,6 +51,8 @@ export const TERRAIN_EFFECTS: Record<UnitTypeId, Row> = {
 export const TERRAIN_RULES = {
   /** Raggio in km della zona di città intorno al centro di una provincia urbana. */
   cityRadiusKm: 10,
+  /** Il calo di velocità dei terreni vale per questa frazione (5/12/2026, scala di gioco: 1 fino ad allora). */
+  speedPenaltyShare: 0.6,
   /** Su strada il calo di velocità dovuto al terreno vale solo per questa frazione (il treno non cambia). */
   roadPenaltyShare: 0.5,
   /** Gli attacchi aerei su un'armata in foresta fanno questa frazione del danno (nel bosco si vede poco). */

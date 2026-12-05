@@ -1,3 +1,4 @@
+import { gameKm } from "./scale.js";
 import type { ResourceId } from "../map/types.js";
 import type { BuildingId } from "./buildings.js";
 
@@ -65,6 +66,9 @@ export interface UnitType {
    * senza che possa rispondere. Solo da ferma, dopo la messa in batteria (`COMBAT.setupMinutes`).
    */
   rangeKm?: number;
+  /** Gittata e vista vere (le schede le mostrano; il gioco usa `rangeKm` e `sightKm`, allungati dalla scala di gioco). */
+  realRangeKm?: number;
+  realSightKm?: number;
   cost: Partial<Record<ResourceId, number>>;
   /** Ore di gioco per arruolarla in una città. */
   productionHours: number;
@@ -72,7 +76,7 @@ export interface UnitType {
   upkeepPerDay: Partial<Record<ResourceId, number>>;
 }
 
-export const UNIT_TYPES: Record<UnitTypeId, UnitType> = {
+const BASE_UNIT_TYPES: Record<UnitTypeId, UnitType> = {
   infantry: {
     id: "infantry",
     description: "Il grosso di ogni esercito: tiene il terreno e difende bene, ma soffre contro i carri.",
@@ -268,6 +272,17 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitType> = {
     upkeepPerDay: { food: 50, goods: 20, money: 60 },
   },
 };
+
+/**
+ * Le unità come le usa il gioco: gittata e vista allungate dalla scala di gioco (`SCALE.combatKm`), con i valori veri in
+ * `realRangeKm` e `realSightKm` per le schede.
+ */
+export const UNIT_TYPES: Record<UnitTypeId, UnitType> = Object.fromEntries(
+  Object.entries(BASE_UNIT_TYPES).map(([id, t]) => [
+    id,
+    { ...t, sightKm: gameKm(t.sightKm), realSightKm: t.sightKm, ...(t.rangeKm ? { rangeKm: gameKm(t.rangeKm), realRangeKm: t.rangeKm } : {}) },
+  ]),
+) as Record<UnitTypeId, UnitType>;
 
 export const UNIT_TYPE_IDS = Object.keys(UNIT_TYPES) as UnitTypeId[];
 

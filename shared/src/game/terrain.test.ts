@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MOVEMENT, travelKmh } from "../data/movement.js";
-import { roadSpeedFactor, TERRAIN_EFFECTS, TERRAINS } from "../data/terrain.js";
+import { roadSpeedFactor, TERRAIN_EFFECTS, TERRAIN_RULES, TERRAINS } from "../data/terrain.js";
 import { UNIT_TYPES } from "../data/units.js";
 import type { Terrain } from "../map/types.js";
 import { flatKm } from "../nav/grid.js";
@@ -30,15 +30,18 @@ function marchMinutes(terrain: Terrain, target: [number, number]) {
   return { minutes: arrivalTime(r.state.armies[army.id]!)!, km: flatKm(army.position, target), army };
 }
 
+/** Calo di velocità del terreno attenuato dalla scala di gioco (`TERRAIN_RULES.speedPenaltyShare`). */
+const soft = (speed: number) => 1 - (1 - speed) * TERRAIN_RULES.speedPenaltyShare;
+
 describe("terreno", () => {
   it("l'armata va alla velocità dell'unità più lenta su quel terreno", () => {
-    // In montagna la fanteria (20 × 0,65 = 13 km/h) è più veloce dell'artiglieria (18 × 0,55 = 9,9 km/h).
+    // In montagna la fanteria è più veloce dell'artiglieria: conta l'artiglieria.
     const speeds = terrainSpeeds(["infantry", "artillery"]);
-    expect(speeds.mountains).toBeCloseTo((UNIT_TYPES.artillery.speedKmh * TERRAIN_EFFECTS.artillery.mountains.speed) / UNIT_TYPES.artillery.speedKmh);
+    expect(speeds.mountains).toBeCloseTo((UNIT_TYPES.artillery.speedKmh * soft(TERRAIN_EFFECTS.artillery.mountains.speed)) / UNIT_TYPES.artillery.speedKmh);
     // Un carro leggero con la fanteria: in pianura conta la fanteria (20 km/h), in foresta la più lenta lì.
     const mixed = terrainSpeeds(["infantry", "lightTank"]);
     expect(mixed.plains).toBe(1);
-    expect(mixed.forest).toBeCloseTo(Math.min(20 * 0.8, 30 * 0.6) / 20);
+    expect(mixed.forest).toBeCloseTo(Math.min(20 * soft(0.8), 30 * soft(0.6)) / 20);
   });
 
   it("fuori strada il terreno rallenta per intero", () => {
@@ -47,14 +50,14 @@ describe("terreno", () => {
     const mountains = marchMinutes("mountains", target);
     const speed = travelKmh(UNIT_TYPES.artillery.speedKmh) * MOVEMENT.offRoadFactor;
     expect(plains.minutes).toBeCloseTo((plains.km / speed) * 60, 5);
-    expect(mountains.minutes).toBeCloseTo((mountains.km / (speed * TERRAIN_EFFECTS.artillery.mountains.speed)) * 60, 5);
+    expect(mountains.minutes).toBeCloseTo((mountains.km / (speed * soft(TERRAIN_EFFECTS.artillery.mountains.speed))) * 60, 5);
   });
 
   it("su strada il calo è a metà", () => {
     const target = cell(4, 2); // lungo la strada della riga 2
     const plains = marchMinutes("plains", target);
     const mountains = marchMinutes("mountains", target);
-    expect(mountains.minutes / plains.minutes).toBeCloseTo(1 / roadSpeedFactor(TERRAIN_EFFECTS.artillery.mountains.speed), 5);
+    expect(mountains.minutes / plains.minutes).toBeCloseTo(1 / roadSpeedFactor(soft(TERRAIN_EFFECTS.artillery.mountains.speed)), 5);
   });
 
   it("la forza dell'unità cambia con il terreno; senza dati sul terreno non cambia", () => {

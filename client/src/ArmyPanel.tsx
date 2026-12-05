@@ -86,6 +86,8 @@ export function ArmyPanel(props: ArmyPanelProps) {
   const hp = army.units.reduce((n, u) => n + u.hp, 0);
   const maxHp = army.units.reduce((n, u) => n + UNIT_TYPES[u.type].hp, 0);
   const range = armyRangeKm(army);
+  // Sulle schede la gittata vera (il gioco usa quella allungata dalla scala di gioco).
+  const realRange = Math.max(0, ...army.units.map((u) => UNIT_TYPES[u.type].realRangeKm ?? 0));
   const fighting = foes.length > 0;
   // Sulle schede le velocità vere (realistiche): il gioco le moltiplica per `MOVEMENT.speedFactor`.
   const speed = realKmh(armySpeedKmh(army));
@@ -242,7 +244,7 @@ export function ArmyPanel(props: ArmyPanelProps) {
               army.move
                 ? `artiglieria in marcia: spara da ferma dopo ${COMBAT.setupMinutes} min`
                 : canFireAtRange(army, now)
-                  ? `artiglieria in batteria (${range} km)`
+                  ? `artiglieria in batteria (${realRange} km)`
                   : `artiglieria pronta tra ${countdown(army.settledAt! + COMBAT.setupMinutes)}`,
             );
           if (army.forced) notes.push("marcia forzata: velocità doppia, −5% di vita all'ora");

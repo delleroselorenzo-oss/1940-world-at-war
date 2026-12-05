@@ -51,11 +51,12 @@ describe("nebbia di guerra", () => {
 
   it("un'armata nemica nella nebbia è nascosta finché non entra nella vista di una propria armata", () => {
     const game = newGame();
-    army(game, "enemy", "BBB", cell(16, 2));
-    army(game, "mine", "AAA", cell(14, 2)); // a circa 22 km: la fanteria vede 15 km
+    // Viste con la scala di gioco (×3,5): la fanteria vede 52,5 km, l'autoblindo 140.
+    army(game, "enemy", "BBB", cell(19, 2));
+    army(game, "mine", "AAA", cell(11, 2)); // a circa 89 km (e 67 dal centro di B1)
     expect(visionOf(game, world, "AAA").armies.has("enemy")).toBe(false);
 
-    army(game, "mine", "AAA", cell(14, 2), ["armoredCar"]); // l'autoblindo vede 40 km
+    army(game, "mine", "AAA", cell(11, 2), ["armoredCar"]);
     const v = visionOf(game, world, "AAA");
     expect(v.armies.has("enemy")).toBe(true);
     expect(v.provinces.has("B1")).toBe(true); // il centro di B1 è entro la vista
@@ -79,12 +80,13 @@ describe("nebbia di guerra", () => {
 
   it("la composizione di un'armata avvistata si conosce solo da vicino", () => {
     const game = newGame();
-    army(game, "enemy", "BBB", cell(16, 2));
-    army(game, "mine", "AAA", cell(14, 2), ["armoredCar"]);
+    // La composizione si conosce entro `VISION.revealKm` (15 km veri, 52,5 sulla mappa).
+    army(game, "enemy", "BBB", cell(19, 2));
+    army(game, "mine", "AAA", cell(11, 2), ["armoredCar"]); // a circa 89 km
     let v = visionOf(game, world, "AAA");
     expect(knowsComposition(game, v, game.armies.enemy!)).toBe(false);
 
-    army(game, "mine", "AAA", cell(15, 2), ["armoredCar"]); // a circa 11 km
+    army(game, "mine", "AAA", cell(16, 2), ["armoredCar"]); // a circa 33 km
     v = visionOf(game, world, "AAA");
     expect(knowsComposition(game, v, game.armies.enemy!)).toBe(true);
   });

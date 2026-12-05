@@ -153,13 +153,13 @@ export function UnitSheet({ unit, image, stock, onRecruit, onClose }: UnitSheetP
             <dd>{type.speedKmh} km/h</dd>
             <dt>Vista</dt>
             <dd>
-              {type.sightKm} km{air && " · in volo"}
+              {("realSightKm" in type && type.realSightKm) || type.sightKm} km{air && " · in volo"}
             </dd>
             {(ship?.subDetectKm || air?.subDetectKm) && (
               <>
                 <dt>Scopre i sottomarini</dt>
                 <dd>
-                  entro {ship?.subDetectKm ?? air?.subDetectKm} km{air && " · in volo"}
+                  entro {ship?.realSubDetectKm ?? ship?.subDetectKm ?? air?.subDetectKm} km{air && " · in volo"}
                 </dd>
               </>
             )}
@@ -167,14 +167,14 @@ export function UnitSheet({ unit, image, stock, onRecruit, onClose }: UnitSheetP
               <>
                 <dt>Gittata</dt>
                 <dd>
-                  {ground.rangeKm} km · spara da ferma, dopo {COMBAT.setupMinutes} minuti di messa in batteria
+                  {ground.realRangeKm ?? ground.rangeKm} km · spara da ferma, dopo {COMBAT.setupMinutes} minuti di messa in batteria
                 </dd>
               </>
             )}
             {ship && (
               <>
                 <dt>Gittata</dt>
-                <dd>{ship.rangeKm ? `${ship.rangeKm} km` : "solo da vicino"}</dd>
+                <dd>{ship.rangeKm ? `${ship.realRangeKm ?? ship.rangeKm} km` : "solo da vicino"}</dd>
               </>
             )}
             {air && (

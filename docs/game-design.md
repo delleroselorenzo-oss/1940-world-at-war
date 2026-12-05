@@ -263,6 +263,11 @@ Passi, ognuno giocabile da solo:
 
 ## 9. Combattimento
 
+- **Scala di gioco (5/12/2026).** Come nel gioco di riferimento la mappa è una plancia: i numeri non sono quelli veri ma in proporzione alle province (larghe circa 120 km), perché si capiscano a occhio. Misurato sulle foto del riferimento: l'artiglieria copre circa un terzo di provincia (≈100 km di geografia vera in Tibet) e una milizia fa ≈120 km/h di geografia vera anche in montagna.
+  - **Gittate e vista ×3,5** (`SCALE.combatKm`): artiglieria 12 → 42 km sulla mappa, cacciatorpediniere 12 → 42, incrociatore 20 → 70, corazzata 30 → 105; vista e scoperta dei sottomarini allo stesso modo; la composizione di un'armata nemica si conosce entro 52,5 km. Gli aerei restano com'erano (portate già lunghe). Le schede mostrano i valori veri, come per le velocità.
+  - **Rallentamenti pochi e chiari**: fuori strada 0,8 della velocità (era 0,5), i cali di velocità dei terreni al 60%, e strada, terreno e territorio nemico insieme non portano mai sotto metà velocità; la vita bassa conta a parte. Prima la fanteria in montagna, fuori strada, in territorio nemico andava al 16% della velocità; ora al 50%.
+  - Sulla mappa: con un'armata con artiglieria o una flotta selezionata, il cerchio della gittata e un mirino sui bersagli a tiro (armate, navi, province nemiche da bombardare); con Muovi e Naviga un cerchio tratteggiato nel punto d'arrivo. Nel pannello di un nemico: chi dei tuoi lo colpisce, o "fuori tiro" con le squadriglie che lo raggiungono.
+
 - **Tick ogni 30 minuti** tra eserciti ingaggiati. Distanza di ingaggio ravvicinato: **5 km**.
 - **Ritirata possibile**: un'armata a contatto può ricevere un ordine di marcia e allontanarsi; finché resta entro 5 km continua a combattere. Avanzare verso il nemico a contatto invece la ferma di nuovo: non si passa attraverso un'armata nemica.
 - **Danno di un esercito contro una classe** = somma del danno delle sue unità contro quella classe, con **limite di gruppo**: oltre 10 unità il danno aggiunto cala, oltre 20 non cresce più.

@@ -120,8 +120,8 @@ describe("marina", () => {
   it("costa il mantenimento e vede intorno a sé", () => {
     const game = newGame("AAA");
     const mine = newFleet(game, "AAA", cell(21, 0), null);
-    mine.ships.push(newShip(game, "cruiser")); // vede 30 km
-    const enemy = newFleet(game, "BBB", cell(20, 4), null); // a circa 45 km
+    mine.ships.push(newShip(game, "cruiser")); // vede 105 km (30 veri × la scala di gioco)
+    const enemy = newFleet(game, "BBB", [cell(20, 4)[0] + 1.2, cell(20, 4)[1]], null); // a circa 140 km
     enemy.ships.push(newShip(game, "destroyer"));
     expect(nationUpkeepPerDay(game, "AAA").oil).toBe(SHIP_TYPES.cruiser.upkeepPerDay.oil);
     expect(visionOf(game, world, "AAA").fleets.has(enemy.id)).toBe(false);

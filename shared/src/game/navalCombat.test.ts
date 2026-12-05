@@ -45,7 +45,8 @@ describe("combattimento navale", () => {
   it("le flotte in guerra si colpiscono entro la gittata; la nave da battaglia affonda il cacciatorpediniere", () => {
     let game = newGame();
     const big = fleet(game, "AAA", cell(20, 0), ["battleship"]);
-    const small = fleet(game, "BBB", cell(20, 2), ["destroyer"]); // a circa 22 km: il cacciatorpediniere (12 km) non arriva
+    // A circa 44 km: la nave da battaglia (105 km di gioco) arriva, il cacciatorpediniere (42) no.
+    const small = fleet(game, "BBB", cell(20, 4), ["destroyer"]);
     game = advance(game, world, 30);
     expect(hp(game, small.id)).toBeLessThan(SHIP_TYPES.destroyer.hp);
     expect(hp(game, big.id)).toBe(SHIP_TYPES.battleship.hp);
@@ -100,12 +101,14 @@ describe("sottomarini", () => {
     const { visionOf } = await import("./vision.js");
     let game = newGame();
     const sub = fleet(game, "AAA", cell(20, 1), ["submarine"]);
-    const cruiser = fleet(game, "BBB", cell(20, 4), ["cruiser"]); // a circa 33 km: fuori tiro per entrambi
-    expect(visionOf(game, world, "BBB").fleets.has(sub.id)).toBe(false); // l'incrociatore vede 30 km e non scopre sottomarini
-    expect(visionOf(game, world, "AAA").fleets.has(cruiser.id)).toBe(false); // il sottomarino vede solo 15 km
+    // L'incrociatore a circa 111 km (fuori dalla mappa di prova, che è piccola): fuori tiro e fuori vista per entrambi.
+    const far: LngLat = [cell(20, 4)[0] + 1, cell(20, 4)[1]];
+    const cruiser = fleet(game, "BBB", far, ["cruiser"]);
+    expect(visionOf(game, world, "BBB").fleets.has(sub.id)).toBe(false); // l'incrociatore non scopre i sottomarini
+    expect(visionOf(game, world, "AAA").fleets.has(cruiser.id)).toBe(false); // il sottomarino vede solo 52,5 km
 
     // Il sottomarino si avvicina a 3 km e attacca per primo; da lì in poi si vede.
-    game.fleets[sub.id] = { ...sub, position: [cell(20, 4)[0], cell(20, 4)[1] + 0.03] };
+    game.fleets[sub.id] = { ...sub, position: [far[0], far[1] + 0.03] };
     expect(visionOf(game, world, "BBB").fleets.has(sub.id)).toBe(false);
     game = advance(game, world, 30);
     expect(game.fleets[cruiser.id]!.ships[0]!.hp).toBeLessThan(SHIP_TYPES.cruiser.hp);

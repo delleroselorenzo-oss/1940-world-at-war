@@ -1,3 +1,4 @@
+import { gameKm } from "../data/scale.js";
 import { AIRCRAFT_TYPES } from "../data/air.js";
 import { UNIT_TYPES } from "../data/units.js";
 import type { LngLat, MapData, NationId, ProvinceId } from "../map/types.js";
@@ -21,8 +22,8 @@ import type { Army, ArmyId, FleetId, GameState, Squadron, SquadronId } from "./s
 export { viewersOf };
 
 export const VISION = {
-  /** Un'armata nemica avvistata mostra la composizione solo entro questa distanza da una propria armata. */
-  revealKm: 15,
+  /** Un'armata nemica avvistata mostra la composizione solo entro questa distanza da una propria armata (15 km veri, scala di gioco). */
+  revealKm: gameKm(15),
 } as const;
 
 export interface Vision {

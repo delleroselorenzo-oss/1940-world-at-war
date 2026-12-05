@@ -63,7 +63,8 @@ describe("danni agli edifici", () => {
     const guns: Army = {
       id: "g",
       owner: "AAA",
-      position: [center("B1")[0] - 10 * km, center("B1")[1]],
+      // In A3, con il centro di B1 a tiro (gittata di gioco 42 km) e l'armata nemica qui sotto fuori tiro.
+      position: [center("B1")[0] - 30 * km, center("B1")[1]],
       move: null,
       attacking: false,
       halted: null,
@@ -75,7 +76,7 @@ describe("danni agli edifici", () => {
     };
     // Un'armata nemica lontana dentro B1 (fuori dalla gittata) la tiene: sulle mappe di prova senza rete una provincia
     // vuota si conquisterebbe stando dentro.
-    const keeper: Army = { ...guns, id: "k", owner: "BBB", position: [center("B1")[0] + 0.2, center("B1")[1]], units: [{ id: "k0", type: "infantry", hp: 15 }] };
+    const keeper: Army = { ...guns, id: "k", owner: "BBB", position: [center("B1")[0] + 0.24, center("B1")[1]], units: [{ id: "k0", type: "infantry", hp: 15 }] };
     s = { ...s, armies: { g: guns, k: keeper } };
     s = advance(s, world, 60);
     expect(conditionOf(s, "B1", "fortifications")).toBeLessThan(1);

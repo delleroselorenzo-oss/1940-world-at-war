@@ -126,8 +126,9 @@ export function findRoute(nav: NavData, from: LngLat, to: LngLat, options: Route
   const { canEnter, rail } = options;
   const terrain = options.terrainFactor ?? (() => 1);
   const territory = options.territoryFactor ?? (() => 1);
-  const offRoadKmh = (cell: number) => speed * offRoad * terrain(cell) * territory(cell);
-  const roadKmh = (cell: number) => speed * MOVEMENT.roadFactor * roadSpeedFactor(terrain(cell)) * territory(cell);
+  const floor = MOVEMENT.minLandShare;
+  const offRoadKmh = (cell: number) => speed * Math.max(floor, offRoad * terrain(cell) * territory(cell));
+  const roadKmh = (cell: number) => speed * Math.max(floor, MOVEMENT.roadFactor * roadSpeedFactor(terrain(cell)) * territory(cell));
   const land = (cell: number) => cell >= 0 && nav.grid.province[cell]! > 0 && canEnter(cell);
   const nodeCount = nav.roads.nodes.length / 2;
   /** Primo id dei nodi "in treno". */

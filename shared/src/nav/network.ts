@@ -1,4 +1,4 @@
-import { MOVEMENT, travelKmh } from "../data/movement.js";
+import { landShare, MOVEMENT, travelKmh } from "../data/movement.js";
 import { NAVAL } from "../data/naval.js";
 import { roadSpeedFactor } from "../data/terrain.js";
 import type { LngLat } from "../map/types.js";
@@ -362,7 +362,7 @@ export function findNetworkRoute(nav: NavData, from: LngLat, to: LngLat, options
     }
     return out;
   };
-  const footKmh = (road: boolean, terrain: number) => speed * (road ? MOVEMENT.roadFactor : MOVEMENT.offRoadFactor) * terrain;
+  const footKmh = (road: boolean, terrain: number) => speed * landShare(road, terrain);
   const ferryKmh = travelKmh(NAVAL.transportKmh);
   const ferryBoard = MOVEMENT.ferryBoardMinutes / MOVEMENT.speedFactor;
 
