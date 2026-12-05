@@ -12,6 +12,7 @@ import { gameBridges } from "../nav/types.js";
 import type { NavData } from "../nav/types.js";
 import { airOps, evacuateBases, nextAirEvent } from "./air.js";
 import { CONVOY, isShipType } from "../data/naval.js";
+import { applyFiction } from "./fiction.js";
 import { convoyOps, dispatchConvoys, nextConvoyEvent } from "./convoys.js";
 import { botDiplomacy } from "./bots.js";
 import { botDefense } from "./botDefense.js";
@@ -68,6 +69,8 @@ export interface NewGameOptions {
   victoryPercent?: number;
   /** Nazioni giocabili (di partenza quelle con 5 città); le altre ai bot. */
   playable?: NationId[];
+  /** Tipo di partita: storica (di partenza) o fiction, con le nazioni giocabili alla pari (`game/fiction.ts`). */
+  mode?: "historic" | "fiction";
 }
 
 export function createGame(map: MapData, options: NewGameOptions, economy: EconomyConfig = ECONOMY): GameState {
@@ -110,6 +113,7 @@ export function createGame(map: MapData, options: NewGameOptions, economy: Econo
     stock.oil = Math.max(stock.oil, n.oilReserve ?? 0);
     state.nations[n.id] = { stock };
   }
+  if (options.mode === "fiction") applyFiction(state, map, economy);
   // Armate iniziali: una nella capitale e una in ogni altra città.
   for (const p of map.provinces) {
     if (p.type !== "urban") continue;
@@ -308,7 +312,8 @@ function transferProvince(s: GameState, map: MapData, provinceId: string, to: Na
   // I pozzi sabotati restano tali: il nuovo padrone deve ripararli.
   const from = s.provinces[provinceId]?.owner;
   const sabotaged = s.provinces[provinceId]?.wellsSabotaged;
-  s.provinces[provinceId] = { owner: to, morale: COMBAT.conqueredMorale, ...(sabotaged ? { wellsSabotaged: true } : {}) };
+  const fiction = s.provinces[provinceId]?.fiction;
+  s.provinces[provinceId] = { owner: to, morale: COMBAT.conqueredMorale, ...(sabotaged ? { wellsSabotaged: true } : {}), ...(fiction ? { fiction } : {}) };
   delete s.production[provinceId];
   delete s.construction[provinceId];
   const buildings = downgradeBuildings(s.buildings[provinceId]);

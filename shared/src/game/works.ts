@@ -1,3 +1,4 @@
+import { hasOilWells } from "./fiction.js";
 import { hasNetwork } from "../nav/network.js";
 import { BUILDING_TYPES, type BuildingId } from "../data/buildings.js";
 import { ENGINEERING } from "../data/engineering.js";
@@ -200,7 +201,7 @@ export function availableWorks(state: GameState, world: { map: MapData; nav: Nav
   }
 
   // Pozzi di petrolio della provincia: chi si ritira li sabota, chi li possiede (anche conquistati) li ripara col genio.
-  const wells = province?.oilMtPerYear ? province : undefined;
+  const wells = province && hasOilWells(province, state.provinces[province.id]) ? province : undefined;
   const sabotaged = wells ? state.provinces[wells.id]?.wellsSabotaged === true : false;
   const sameTask = (work: WorkType) =>
     Object.values(state.armies).some(

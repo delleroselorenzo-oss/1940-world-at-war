@@ -33,6 +33,7 @@ import {
   type LngLat,
   type ResourceId,
   type UnitTypeId,
+  provinceResource,
 } from "@waw/shared";
 import type { LoadedMap } from "./map/loadMap.js";
 import { CategoryIcon, type CategoryIconId } from "./ui/CategoryIcon.js";
@@ -482,8 +483,8 @@ function ProvinceList({ map, game, onSelect }: { map: LoadedMap; game: GameState
       city: province.type === "urban",
       capital: province.isCapital ?? false,
       morale: ps.morale,
-      resource: province.resource ?? null,
-      amount: province.resource ? (prod[province.resource] ?? 0) : 0,
+      resource: provinceResource(province, ps) ?? null,
+      amount: provinceResource(province, ps) ? (prod[provinceResource(province, ps)!] ?? 0) : 0,
       money: prod.money ?? 0,
       buildings,
       levels: buildings.reduce((n, b) => n + b.level, 0),

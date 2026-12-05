@@ -556,6 +556,9 @@ All'inizio, nella **lobby**, chi crea la partita sceglie il tipo e la data di pa
 
 In entrambi i tipi la partita può partire da una data diversa dal 1933 (vedi "Partire da una data").
 
+- **Partita fiction** (5/12/2026, `shared/src/game/fiction.ts`, valori in `data/fiction.ts`; scelta in "Nuova partita"): puro gioco, le nazioni **giocabili** partono alla pari; le altre restano come nella storia. La realtà si "trucca": ogni nazione giocabile ha in tutto la **stessa produzione di ogni risorsa** (la media vera delle giocabili) e le **stesse scorte** iniziali; la produzione si divide tra le sue province, una città pesa 3 volte una campagna. Le **5 città** si prendono cibo, beni, metallo e petrolio più, una seconda volta, la **vocazione** della nazione (la risorsa in cui nella realtà era più forte rispetto alla media), che rende il 25% in più; le **campagne** ricevono le risorse a rotazione (cibo, beni, metallo, petrolio, nessuna). Denaro e manodopera su tutte le province. La produzione data a una provincia resta quando cambia padrone: una provincia sovietica, una tra tante, rende meno di una svedese.
+- **Città della partita storica** (5/12/2026, da fare): le città vere, in proporzione alla popolazione e al peso di ogni nazione *nella mappa che si gioca* (in Europa l'URSS e la Germania ne meritano più di 5; in una mappa del mondo Francia e Regno Unito avrebbero il peso negli imperi, non in più città in patria). I numeri per la mappa Europa sono da decidere insieme.
+
 **Forze iniziali** (deciso il 26/10/2026):
 - **storica**: ogni nazione parte con quello che aveva davvero alla data di partenza (esercito, aviazione, flotta: la Royal Navy del 1933 è enorme, la Germania quasi senza navi);
 - **libera**: tutte le nazioni giocate da persone partono con **lo stesso identico esercito** (unità, aerei, navi). Da decidere se metterle anche nelle stesse condizioni economiche.

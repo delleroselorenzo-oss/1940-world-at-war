@@ -12,6 +12,11 @@ export interface ProvinceState {
   morale: number;
   /** Pozzi di petrolio sabotati: non producono finché il genio non li ripara. */
   wellsSabotaged?: boolean;
+  /**
+   * Partita fiction (`game/fiction.ts`): risorsa principale e produzione di base al giorno (prima di edifici, morale e
+   * province conquistate) al posto di quelle della mappa. Segue la provincia quando cambia padrone.
+   */
+  fiction?: { resource: MainResourceId | null; base: Partial<ResourceAmounts> };
 }
 
 export interface NationState {
@@ -488,6 +493,8 @@ export interface GameState {
   /** Minuti di gioco già elaborati. */
   time: number;
   playerNation: NationId;
+  /** Tipo di partita: storica (di partenza, anche nei salvataggi vecchi) o fiction, tutti alla pari (`game/fiction.ts`). */
+  mode?: "historic" | "fiction";
   /**
    * Vittoria (scelte di chi crea la partita): soglia in percentuale dei punti vittoria della mappa e nazioni giocabili
    * (le altre ai bot). Assente nei salvataggi vecchi: soglia di partenza, nessuna vittoria per "ultima rimasta".

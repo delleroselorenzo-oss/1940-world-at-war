@@ -29,7 +29,7 @@ export interface LocalGame {
   offline: OfflineReport | null;
   dismissOffline(): void;
   /** Nuova partita: la tua nazione e le scelte di chi la crea (soglia di vittoria, nazioni giocabili). */
-  start(nation: NationId, options?: { victoryPercent?: number; playable?: NationId[] }): void;
+  start(nation: NationId, options?: { victoryPercent?: number; playable?: NationId[]; mode?: "historic" | "fiction" }): void;
   reset(): void;
   setSpeed(speed: number): void;
   /** Invia un ordine del giocatore; restituisce il messaggio d'errore se non è valido. */
@@ -88,7 +88,7 @@ export function useLocalGame(map: LoadedMap): LocalGame {
   }, [playing, world]);
 
   const start = useCallback(
-    (nation: NationId, options: { victoryPercent?: number; playable?: NationId[] } = {}) => {
+    (nation: NationId, options: { victoryPercent?: number; playable?: NationId[]; mode?: "historic" | "fiction" } = {}) => {
       const game = createGame(map.data, { playerNation: nation, realNowMs: Date.now(), ...options });
       saveGame(game);
       setState(game);

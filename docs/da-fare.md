@@ -77,6 +77,9 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 
 ## 5. Più avanti (dalla roadmap)
 
+- [ ] **Città della partita storica** in proporzione alla popolazione e al peso nella mappa (§13): numeri per la mappa Europa da decidere.
+- [ ] **Vocazione nella fiction**: oggi calcolata dai dati (la Germania esce "cibo"); decidere se fissarla a mano.
+
 - [ ] Server multiplayer, login, partite condivise.
 - [ ] Ricerca.
 - [ ] Bot per le nazioni senza giocatore.

@@ -24,6 +24,11 @@ export function provinceProductionPerDay(
 ): ResourceAmounts {
   const out = emptyAmounts();
   const rates = economy.perDay;
+  if (state.fiction) {
+    // Partita fiction: la produzione di base è quella data alla provincia all'inizio (game/fiction.ts).
+    addPartial(out, state.fiction.base);
+    if (state.wellsSabotaged) out.oil = 0;
+  } else {
   const people = province.population;
   const development = province.gdpPerCapita / 1000;
   out.manpower = people * rates.manpowerPerThousand;
@@ -31,6 +36,7 @@ export function provinceProductionPerDay(
   if (province.resource === "oil") out.oil = state.wellsSabotaged ? 0 : (province.oilMtPerYear ?? 0) * rates.oilPerMt;
   else if (province.resource === "food") out.food = Math.max(rates.mainMinimum, people * Math.sqrt(development) * rates.foodPerThousand);
   else if (province.resource) out[province.resource] = Math.max(rates.mainMinimum, people * development * rates.industryPerThousand);
+  }
 
   // Industria: più di tutto quello che la provincia produce (risorsa principale, petrolio compreso, e denaro);
   // la manodopera cresce solo con l'ufficio di reclutamento.

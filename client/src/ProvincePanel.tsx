@@ -15,6 +15,8 @@ import {
   knowsComposition,
   militiaStrength,
   MORALE,
+  hasOilWells,
+  provinceResource,
   moraleContext,
   moraleTarget,
   nextMorale,
@@ -109,6 +111,8 @@ export function ProvincePanel({
   ref,
 }: ProvincePanelProps) {
   const ps = game?.provinces[province.id];
+  // Nella partita fiction la risorsa e i pozzi sono quelli dati all'inizio, non quelli della mappa.
+  const resource = provinceResource(province, ps);
   const ownerId = ps?.owner ?? province.nation;
   const owner = map.nations.get(ownerId);
   const core = ownerId === province.nation;
@@ -172,7 +176,7 @@ export function ProvincePanel({
           )}
           <div>
             <dt>Risorsa principale</dt>
-            <dd>{province.resource ? RESOURCE_NAMES[province.resource] : <span className="muted">nessuna</span>}</dd>
+            <dd>{resource ? RESOURCE_NAMES[resource] : <span className="muted">nessuna</span>}</dd>
           </div>
           <div>
             <dt>Popolazione</dt>
@@ -308,11 +312,13 @@ export function ProvincePanel({
                 </li>
               )}
             </ul>
-            {province.oilMtPerYear && (
+            {hasOilWells(province, ps) && (
               <p className={ps?.wellsSabotaged ? "error-text" : "muted small"}>
                 {ps?.wellsSabotaged
                   ? "Pozzi di petrolio sabotati: non producono finché il genio non li ripara."
-                  : `Giacimento di petrolio: ${millions.format(province.oilMtPerYear)} milioni di tonnellate all'anno nel 1938.`}
+                  : ps?.fiction
+                    ? "Pozzi di petrolio (partita fiction)."
+                    : `Giacimento di petrolio: ${millions.format(province.oilMtPerYear ?? 0)} milioni di tonnellate all'anno nel 1938.`}
               </p>
             )}
           </>
