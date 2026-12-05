@@ -5,7 +5,7 @@
 //  - un'ombreggiatura leggera da nord-ovest, calcolata da un'altitudine ammorbidita: si vedono le grandi catene,
 //    non ogni singola montagna.
 // L'immagine è nella stessa proiezione del client (mapProject) e copre le province del gioco;
-// la terra fuori gioco (Africa, Medio Oriente) è di un grigio sabbia spento, con l'ombreggiatura, così si
+// la terra fuori gioco (Africa, Medio Oriente) è di un grigio sabbia chiaro e piatto, senza ombre né sfumature, così si
 // distingue dal mare (le navi la costeggiano). Usa le tessere già scaricate da build-terrain.ts (data/raw/elevation e landcover).
 //
 // Scrive data/maps/europe-1933/relief.jpg e relief.json (dove va messa l'immagine, in km proiettati).
@@ -78,9 +78,8 @@ const TUNDRA_LAT = 56;
 const ROCK = hex("#b8a78e");
 const HIGH_ROCK = hex("#c5c0b8");
 const SNOW = hex("#f6f6f3");
-/** Terra fuori gioco: sfuma nel colore del mare verso i bordi dell'immagine (e del riquadro della mappa). */
+/** Terra fuori gioco: un colore chiaro e piatto, senza ombre né sfumature. */
 const FOREIGN = hex("#d3cfc4");
-const FADE_KM = 280;
 /** Margine dell'immagine intorno alle province, in km. */
 const MARGIN_KM = 160;
 
@@ -144,15 +143,11 @@ function main() {
   const n = width * height;
   const isLand = new Uint8Array(n);
   const height0 = new Float32Array(n);
-  /** Distanza dal bordo del riquadro della mappa (fuori ci sono solo mare e nessun dato). */
-  const bboxKm = new Float32Array(n);
   const color = new Float32Array(n * 3);
   for (let py = 0; py < height; py++)
     for (let px = 0; px < width; px++) {
       const i = py * width + px;
       const [lng, lat] = mapUnproject([minX + (px + 0.5) * PIXEL_KM, minY + (py + 0.5) * PIXEL_KM]);
-      bboxKm[i] = Math.min(lng - bbox[0], bbox[2] - lng) * 111 * Math.cos((lat * Math.PI) / 180);
-      bboxKm[i] = Math.max(0, Math.min(bboxKm[i]!, (lat - bbox[1]) * 111, (bbox[3] - lat) * 111));
       const cell = land.indexOf(lng, lat);
       if (cell < 0) continue;
       height0[i] = Math.max(0, elevation[cell]!);
@@ -205,7 +200,6 @@ function main() {
       let c: RGB = SEA;
       if (isLand[i]) {
         const h = tint[i]!;
-        const edgeKm = Math.min(px, py, width - 1 - px, height - 1 - py) * PIXEL_KM;
         c = [color[i * 3]!, color[i * 3 + 1]!, color[i * 3 + 2]!];
         if (isLand[i] === 1) {
           c = mix(c, ROCK, smooth(500, 1600, h) * 0.6);
@@ -219,8 +213,8 @@ function main() {
         const len = Math.hypot(nx, ny, 1);
         const light = (nx * L[0]! + ny * L[1]! + L[2]!) / len / L[2]!;
         const shade = Math.max(0.72, Math.min(1.12, 1 + (light - 1) * 0.55));
-        c = [c[0] * shade, c[1] * shade, c[2] * shade];
-        if (isLand[i] === 2) c = mix(c, SEA, 1 - smooth(0, FADE_KM, Math.min(edgeKm, bboxKm[i]!)));
+        // La terra fuori gioco resta di un colore piatto: niente ombre né sfumature, che all'occhio disturbavano (5/12/2026).
+        if (isLand[i] === 1) c = [c[0] * shade, c[1] * shade, c[2] * shade];
       }
       rgb[i * 4] = clamp(c[0]);
       rgb[i * 4 + 1] = clamp(c[1]);

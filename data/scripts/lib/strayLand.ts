@@ -3,11 +3,16 @@
 // chiare in mare (arcipelaghi di Stoccolma e di Turku) e come un alone lungo le coste. Diventano mare, sia nel disegno
 // (build-relief.ts) sia per le navi (lib/sea.ts).
 //
-// Resta terra fuori gioco un pezzo che arriva lontano dalle province (più di `maxKm`: l'Africa, il Medio Oriente, la terra
-// oltre il bordo est della mappa, isole lontane come Cipro e Malta) o che non tocca l'acqua (Andorra, buchi tra province).
+// Resta terra fuori gioco un pezzo grande che arriva lontano dalle province (più di `maxKm` e almeno `minKm2`: l'Africa, il
+// Medio Oriente, la terra oltre il bordo est della mappa, Cipro) o che non tocca l'acqua (Andorra, buchi tra province).
 
 /** Un pezzo di terra fuori dalle province che non va mai oltre questa distanza da una provincia diventa mare. */
 export const STRAY_LAND_KM = 80;
+/**
+ * Anche un pezzo più piccolo di così diventa mare, dovunque sia (5/12/2026: Fær Øer, Malta, Pantelleria, isolette
+ * dell'Egeo non servono al gioco e disturbavano l'occhio). Resta Cipro.
+ */
+export const STRAY_LAND_MIN_KM2 = 3000;
 
 /** Codici della griglia: 1 = provincia, 2 = terra fuori dalle province, 0 = mare. */
 export const PROVINCE = 1;
@@ -26,6 +31,7 @@ export function dropStrayLand(
   step: number,
   maxKm: number,
   onDrop?: (cells: Int32Array) => void,
+  minKm2 = STRAY_LAND_MIN_KM2,
 ): number {
   const n = width * height;
   const dy = step * 111;
@@ -76,6 +82,7 @@ export function dropStrayLand(
     queue[tail++] = start;
     seen[start] = 1;
     let far = 0;
+    let km2 = 0;
     // Un pezzo che tocca il bordo della griglia continua fuori: si tiene. Uno che non tocca l'acqua (Andorra, buchi tra
     // province all'interno) anche: è terra, non un'isola né una frangia di costa.
     let edge = false;
@@ -84,6 +91,7 @@ export function dropStrayLand(
       const i = queue[head++]!;
       far = Math.max(far, dist[i]!);
       const r = Math.floor(i / width);
+      km2 += dxAt(r) * dy;
       const c = i % width;
       if (r === 0 || c === 0 || r === height - 1 || c === width - 1) edge = true;
       for (let rr = r - 1; rr <= r + 1; rr++)
@@ -96,7 +104,7 @@ export function dropStrayLand(
           queue[tail++] = j;
         }
     }
-    if (edge || !wet || far > maxKm) continue;
+    if (edge || !wet || (far > maxKm && km2 >= minKm2)) continue;
     for (let k = 0; k < tail; k++) codes[queue[k]!] = 0;
     onDrop?.(queue.slice(0, tail));
     removed += tail;
