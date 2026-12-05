@@ -11525,6 +11525,34 @@
       ]
     },
     {
+      "id": "SOV_azerbaigian_orientale",
+      "name": "Azerbaigian orientale",
+      "nation": "SOV",
+      "type": "rural",
+      "isCapital": false,
+      "terrain": "plains",
+      "resource": "oil",
+      "population": 1573,
+      "gdpPerCapita": 2015,
+      "center": [
+        48.247,
+        40.518
+      ],
+      "areaKm2": 46832,
+      "coastal": false,
+      "neighbors": [
+        {
+          "id": "SOV_cachezia",
+          "distanceKm": 257
+        },
+        {
+          "id": "SOV_daghestan",
+          "distanceKm": 238
+        }
+      ],
+      "oilMtPerYear": 22
+    },
+    {
       "id": "SOV_baschiria_nord",
       "name": "Baschiria (nord)",
       "nation": "SOV",
@@ -11668,9 +11696,13 @@
         45.634,
         41.737
       ],
-      "areaKm2": 86570,
+      "areaKm2": 86552,
       "coastal": false,
       "neighbors": [
+        {
+          "id": "SOV_azerbaigian_orientale",
+          "distanceKm": 257
+        },
         {
           "id": "SOV_daghestan",
           "distanceKm": 142
@@ -11678,10 +11710,6 @@
         {
           "id": "SOV_mingrelia_alta_svanezia",
           "distanceKm": 200
-        },
-        {
-          "id": "SOV_quba",
-          "distanceKm": 257
         },
         {
           "id": "TUR_kars",
@@ -11945,9 +11973,13 @@
         47.059,
         42.461
       ],
-      "areaKm2": 90068,
+      "areaKm2": 90085,
       "coastal": false,
       "neighbors": [
+        {
+          "id": "SOV_azerbaigian_orientale",
+          "distanceKm": 238
+        },
         {
           "id": "SOV_cachezia",
           "distanceKm": 142
@@ -11959,10 +11991,6 @@
         {
           "id": "SOV_mingrelia_alta_svanezia",
           "distanceKm": 320
-        },
-        {
-          "id": "SOV_quba",
-          "distanceKm": 238
         },
         {
           "id": "SOV_territorio_di_krasnodar",
@@ -12981,33 +13009,6 @@
         {
           "id": "SOV_vicebsk",
           "distanceKm": 230
-        }
-      ]
-    },
-    {
-      "id": "SOV_quba",
-      "name": "Quba",
-      "nation": "SOV",
-      "type": "rural",
-      "isCapital": false,
-      "terrain": "plains",
-      "resource": "goods",
-      "population": 1573,
-      "gdpPerCapita": 2015,
-      "center": [
-        48.247,
-        40.518
-      ],
-      "areaKm2": 46830,
-      "coastal": false,
-      "neighbors": [
-        {
-          "id": "SOV_cachezia",
-          "distanceKm": 257
-        },
-        {
-          "id": "SOV_daghestan",
-          "distanceKm": 238
         }
       ]
     },

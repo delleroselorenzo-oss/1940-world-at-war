@@ -139,6 +139,7 @@ Monorepo con npm workspaces (`shared`, `data`, `client`, `server`), Node 24.
 ## Decisioni prese
 
 - **Mappa**: prima versione solo **Europa**, con confini del **1933**. Le zone di mare si definiscono a mano sulla prima mappa (e così per le mappe future).
+- **Caspio e Odessa** (5/12/2026): il Caspio è un lago (`lakes` in `config.json`: le province sulle rive non sono costiere, niente navi né porta della Persia); Odessa è la quinta città sovietica al posto di Baku (`urban.replace`), il petrolio di Baku sta nell'Azerbaigian orientale; la provincia rumena del sud della Bessarabia si chiama Budjak (`renameProvinces`, l'id resta `ROU_odessa`).
 - **Province-città** (18/11/2026, `docs/province-citta.md`): ogni città è una provincia piccola a sé (forma irregolare di 12–24 km di raggio), ritagliata dalla provincia di prima; la campagna intorno prende il nome della regione storica e il nodo sul centro abitato più grande (`cityProvinces` in `config.json`). Ogni nazione giocabile in multiplayer ha **5 città** da 10 punti vittoria (soglia di default 35% dei punti della mappa, §10 del game design); le nazioni giocabili le sceglie chi crea la partita. Prossimo: conquista passando dal nodo della provincia.
 - **Giocatori**: tutti gli stati sono selezionabili; massimo **8 giocatori umani**, la partita può partire anche con meno. Gli stati non scelti sono governati da **bot** (comportamento da definire).
 - **Velocità**: si sceglie a inizio partita; per ora si sviluppa e si prova solo **x1**.

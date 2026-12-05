@@ -81,7 +81,7 @@ nessun centro nei dati l'ho scelto io. **?** = scelta di cui non sono sicuro.
 | Cluj-Napoca | Transilvania | Târgu Mureș |
 | Iași | Moldavia | Galați |
 | Timișoara | Banato | Reșița (Arad restava fuori) |
-| Baku | Azerbaigian orientale | Şirvan |
+| Odessa | Mykolaïv | Mykolaïv (dal 5/12/2026 al posto di Baku, il Caspio non è più un mare) |
 | Gor'kij | Regione di Gor'kij | Dzeržinsk |
 | Kiev | Ucraina di destra | Žytomyr |
 | Leningrado | Ingria | Gatčina |
