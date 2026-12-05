@@ -41,6 +41,7 @@ import {
   type Vision,
   snapToNetwork,
   attachToSeaNetwork,
+  planVoyage,
   marchPlanVia,
   moverOf,
   scheduleRoute,
@@ -275,7 +276,13 @@ function Game({ map }: { map: LoadedMap }) {
   const choosingSea = !!selectedFleet && selectedFleet.owner === state?.playerNation && fleetMode === "sail";
   // Punto del mare sotto il cursore mentre si sceglie dove navigare (per il cerchio della gittata da lì).
   const [seaHover, setSeaHover] = useState<LngLat | null>(null);
-  useEffect(() => setSeaHover(null), [choosingSea, selectedFleet?.id]);
+  // Anteprima della rotta (la rete del mare non si disegna, 5/12/2026): la freccia segue il cursore lungo la rotta che la
+  // flotta farebbe fino al punto della rete più vicino al cursore, con l'orario d'arrivo.
+  const [seaPreview, setSeaPreview] = useState<{ points: LngLat[]; eta: number } | null>(null);
+  useEffect(() => {
+    setSeaHover(null);
+    setSeaPreview(null);
+  }, [choosingSea, selectedFleet?.id]);
 
   const sailTo = useCallback(
     (at: LngLat) => {
@@ -397,7 +404,12 @@ function Game({ map }: { map: LoadedMap }) {
       if (choosingSea) {
         const net = map.nav.sea?.network;
         const snapped = net ? (attachToSeaNetwork(net, at)?.at ?? at) : at;
-        setSeaHover((old) => (old && flatKm(old, snapped) < 1 ? old : snapped));
+        if (seaHover && flatKm(seaHover, snapped) < 1) return;
+        setSeaHover(snapped);
+        if (!state || !selectedFleet) return;
+        const now = game.nowExact();
+        const voyage = planVoyage(state, map.nav, selectedFleet, snapped, now);
+        setSeaPreview(typeof voyage === "string" || voyage.points.length < 2 ? null : { points: voyage.points, eta: voyage.times.at(-1)! });
         return;
       }
       if (!previewing || !selectedArmy || !state || fordChoice) return;
@@ -418,7 +430,7 @@ function Game({ map }: { map: LoadedMap }) {
       const delay = append ? 0 : delayMinutes;
       setPreview({ points: plan.route.points, eta: scheduleRoute(plan.route, mover, now + delay).times.at(-1)! });
     },
-    [previewing, selectedArmy, state, fordChoice, game, armyMode, map, useRail, delayMinutes, choosingSea],
+    [previewing, selectedArmy, state, fordChoice, game, armyMode, map, useRail, delayMinutes, choosingSea, seaHover, selectedFleet],
   );
   const routeChoices = useMemo(
     () =>
@@ -430,8 +442,10 @@ function Game({ map }: { map: LoadedMap }) {
           ]
         : preview
           ? [{ points: preview.points, label: `Arrivo ${formatGameTime(preview.eta)}`, color: armyMode === "attack" ? "#e2473b" : "#f2c14e" }]
-          : [],
-    [fordChoice, preview, armyMode],
+          : seaPreview && choosingSea
+            ? [{ points: seaPreview.points, label: `Arrivo ${formatGameTime(seaPreview.eta)}`, color: "#5fb8f0" }]
+            : [],
+    [fordChoice, preview, armyMode, seaPreview, choosingSea],
   );
 
   // Gittate leggibili: con un'armata con artiglieria o una flotta selezionata, il cerchio della gittata e i bersagli a tiro;

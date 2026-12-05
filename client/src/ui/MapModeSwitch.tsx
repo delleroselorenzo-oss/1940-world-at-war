@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { MAP_MODES, moraleColor, STANDING_COLORS, STANDING_NAMES, type MapMode, type Standing } from "../map/mapModes.js";
 
 // Controlli della mappa (5/12/2026): in alto a sinistra un solo pulsante con una mappa del tesoro stilizzata; toccandolo si
-// apre un riquadro con lo zoom (avvicina, allontana, vista d'insieme) e le quattro modalità della mappa. La legenda della
-// modalità attiva (morale, diplomazia) resta sotto il pulsante anche a riquadro chiuso. Si chiude toccando fuori o con Esc.
+// apre un riquadro con le quattro modalità della mappa e sotto lo zoom (avvicina, allontana, vista d'insieme); sotto ancora la
+// legenda della modalità attiva (morale, diplomazia), che si chiude insieme al riquadro. Si chiude toccando fuori o con Esc.
 
 const LEGEND_STANDINGS: Standing[] = ["self", "shared", "truce", "war", "neutral"];
 
@@ -46,6 +46,13 @@ export function MapModeSwitch({ mode, onChange, onZoomIn, onZoomOut, onFit }: Ma
       </button>
       {open && (
         <div className="map-controls-box">
+          <div className="map-mode-buttons" role="radiogroup" aria-label="Modalità della mappa">
+            {MAP_MODES.map((m) => (
+              <button key={m.id} role="radio" aria-checked={m.id === mode} className={m.id === mode ? "active" : ""} onClick={() => onChange(m.id)}>
+                {m.name}
+              </button>
+            ))}
+          </div>
           <div className="map-zoom-row" role="group" aria-label="Zoom">
             <button onClick={onZoomIn} aria-label="Avvicina" title="Avvicina">
               +
@@ -57,16 +64,9 @@ export function MapModeSwitch({ mode, onChange, onZoomIn, onZoomOut, onFit }: Ma
               ⤢
             </button>
           </div>
-          <div className="map-mode-buttons" role="radiogroup" aria-label="Modalità della mappa">
-            {MAP_MODES.map((m) => (
-              <button key={m.id} role="radio" aria-checked={m.id === mode} className={m.id === mode ? "active" : ""} onClick={() => onChange(m.id)}>
-                {m.name}
-              </button>
-            ))}
-          </div>
         </div>
       )}
-      {mode === "morale" && (
+      {open && mode === "morale" && (
         <div className="map-legend">
           <span className="morale-scale" style={{ background: `linear-gradient(to right, ${moraleColor(0)}, ${moraleColor(50)}, ${moraleColor(100)})` }} />
           <span className="morale-scale-labels">
@@ -76,7 +76,7 @@ export function MapModeSwitch({ mode, onChange, onZoomIn, onZoomOut, onFit }: Ma
           </span>
         </div>
       )}
-      {mode === "diplomacy" && (
+      {open && mode === "diplomacy" && (
         <ul className="map-legend">
           {LEGEND_STANDINGS.map((s) => (
             <li key={s}>

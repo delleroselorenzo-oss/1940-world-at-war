@@ -3,7 +3,6 @@ import type { Army, Fleet, Squadron } from "@waw/shared";
 import type { LngLat } from "@waw/shared";
 import { LinkLayer } from "./LinkLayer.js";
 import { ReliefTiles } from "./ReliefTiles.js";
-import { SeaNetworkLayer } from "./SeaNetworkLayer.js";
 import { RangeLayer, type RangeView } from "./RangeLayer.js";
 import { ArmyLayer, type RouteChoice } from "./ArmyLayer.js";
 import { CityLayer } from "./CityLayer.js";
@@ -130,7 +129,6 @@ export class MapRenderer {
   private readonly hit: HitIndex;
   private readonly armyLayer: ArmyLayer;
   private readonly links: LinkLayer;
-  private readonly seaRoutes: SeaNetworkLayer;
   private readonly ranges = new RangeLayer();
   private readonly squadronLayer: SquadronLayer;
   private readonly fleetLayer: FleetLayer;
@@ -161,7 +159,6 @@ export class MapRenderer {
     this.fleetLayer = new FleetLayer(map);
     this.terrain = new TerrainLayer(map.nav);
     this.links = new LinkLayer(map.links);
-    this.seaRoutes = new SeaNetworkLayer(map.nav.sea?.network);
     this.sea = new SeaLayer(map.nav);
   }
 
@@ -186,7 +183,7 @@ export class MapRenderer {
     this.world.addChild(this.relief, this.sea.container);
     void this.loadRelief();
     this.drawProvinces();
-    this.world.addChild(this.cities.blocks, this.terrain.container, this.fog, this.nationBorders, this.seaRoutes.container, this.links.container, this.overlay, this.nationLabels.container, this.markers, this.fleetLayer.path, this.squadronLayer.path, this.armyLayer.arrows, this.armyLayer.path, this.armyLayer.stops, this.fleetLayer.container, this.armyLayer.container, this.squadronLayer.container, this.ranges.container);
+    this.world.addChild(this.cities.blocks, this.terrain.container, this.fog, this.nationBorders, this.links.container, this.overlay, this.nationLabels.container, this.markers, this.fleetLayer.path, this.squadronLayer.path, this.armyLayer.arrows, this.armyLayer.path, this.armyLayer.stops, this.fleetLayer.container, this.armyLayer.container, this.squadronLayer.container, this.ranges.container);
     this.drawMarkersAndLabels();
     this.app.stage.addChild(this.world);
 
@@ -492,7 +489,6 @@ export class MapRenderer {
     this.reliefTiles?.update(this.cam, this.view);
     this.terrain.update(this.cam);
     this.links.update(this.cam, this.view, this.cam.scale);
-    this.seaRoutes.update(this.cam, this.view, this.cam.scale);
     this.ranges.update(this.cam.scale);
     this.sea.update(this.cam);
     if (Math.abs(scale - this.nationBorderScale) / scale > 0.05) this.drawNationBorders();
