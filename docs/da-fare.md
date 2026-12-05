@@ -80,7 +80,13 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 
 ## 5. Più avanti (dalla roadmap)
 
-- [ ] **Città della partita storica** in proporzione alla popolazione e al peso nella mappa (§13): numeri per la mappa Europa da decidere.
+- [ ] **Città della partita storica** (§13), decisioni del 5/12: restano almeno 5 città per tutte le giocabili e le grandi
+  ne aggiungono in proporzione (una ogni 6 milioni, massimo 12); le città in più esistono **solo nella storica** (la
+  fiction resta con le 5 di sempre), quindi servono due mappe dallo stesso script ("Europa 1933" per la fiction, "Europa
+  1933 storica"), rilievo in comune; punti vittoria 10 per città, soglia in percentuale. **Lista proposta, da confermare**:
+  URSS +7 (Charkiv, Minsk, Stalingrado, Rostov sul Don, Dnipropetrovs'k, Stalino, Tbilisi), Germania +6 (Monaco, Colonia,
+  Lipsia, Dresda, Breslavia, Königsberg), Regno Unito +3 (Liverpool, Edimburgo, Belfast), Italia +2 (Genova, Palermo),
+  Francia +2 (Bordeaux, Strasburgo), Polonia +1 (Cracovia).
 - [ ] **Vocazione nella fiction**: oggi calcolata dai dati (la Germania esce "cibo"); decidere se fissarla a mano.
 
 - [ ] Server multiplayer, login, partite condivise.
