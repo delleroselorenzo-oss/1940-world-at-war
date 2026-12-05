@@ -38,7 +38,9 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
   `sea.config.json` (`network.remove`/`add`); i traghetti a terra restano quelli della rete delle strade.
 - [x] **Convogli mercantili** rifatti (1/12): arrivo in giornata, partenza subito, rotta con nolo, pedaggi e rischio,
   stretti con pedaggio e sequestro, intercettazione lungo il tratto percorso.
-- [ ] **Opinione tra nazioni e bot**: parlarne con calma (valori, ritorno verso la base, soglie dei bot per guerre e accordi).
+- [x] **Opinione tra nazioni e bot**: discusso il 5/12; fatto lo strato 1 (diplomazia con carattere, opinione e paura).
+- [ ] **Bot, strato 2: difesa** (arruolare, guarnigioni nelle città minacciate, rispondere alle invasioni, riparare), poi
+  economia (strato 3) e attacco (strato 4, e allora si accendono le guerre dichiarate dai bot).
 - [ ] **Traghetti:** una flotta nemica che arriva mentre un'armata attraversa oggi non la ferma (si controlla solo all'ordine).
 - [x] **Manica senza traghetto** (per la Gran Bretagna serve uno sbarco) e **isole lontane** (Baleari, Creta, Egeo, Ionie,
   Gotland, Orcadi, Shetland, Ebridi) raggiungibili solo con i trasporti: confermato il 5/12.

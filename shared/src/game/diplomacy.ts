@@ -149,34 +149,6 @@ export function proposalMissing(state: GameState, from: NationId, to: NationId, 
   }
 }
 
-/** Risposta di un bot a una proposta: il motivo serve per la chat. */
-export function botAnswer(state: GameState, bot: NationId, from: NationId, kind: ProposalKind): { accept: boolean; reason: string } {
-  const r = relationOf(state, bot, from);
-  const warHours = r.war && r.warSince !== undefined ? (state.time - r.warSince) / 60 : 0;
-  switch (kind) {
-    case "truce":
-      return warHours >= DIPLOMACY.bot.truceAfterHours
-        ? { accept: true, reason: "Accettiamo la tregua." }
-        : { accept: false, reason: "È troppo presto per una tregua." };
-    case "peace":
-      return !r.war || warHours >= DIPLOMACY.bot.peaceAfterDays * 24
-        ? { accept: true, reason: "Accettiamo la pace." }
-        : { accept: false, reason: "Non siamo ancora pronti a fare la pace." };
-    case "sharedVision":
-      return { accept: true, reason: "Condividiamo volentieri le nostre mappe." };
-    case "passage":
-      return r.alliance
-        ? { accept: true, reason: "Il passaggio è concesso." }
-        : { accept: false, reason: "Il passaggio lo concediamo solo ai nostri alleati." };
-    case "alliance": {
-      const theirs = new Set(enemiesOf(state, from));
-      return enemiesOf(state, bot).some((e) => theirs.has(e))
-        ? { accept: true, reason: "Contro il nemico comune, siamo con voi." }
-        : { accept: false, reason: "Non vediamo motivi per un'alleanza." };
-    }
-  }
-}
-
 /** Effetti di una proposta accettata. Modifica `state` (una copia di lavoro). */
 export function applyAgreement(state: GameState, a: NationId, b: NationId, kind: ProposalKind, time: number): void {
   const key = pairKey(a, b);

@@ -1,0 +1,85 @@
+// Bot delle nazioni senza giocatore: carattere e soglie della diplomazia (5/12/2026, docs/game-design.md §11).
+// Ogni giorno un bot guarda, per ogni altra nazione, l'opinione che ne ha più la paura (quanto l'altro blocco è più forte
+// del suo) e decide: proposte, risposte, embargo, regole negli stretti, revoca degli accordi, guerra.
+
+export type BotPersonality = "aggressive" | "opportunist" | "cautious" | "neutral";
+
+export const PERSONALITY_NAMES: Record<BotPersonality, string> = {
+  aggressive: "aggressiva",
+  opportunist: "opportunista",
+  cautious: "prudente",
+  neutral: "neutrale",
+};
+
+/** Soglie di un carattere. Le soglie si confrontano con l'atteggiamento: opinione + paura (tranne la guerra: solo opinione). */
+export interface PersonalityRules {
+  /** Dichiara guerra a un confinante con l'opinione sotto questa soglia, se il suo blocco è `warRatio` volte più forte. */
+  war: number;
+  warRatio: number;
+  /** Propone o accetta un'alleanza da questo atteggiamento (con un nemico in comune, o 30 punti più su senza). */
+  alliance: number;
+  /** Propone o accetta il diritto di passaggio (gli alleati sempre). */
+  passage: number;
+  /** Propone o accetta la mappa condivisa. */
+  sharedVision: number;
+  /** Mette l'embargo sotto questa soglia (lo toglie 20 punti più su). */
+  embargo: number;
+  /** Negli stretti che controlla: pedaggio sotto `toll`, sequestro sotto `seize`. */
+  toll: number;
+  seize: number;
+  /** Accetta (o propone) la tregua dopo tante ore di guerra, la pace dopo tanti giorni; prima se sta perdendo. */
+  truceHours: number;
+  peaceDays: number;
+  /** Quanto pesa la paura: 0 = mai, 1 = normale, 2 = molto. */
+  fear: number;
+}
+
+export const PERSONALITIES: Record<BotPersonality, PersonalityRules> = {
+  aggressive: { war: -40, warRatio: 1.5, alliance: 40, passage: 45, sharedVision: 30, embargo: -30, toll: -20, seize: -50, truceHours: 48, peaceDays: 5, fear: 0.5 },
+  opportunist: { war: -30, warRatio: 2, alliance: 30, passage: 40, sharedVision: 25, embargo: -25, toll: -15, seize: -45, truceHours: 24, peaceDays: 3, fear: 1 },
+  cautious: { war: -70, warRatio: 3, alliance: 25, passage: 40, sharedVision: 20, embargo: -40, toll: -40, seize: -70, truceHours: 12, peaceDays: 2, fear: 1.5 },
+  neutral: { war: -1000, warRatio: Infinity, alliance: 70, passage: 60, sharedVision: 40, embargo: -60, toll: -30, seize: -1000, truceHours: 6, peaceDays: 1, fear: 2 },
+};
+
+/** Carattere di partenza per nazione (le altre: prudenti). Cambierà con gli eventi della partita storica. */
+const NATION_PERSONALITIES: Record<string, BotPersonality> = {
+  GER: "aggressive",
+  SOV: "aggressive",
+  ITA: "opportunist",
+  HUN: "opportunist",
+  BGR: "opportunist",
+  ROU: "opportunist",
+  ALB: "opportunist",
+  CHE: "neutral",
+  SWE: "neutral",
+  IRL: "neutral",
+  PRT: "neutral",
+  TUR: "neutral",
+  ESP: "neutral",
+};
+
+export function personalityOf(nation: string): BotPersonality {
+  return NATION_PERSONALITIES[nation] ?? "cautious";
+}
+
+export const BOTS = {
+  /**
+   * I bot dichiarano guerra da soli. Spento finché non sapranno muovere le armate (strati "difesa" e "attacco"):
+   * una guerra che nessuno combatte non ha senso.
+   */
+  declareWars: false,
+  /** Paura: punti di atteggiamento per ogni raddoppio della forza dell'altro blocco sul proprio (× il peso del carattere), fino a `fearMax`. */
+  fearPerDouble: 12,
+  fearMax: 40,
+  /** Sta perdendo una guerra: il suo blocco è sotto questa frazione di quello nemico (tregua e pace subito). */
+  losingRatio: 0.6,
+  /** Dopo un rifiuto non ripropone la stessa cosa alla stessa nazione per tanti giorni. */
+  retryDays: 7,
+  /** Al massimo tante proposte nuove al giorno per bot (così non riempiono di messaggi i giocatori). */
+  proposalsPerDay: 1,
+  /** Pedaggio che mette un bot negli stretti. */
+  tollRate: 0.2,
+  /** Forza: ogni nave vale tanti punti, ogni aereo tanti (le armate: attacco + difesa contro i non corazzati, per la vita). */
+  shipPower: 6,
+  aircraftPower: 3,
+} as const;

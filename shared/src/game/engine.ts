@@ -13,6 +13,7 @@ import type { NavData } from "../nav/types.js";
 import { airOps, evacuateBases, nextAirEvent } from "./air.js";
 import { CONVOY, isShipType } from "../data/naval.js";
 import { convoyOps, dispatchConvoys, nextConvoyEvent } from "./convoys.js";
+import { botDiplomacy } from "./bots.js";
 import { navalFight } from "./navalCombat.js";
 import { embark, marchPlan, nextTransportEvent, transportOps } from "./amphibious.js";
 import { dockedFleet, harborPoint, navalOps, newFleet, newShip, nextNavalEvent } from "./navy.js";
@@ -221,7 +222,11 @@ export function advance(state: GameState, world: EngineWorld, until: number, eco
       applyTradeTick(s, map, ticksPerDay, economy, world.nav);
       if (t % CONVOY.departEveryMinutes === 0) dispatchConvoys(s, world, t);
       if (t % economy.dayMinutes === 0 && updateMorale(s, world, t)) rates = netPerDayByNation(map, s, economy);
-      if (t % economy.dayMinutes === 0) settleOpinions(s);
+      if (t % economy.dayMinutes === 0) {
+        settleOpinions(s);
+        // Diplomazia dei bot (bots.ts): decidono dopo che le opinioni si sono assestate.
+        if (botDiplomacy(s, world, t)) rates = netPerDayByNation(map, s, economy);
+      }
     }
   }
   s.time = until;

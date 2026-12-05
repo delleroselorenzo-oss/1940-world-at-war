@@ -10,6 +10,8 @@ import {
   isHuman,
   leaderAt,
   opinionOf,
+  PERSONALITY_NAMES,
+  personalityOf,
   pairKey,
   straitControllers,
   relationOf,
@@ -159,7 +161,7 @@ function NationList({ map, game, onNation }: { map: LoadedMap; game: GameState; 
               <span className="nation-list-text">
                 <strong>{n.name}</strong>
                 <span className="muted small">
-                  {leader?.name ?? ""} · {isHuman(game, n.id) ? "giocatore" : "computer"}
+                  {leader?.name ?? ""} · {isHuman(game, n.id) ? "giocatore" : `computer, ${PERSONALITY_NAMES[personalityOf(n.id)]}`}
                 </span>
               </span>
               <span className="tags">
@@ -286,7 +288,8 @@ function NationDetail({
       </p>
       <p className="muted small">
         Da −100 a +100: scende con guerre, embargo, pedaggi e sequestri nei tuoi stretti; sale con accordi e scambi in borsa; ogni
-        giorno torna un po' verso la base (dottrine uguali o diverse). I computer la useranno per decidere guerre e accordi.
+        giorno torna un po' verso la base (dottrine uguali o diverse). I computer la usano, insieme alla paura dei più forti, per
+        decidere accordi, embargo e regole negli stretti.
       </p>
       <div className="diplomacy-actions">
         {r.war && [propose("truce"), propose("peace")]}
@@ -428,7 +431,12 @@ function Chat({
           ),
         )}
       </ul>
-      {!isHuman(game, nation) && <p className="muted small">Nazione guidata dal computer: risponde alle proposte, non ai messaggi.</p>}
+      {!isHuman(game, nation) && (
+        <p className="muted small">
+          Nazione guidata dal computer, di carattere {PERSONALITY_NAMES[personalityOf(nation)]}: risponde alle proposte (non ai messaggi) e
+          ogni giorno a mezzanotte prende le sue decisioni.
+        </p>
+      )}
       <form
         className="chat-form"
         onSubmit={(e) => {

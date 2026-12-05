@@ -63,8 +63,12 @@ describe("proposte ai bot", () => {
     expect(mayEnter(g, "AAA", "BBB")).toBe(false);
   });
 
-  it("il bot condivide la mappa ma il passaggio lo dà solo agli alleati", () => {
+  it("il bot condivide la mappa con chi gli piace abbastanza; passaggio e alleanza chiedono di più", () => {
+    // Opinione di partenza +10 (stessa dottrina): non basta per la mappa condivisa di un bot prudente (20).
     let g = order(newGame(), { type: "propose", to: "BBB", kind: "sharedVision" });
+    expect(hasAgreement(g, "AAA", "BBB", "sharedVision")).toBe(false);
+    g = { ...g, proposals: [], opinions: { "BBB>AAA": 25 } };
+    g = order(g, { type: "propose", to: "BBB", kind: "sharedVision" });
     expect(hasAgreement(g, "AAA", "BBB", "sharedVision")).toBe(true);
     g = order(g, { type: "propose", to: "BBB", kind: "passage" });
     expect(hasAgreement(g, "AAA", "BBB", "passage")).toBe(false);

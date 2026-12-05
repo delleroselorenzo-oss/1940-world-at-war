@@ -1,10 +1,11 @@
 import { MORALE } from "../data/morale.js";
+import { OPINION } from "../data/diplomacy.js";
 import { UNIT_TYPES } from "../data/units.js";
 import type { MapData, NationId, ProvinceId } from "../map/types.js";
 import { flatKm, provinceIdAt } from "../nav/grid.js";
 import type { NavData } from "../nav/types.js";
 import { effectiveLevel } from "./buildings.js";
-import { atWar, hasAgreement } from "./diplomacy.js";
+import { atWar, changeOpinion, hasAgreement } from "./diplomacy.js";
 import { MinHeap } from "../nav/heap.js";
 import { mapIndex } from "./mapIndex.js";
 import { armyPosition } from "./movement.js";
@@ -218,6 +219,9 @@ export function militiaStrength(state: GameState, map: MapData, id: ProvinceId, 
 export function applyCityTaken(state: GameState, map: MapData, cityId: ProvinceId, to: NationId): boolean {
   const index = mapIndex(map).provinces;
   if (index.get(cityId)?.type !== "urban") return false;
+  // Opinione: chi perde la città, e tutti gli altri un po' (un conquistatore fa paura).
+  const from = index.get(cityId)!.nation;
+  for (const n of Object.keys(state.nations)) if (n !== to) changeOpinion(state, n, to, n === from ? OPINION.cityLost : OPINION.cityAlarm);
   for (const [id, ps] of Object.entries(state.provinces)) {
     const home = index.get(id)?.nation;
     if (ps.owner === to && home && home !== to) state.provinces[id] = { ...ps, morale: Math.min(100, ps.morale + MORALE.cityTakenBonus) };

@@ -11,7 +11,6 @@ import {
   addChatMessage,
   applyAgreement,
   atWar,
-  botAnswer,
   changeOpinion,
   closeProposal,
   hasEmbargo,
@@ -33,6 +32,7 @@ import { armyPosition, moverOf, scheduleRoute } from "./movement.js";
 import type { AgreementKind, Army, ArmyId, FireMode, Fleet, FleetId, GameState, ProposalKind, Squadron, SquadronId, StraitPolicy, WorkType } from "./state.js";
 import { importCapacityPerDay } from "./trade.js";
 import { seaImportsPerDay, sendTopUpConvoy } from "./convoys.js";
+import { botAnswer } from "./botMind.js";
 import { availableWorks, countRole, workMinutes } from "./works.js";
 import { marchPlan } from "./amphibious.js";
 import { MAX_WAYPOINTS, marchPlanVia, remainingVia, replanMarches, validWaypoints } from "./waypoints.js";
@@ -623,6 +623,9 @@ function setImport(state: GameState, map: MapData, nav: NavData | undefined, nat
 }
 
 function propose(state: GameState, nation: NationId, to: NationId, kind: ProposalKind): OrderResult {
+  // L'altro ha già proposto la stessa cosa: proporla vale come accettarla.
+  const theirs = state.proposals.find((p) => p.status === "pending" && p.from === to && p.to === nation && p.kind === kind);
+  if (theirs) return answerProposal(state, nation, theirs.id, true);
   const missing = proposalMissing(state, nation, to, kind);
   if (missing) return fail(missing);
   const next: GameState = { ...state, relations: { ...state.relations }, events: [...state.events] };

@@ -144,9 +144,14 @@ describe("convogli", () => {
 const STRAIT = { id: "s1", name: "Stretto di prova", at: cell(21, 3), provinces: ["B1"] };
 const straitWorld = { ...world, nav: { ...world.nav!, sea: { ...world.nav!.sea!, straits: [STRAIT] } } };
 
-/** Convoglio di AAA partito a mezzanotte, che passa dallo stretto a metà del viaggio. */
+/**
+ * Convoglio di AAA partito a mezzanotte, che passa dallo stretto a metà del viaggio. Le regole negli stretti del test si
+ * rimettono dopo la mezzanotte: lì il bot BBB decide le sue.
+ */
 function throughStrait(game: GameState): GameState {
+  const policies = game.straitPolicies;
   game = advance(game, straitWorld, DAY);
+  game.straitPolicies = policies;
   const [c] = convoys(game);
   const v = c!.voyage!;
   c!.convoy!.straits = [{ strait: "s1", time: (v.times[0]! + v.times[v.times.length - 1]!) / 2 }];

@@ -18,15 +18,6 @@ export const DIPLOMACY = {
   messageMaxLength: 500,
   /** Proposte già chiuse (accettate, rifiutate, scadute) tenute nello storico. */
   proposalsKept: 200,
-  /**
-   * Come rispondono i bot finché non avranno un comportamento proprio:
-   * tregua dopo tante ore di guerra, pace dopo tanti giorni; visione condivisa sì;
-   * passaggio solo agli alleati; alleanza solo con chi ha un nemico in comune.
-   */
-  bot: {
-    truceAfterHours: 24,
-    peaceAfterDays: 3,
-  },
 } as const;
 
 /**
@@ -53,6 +44,9 @@ export const OPINION = {
   truce: 5,
   agreement: 10,
   alliance: 20,
+  /** Città conquistata: chi la perde verso il conquistatore, e tutte le altre nazioni (allarme). */
+  cityLost: -10,
+  cityAlarm: -2,
   /** Scambio in borsa (tutte e due). */
   trade: 1,
 } as const;
