@@ -42,7 +42,9 @@ export interface LocalGame {
  * Partita locale nel browser: il motore di /shared fa i conti, qui si gestiscono
  * il passare del tempo reale e il salvataggio. Più avanti lo stesso ruolo lo avrà il server.
  */
-export function useLocalGame(map: LoadedMap): LocalGame {
+/** `fresh`: la mappa è stata appena scelta nella Nuova partita, quindi non si riprende il salvataggio di quella mappa. */
+export function useLocalGame(map: LoadedMap, options: { fresh?: boolean } = {}): LocalGame {
+  const fresh = options.fresh ?? false;
   const [state, setState] = useState<GameState | null>(null);
   const [now, setNow] = useState(0);
   const [offline, setOffline] = useState<OfflineReport | null>(null);
@@ -50,6 +52,7 @@ export function useLocalGame(map: LoadedMap): LocalGame {
 
   // Al caricamento: riprende la partita salvata e recupera il tempo trascorso offline.
   useEffect(() => {
+    if (fresh) return;
     const loaded = loadGame(map.data.id);
     if (!loaded) return;
     // Un salvataggio di una mappa più vecchia non ha le province nuove: senza, le armate non ci possono entrare.
@@ -67,7 +70,7 @@ export function useLocalGame(map: LoadedMap): LocalGame {
     }
     setState(caught);
     setNow(minutes);
-  }, [map, world]);
+  }, [map, world, fresh]);
 
   // Mentre si gioca: ogni secondo la partita avanza (arrivi, arruolamenti, tick di produzione).
   const stateRef = useRef(state);

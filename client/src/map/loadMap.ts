@@ -38,11 +38,40 @@ const SCENARIOS = import.meta.glob<Scenario>("../../../data/maps/*/scenario.json
 
 export const DEFAULT_MAP_ID = "europe-1933";
 
-/** Mappe disponibili (cartelle con `map.json`). */
-export function availableMaps(): string[] {
+/** Nomi delle mappe nella Nuova partita (6/12/2026): l'Europa per la fiction, il mondo per la storica. */
+const MAP_LABELS: Record<string, string> = { "europe-1933": "Europa 1933", "world-1939": "Mondo 1939" };
+
+/** Mappe disponibili (cartelle con `map.json`: il mondo c'è solo dopo `npm run build:world -w data`). */
+export function availableMaps(): { id: string; label: string }[] {
   return Object.keys(FILES)
     .filter((k) => k.endsWith("/map.json"))
-    .map((k) => k.split("/").at(-2)!);
+    .map((k) => k.split("/").at(-2)!)
+    .sort((a, b) => (a === DEFAULT_MAP_ID ? -1 : b === DEFAULT_MAP_ID ? 1 : a.localeCompare(b)))
+    .map((id) => ({ id, label: MAP_LABELS[id] ?? id }));
+}
+
+const LAST_MAP_KEY = "waw.last-map";
+
+/** La mappa con cui aprire il gioco: quella dell'indirizzo (?map=…), altrimenti l'ultima scelta, altrimenti l'Europa. */
+export function initialMapId(): string {
+  const ids = availableMaps().map((m) => m.id);
+  const fromUrl = new URLSearchParams(window.location.search).get("map");
+  if (fromUrl && ids.includes(fromUrl)) return fromUrl;
+  let last: string | null = null;
+  try {
+    last = localStorage.getItem(LAST_MAP_KEY);
+  } catch {
+    // Archivio non disponibile (navigazione privata): si parte dall'Europa.
+  }
+  return last && ids.includes(last) ? last : DEFAULT_MAP_ID;
+}
+
+export function rememberMap(mapId: string): void {
+  try {
+    localStorage.setItem(LAST_MAP_KEY, mapId);
+  } catch {
+    // Non importa: la prossima volta si riparte dall'Europa.
+  }
 }
 
 function fileUrl(mapId: string, name: string): string {

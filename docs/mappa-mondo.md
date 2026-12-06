@@ -131,11 +131,17 @@ semplice e regole automatiche**.
    (`oilReserveMt`, milioni di tonnellate con la scala della produzione: Giappone 4,5, Regno Unito 7, Francia 3,
    Germania 2,3, Italia 1,4); aerei 100 per unità; divisioni italiane a tre quarti (`armyScale`). Con tutto in porto e a
    terra il denaro speso va dal 10% (Stati Uniti) al 79% (Italia) e al 90% (Romania, Jugoslavia); il petrolio basta per
-   anni al Giappone, circa 500 giorni all'Italia. **Problemi aperti**: la distribuzione delle risorse sulla mappa del
-   mondo (Germania con poco metallo e pochi beni, Svezia senza ferro, Finlandia senza metallo: serve per regioni
-   industriali e minerarie vere); le nazioni minuscole (Islanda, Oman, Bhutan, Tibet) non pagano neanche un presidio;
-   un pezzetto sovietico di 300 km² sulla costa della Prussia Orientale. **Da fare**: edifici, capi fuori dall'Europa
-   (fase 6).
+   anni al Giappone, circa 500 giorni all'Italia.
+   **Risorse per bacini veri** (6/12/2026, `config.json` → `resources.regions`): circa 150 bacini industriali (beni:
+   Ruhr-Renania, Sassonia, Midlands, Parigi, Milano, Kantō, Detroit…) e minerari (metallo: Kiruna, Lorena, Alta Slesia,
+   Donbass, Urali, Katanga, Chuquicamata, stagno malese e boliviano…); le miniere in zone vuote hanno una produzione
+   minima (`Province.mainMinimum`: Kiruna 5.000 al giorno); fuori dai bacini la capitale fa beni e le prime città
+   beni, cibo, metallo; ogni nazione ha almeno una provincia per risorsa. Germania 58.700 beni e 20.700 metallo (prima
+   9.800 e 6.500), Svezia 5.000 metallo (prima 600). Presidi delle nazioni che non pagano neanche una fanteria: nessuno.
+   Tolto il pezzetto sovietico sulla costa della Prussia Orientale (le terre scoperte non fanno territorio a sé).
+   **Restano** (accettati): le nazioni di una provincia sola fanno una risorsa sola (Lussemburgo, Estonia, Danzica,
+   Slovacchia, America centrale: cibo o beni in rosso); la Cina non produce beni (li dava l'aiuto estero).
+   **Da fare**: edifici, capi fuori dall'Europa (fase 6).
 8. **Storia**: eventi e scenari (§13 del game design), dopo.
 
 Dopo la fase 1 la mappa è già guardabile; dopo la 3 è giocabile via terra.

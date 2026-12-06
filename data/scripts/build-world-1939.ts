@@ -102,7 +102,19 @@ interface Config {
    */
   keep?: { name: string; at: LngLat; grow?: number }[];
   modernTowns?: { names: string[] };
-  resources: { cityOrder: MainResourceId[]; ruralShare: number; ruralWeights: Partial<Record<MainResourceId, number>>; overrides: Record<string, MainResourceId> };
+  resources: {
+    /** Città senza bacino: beni se il PIL pro capite arriva a `richCityGdp`, altrimenti cibo. */
+    richCityGdp: number;
+    ruralShare: number;
+    ruralWeights: Partial<Record<MainResourceId, number>>;
+    overrides: Record<string, MainResourceId>;
+    /**
+     * Bacini industriali e minerari veri (6/12/2026): [nome, risorsa, lng, lat, km, minimo al giorno?]. Una provincia
+     * prende la risorsa del bacino che la contiene o del più vicino entro `km` dal suo centro; le miniere in zone poco
+     * abitate hanno una produzione minima (`Province.mainMinimum`).
+     */
+    regions: [string, MainResourceId, number, number, number, number?][];
+  };
 }
 type UnitProps = { cntry_name: string; capname: string; caplong: number; caplat: number; gwcode: number; gwsdate: string; gwedate: string };
 type RegionProps = { name: string; name_it?: string | null; adm0_a3: string; admin: string };
@@ -553,7 +565,7 @@ function main() {
     p.resource = "oil";
     p.oilMtPerYear = Math.round(((p.oilMtPerYear ?? 0) + f.mt) * 100) / 100;
   }
-  assignResources(provinces, config.resources);
+  assignResources(provinces, config.resources, (at) => byId.get(idOf.get(shapeRaster.valueAt(at[0], at[1])) ?? ""));
   const side = (v: number) => idOf.get(v) ?? "";
   const borders = topo.chains
     .filter((c) => idOf.has(c.left) || idOf.has(c.right))
@@ -826,7 +838,9 @@ function absorbFragments(provOf: Int32Array, finals: Final[], width: number, hei
       const b = biggest.get(u);
       if (b === undefined || km2 > total.get(b)!) biggest.set(u, prov);
     }
-    const keep = (prov: number) => biggest.get(finals[prov]!.unit) === prov && total.get(prov)! >= 300;
+    // Le terre scoperte prese dal paese di Natural Earth non sono territori veri: un loro pezzetto staccato (la costa di
+    // Kaliningrad, russa oggi) passa alla provincia confinante.
+    const keep = (prov: number) => biggest.get(finals[prov]!.unit) === prov && total.get(prov)! >= 300 && !units[finals[prov]!.unit - 1]!.fallback;
     let changed = 0;
     for (const p of parts) {
       const stray = p.km2 < largest.get(p.prov)! || (total.get(p.prov)! < TINY_KM2 && !keep(p.prov));
@@ -852,21 +866,42 @@ function absorbFragments(provOf: Int32Array, finals: Final[], width: number, hei
  * capitale per prima); una parte delle province rurali (`ruralShare`) ne ha una scelta con i pesi `ruralWeights`. Il
  * petrolio c'è solo nei giacimenti veri. Tutto deterministico (stesso risultato a ogni generazione).
  */
-function assignResources(provinces: Province[], config: Config["resources"]): void {
+function assignResources(provinces: Province[], config: Config["resources"], provinceAt: (at: LngLat) => Province | undefined): void {
   const byId = new Map(provinces.map((p) => [p.id, p]));
   for (const [id, resource] of Object.entries(config.overrides)) {
     const p = byId.get(id);
     if (p && p.resource !== "oil") p.resource = resource;
   }
+  // Bacini veri: la provincia che contiene il punto, poi quelle col centro entro il raggio (vince il bacino più vicino).
+  const fromRegion = new Map<Province, { resource: MainResourceId; km: number; minimum?: number }>();
+  for (const [, resource, lng, lat, km, minimum] of config.regions) {
+    const at: LngLat = [lng, lat];
+    const home = provinceAt(at);
+    if (home) fromRegion.set(home, { resource, km: -1, minimum });
+    for (const p of provinces) {
+      const d = haversineKm(p.center, at);
+      if (d > km) continue;
+      const best = fromRegion.get(p);
+      if (!best || d < best.km) fromRegion.set(p, { resource, km: d, minimum });
+    }
+  }
+  for (const [p, r] of fromRegion) {
+    if (p.resource) continue;
+    p.resource = r.resource;
+    if (r.minimum) p.mainMinimum = r.minimum;
+  }
+  // Città fuori dai bacini: in ogni nazione la capitale fa beni e le prime città coprono beni, metallo e cibo (come in
+  // Europa: anche una nazione povera mantiene la sua fanteria); le altre beni se ricche, cibo se povere.
   for (const nation of new Set(provinces.map((p) => p.nation))) {
     const cities = provinces
       .filter((p) => p.nation === nation && p.type === "urban")
       .sort((a, b) => Number(b.isCapital) - Number(a.isCapital) || b.population - a.population || a.id.localeCompare(b.id));
-    const used = new Set(cities.map((c) => c.resource).filter((r) => r !== null));
+    const has = new Set(provinces.filter((p) => p.nation === nation).map((p) => p.resource));
     for (const city of cities) {
       if (city.resource) continue;
-      city.resource = config.cityOrder.find((r) => !used.has(r)) ?? config.cityOrder[used.size % config.cityOrder.length]!;
-      used.add(city.resource);
+      const missing = city.isCapital ? "goods" : (["goods", "food", "metal"] as const).find((r) => !has.has(r));
+      city.resource = missing ?? (city.gdpPerCapita >= config.richCityGdp ? "goods" : "food");
+      has.add(city.resource);
     }
   }
   const weighted = Object.entries(config.ruralWeights) as [MainResourceId, number][];
@@ -881,6 +916,15 @@ function assignResources(provinces: Province[], config: Config["resources"]): vo
         p.resource = resource;
         break;
       }
+    }
+  }
+  // Ogni nazione ha almeno una provincia per ciascuna risorsa (la più popolosa ancora senza): niente Irlanda senza cibo.
+  for (const nation of new Set(provinces.map((p) => p.nation))) {
+    const own = provinces.filter((p) => p.nation === nation);
+    for (const r of ["food", "goods", "metal"] as const) {
+      if (own.some((p) => p.resource === r)) continue;
+      const free = own.filter((p) => !p.resource).sort((a, b) => b.population - a.population)[0];
+      if (free) free.resource = r;
     }
   }
 }

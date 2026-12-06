@@ -42,6 +42,11 @@ export interface Province {
   gdpPerCapita: number;
   /** Solo dove c'è un giacimento di petrolio: estrazione del 1938, in milioni di tonnellate all'anno. */
   oilMtPerYear?: number;
+  /**
+   * Produzione minima al giorno della risorsa principale (6/12/2026, mappa del mondo): le miniere vere in zone poco
+   * abitate (Kiruna, Katanga, il rame cileno), che con la regola degli abitanti renderebbero quasi niente.
+   */
+  mainMinimum?: number;
   /** Centro della provincia, dove stazionano le guarnigioni. */
   center: LngLat;
   areaKm2: number;

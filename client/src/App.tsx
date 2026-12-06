@@ -56,7 +56,7 @@ import { DiplomacyPanel } from "./DiplomacyPanel.js";
 import { ListsPanel } from "./ListsPanel.js";
 import { ProductionPanel } from "./ProductionPanel.js";
 import { useLocalGame } from "./game/useLocalGame.js";
-import { loadMap, type LoadedMap } from "./map/loadMap.js";
+import { availableMaps, initialMapId, loadMap, rememberMap, type LoadedMap } from "./map/loadMap.js";
 import { MapView, type MapViewHandle } from "./map/MapView.js";
 import type { RangeView } from "./map/RangeLayer.js";
 import type { MapWorks } from "./map/TerrainLayer.js";
@@ -128,12 +128,14 @@ type Crossing = "ford" | "around" | "build";
 export function App() {
   const [map, setMap] = useState<LoadedMap | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Mappa scelta (6/12/2026: Europa 1933 o Mondo 1939, nella Nuova partita); `fresh` = scelta dalla Nuova partita, quindi
+  // si resta nella creazione della partita invece di riprendere un salvataggio di quella mappa.
+  const [choice, setChoice] = useState(() => ({ mapId: initialMapId(), fresh: false }));
 
   useEffect(() => {
-    // Per le prove si può aprire un'altra mappa con ?map=<id> (6/12/2026: world-1939, la mappa del mondo grezza).
-    const mapId = new URLSearchParams(window.location.search).get("map") ?? undefined;
-    loadMap(mapId).then(setMap, (e: unknown) => setError(String(e)));
-  }, []);
+    setMap(null);
+    loadMap(choice.mapId).then(setMap, (e: unknown) => setError(String(e)));
+  }, [choice.mapId]);
 
   if (error)
     return (
@@ -147,7 +149,17 @@ export function App() {
         <p className="status">Caricamento della mappa…</p>
       </Shell>
     );
-  return <Game map={map} />;
+  return (
+    <Game
+      key={map.data.id}
+      map={map}
+      fresh={choice.fresh}
+      onChangeMap={(mapId) => {
+        rememberMap(mapId);
+        setChoice({ mapId, fresh: true });
+      }}
+    />
+  );
 }
 
 function Shell({ children, bar }: { children: ReactNode; bar?: ReactNode }) {
@@ -161,8 +173,8 @@ function Shell({ children, bar }: { children: ReactNode; bar?: ReactNode }) {
   );
 }
 
-function Game({ map }: { map: LoadedMap }) {
-  const game = useLocalGame(map);
+function Game({ map, fresh, onChangeMap }: { map: LoadedMap; fresh: boolean; onChangeMap(mapId: string): void }) {
+  const game = useLocalGame(map, { fresh });
   const { state } = game;
   const [selection, setSelection] = useState<Selection>(null);
   const [orderError, setOrderError] = useState<string | null>(null);
@@ -1023,7 +1035,10 @@ function Game({ map }: { map: LoadedMap }) {
       {!state && (
         <NationPicker
           map={map}
+          maps={availableMaps()}
+          onChangeMap={onChangeMap}
           onPick={(nation, options) => {
+            rememberMap(map.data.id);
             game.start(nation, options);
             const capital = map.nations.get(nation)?.capitalProvince;
             if (capital) {

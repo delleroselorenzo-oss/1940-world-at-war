@@ -34,8 +34,8 @@ export function provinceProductionPerDay(
   out.manpower = people * rates.manpowerPerThousand;
   out.money = people * development * rates.moneyPerThousand;
   if (province.resource === "oil") out.oil = state.wellsSabotaged ? 0 : (province.oilMtPerYear ?? 0) * rates.oilPerMt;
-  else if (province.resource === "food") out.food = Math.max(rates.mainMinimum, people * Math.sqrt(development) * rates.foodPerThousand);
-  else if (province.resource) out[province.resource] = Math.max(rates.mainMinimum, people * development * rates.industryPerThousand);
+  else if (province.resource === "food") out.food = Math.max(rates.mainMinimum, province.mainMinimum ?? 0, people * Math.sqrt(development) * rates.foodPerThousand);
+  else if (province.resource) out[province.resource] = Math.max(rates.mainMinimum, province.mainMinimum ?? 0, people * development * rates.industryPerThousand);
   }
 
   // Industria: più di tutto quello che la provincia produce (risorsa principale, petrolio compreso, e denaro);

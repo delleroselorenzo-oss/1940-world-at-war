@@ -94,8 +94,8 @@ export interface Scenario {
   armies?: ScenarioArmy[];
   /**
    * Le nazioni senza armate qui: al posto di quelle di regola un presidio nella capitale, tante fanterie quante ne paga
-   * `moneyShare` del denaro prodotto (da 1 a `max`), così le piccole nazioni non partono con un esercito che non possono
-   * mantenere.
+   * `moneyShare` del denaro prodotto (al massimo `max`, anche nessuna), così le piccole nazioni non partono con un
+   * esercito che non possono mantenere.
    */
   garrisons?: { moneyShare: number; max: number };
   fleets?: ScenarioFleet[];
@@ -211,7 +211,9 @@ export function applyScenario(state: GameState, map: MapData, scenario: Scenario
       if (listed.has(n.id) || !n.capitalProvince || state.provinces[n.capitalProvince]?.owner !== n.id) continue;
       for (const [id, a] of Object.entries(state.armies)) if (a.owner === n.id) delete state.armies[id];
       const money = nationProductionPerDay(map, state, n.id).money;
-      const count = Math.min(scenario.garrisons.max, Math.max(1, Math.floor((scenario.garrisons.moneyShare * money) / perInfantry)));
+      // Chi non può pagare neanche una fanteria (Islanda, Bhutan, Tibet) parte senza esercito.
+      const count = Math.min(scenario.garrisons.max, Math.floor((scenario.garrisons.moneyShare * money) / perInfantry));
+      if (count <= 0) continue;
       const capital = map.provinces.find((p) => p.id === n.capitalProvince)!;
       const army: Army = { id: `a${state.nextId++}`, owner: n.id, units: [], position: capital.center, move: null, attacking: false, halted: null, assault: false, useRail: false, departure: null, task: null };
       for (let i = 0; i < count; i++) army.units.push({ id: `u${state.nextId++}`, type: "infantry", hp: UNIT_TYPES.infantry.hp });

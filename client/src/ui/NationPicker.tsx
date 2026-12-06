@@ -10,10 +10,13 @@ type GameMode = "historic" | "fiction";
 
 interface NationPickerProps {
   map: LoadedMap;
+  /** Mappe tra cui scegliere (6/12/2026: Europa 1933 e Mondo 1939); cambiandola si carica l'altra. */
+  maps: { id: string; label: string }[];
+  onChangeMap(mapId: string): void;
   onPick(nation: NationId, options: { victoryPercent: number; playable: NationId[]; mode: GameMode }): void;
 }
 
-export function NationPicker({ map, onPick }: NationPickerProps) {
+export function NationPicker({ map, maps, onChangeMap, onPick }: NationPickerProps) {
   // Le nazioni con più città in alto.
   const nations = useMemo(() => {
     const provinces = map.data.provinces;
@@ -44,6 +47,30 @@ export function NationPicker({ map, onPick }: NationPickerProps) {
       <section className="picker" aria-labelledby="picker-title">
         <h2 id="picker-title">Nuova partita</h2>
         <p className="muted">{map.data.scenario?.name ?? "Europa, giugno 1933"}. Le nazioni non giocabili restano ferme finché non arriveranno i bot.</p>
+
+        {maps.length > 1 && (
+          <div className="picker-setting">
+            <strong>Mappa</strong>
+            <div className="tabs" role="radiogroup" aria-label="Mappa">
+              {maps.map((m) => (
+                <button
+                  key={m.id}
+                  role="radio"
+                  aria-checked={m.id === map.data.id}
+                  className={m.id === map.data.id ? "active" : ""}
+                  onClick={() => m.id !== map.data.id && onChangeMap(m.id)}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+            <p className="muted small">
+              {map.data.scenario
+                ? "Tutto il mondo con le colonie, dal 1° giugno 1939: confini, terre occupate, eserciti e flotte di quel giorno."
+                : "L'Europa del giugno 1933, con le città ritagliate e la rete delle strade vere."}
+            </p>
+          </div>
+        )}
 
         <div className="picker-setting">
           <strong>Tipo di partita</strong>
