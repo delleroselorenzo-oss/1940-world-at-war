@@ -1,0 +1,71 @@
+# Mappa del mondo per la partita storica (piano del 6/12/2026)
+
+La **partita storica** si gioca su tutto il mondo (1933, con le colonie), così ogni nazione ha i suoi equilibri veri:
+impero britannico e francese, Stati Uniti, Giappone, petrolio di Persia e Iraq, Suez. La **fiction** resta sulla mappa
+Europa 1933 di adesso, che è già pronta: con quella si prova il gioco nel frattempo.
+
+La mappa europea ci ha insegnato che le correzioni a mano, provincia per provincia, non scalano (la sola Norvegia ha
+preso giorni). Per il mondo si cambia metodo, guardando come fa il gioco di riferimento: **geometria volutamente
+semplice e regole automatiche**.
+
+## Decisioni (6/12/2026)
+
+1. **Geometria semplificata.** Coste e confini con pochi tratti dritti (tolleranza 5–10 km, come la costa dalmata del
+   riferimento); niente fiordi; le isole piccole (sotto 1.000–2.000 km²) spariscono.
+2. **La terra è l'unione delle province.** Oggi il disegno usa le coste dettagliate di Natural Earth e le province hanno
+   i loro confini, un po' diversi: da lì vengono terra sparsa, aloni, isolette fuori provincia e approdi in fondo ai
+   fiordi. Nel mondo la costa *è* il bordo delle province semplificate: quello che si vede, dove marciano le armate e
+   dove finisce il mare per le navi coincidono, e la regola degli approdi funziona da sola.
+3. **Province con un budget automatico.** Dalle regioni amministrative di Natural Earth, fuse da sole fino a una
+   dimensione obiettivo che dipende dalla popolazione: fitte in Europa, India, Cina orientale, costa est americana;
+   enormi in Siberia, Sahara, Amazzonia, Canada del nord. Obiettivo indicativo 1.500–2.000 province.
+4. **Città = provincia intera** (come nel riferimento): la provincia ha il segno di città, non c'è una provincia
+   piccola ritagliata. Quali città: per popolazione nel 1933 (regola del 6/12), con un minimo per nazione. La mappa
+   europea della fiction resta con le province-città ritagliate; si deciderà dopo una partita se cambiarla.
+5. **Strade come linee sul reticolato**, come in Europa: le truppe si muovono solo sulla rete. Ogni provincia è
+   collegata alle confinanti con una linea centro → confine in comune → centro; tempi dalla distanza e dal terreno;
+   ferrovia sì/no con una regola semplice. Niente strade vere da seguire e niente `links.config.json` da curare: se una
+   linea viene brutta si sposta il centro della provincia.
+6. **Solo i grandi fiumi**, ma con tutta la meccanica dei ponti, così il genio conta: una lista di fiumi (Reno, Danubio,
+   Vistola, Dnepr, Don, Volga, Nilo, Eufrate, Indo, Gange, Yangtze, Fiume Giallo, Mississippi, Missouri, San Lorenzo,
+   Paraná… da fissare). Ogni linea della rete che passa un grande fiume ha un ponte storico (le linee sono le strade
+   principali); i ponti si fanno saltare, il genio costruisce ponti di barche, si guada dove il ponte non c'è più.
+7. **Mare quasi tutto automatico.** Griglia di 0,25° (in Europa 0,1°); zone di mare dai poligoni dei mari con nome di
+   Natural Earth; a mano solo gli stretti chiave (Gibilterra, Suez, Panama, Bosforo e Dardanelli, Stretti danesi,
+   Manica, Otranto, Messina, Malacca, Sonda, Bab el-Mandeb, Hormuz, Tsushima, Bering…); la rete del mare
+   (`seaNetwork.ts`) è già automatica.
+8. **Terreno dipinto più grossolano**: stesso programma (`build-terrain-tiles.ts`), livello più fine a 400 m per pixel
+   (in Europa 100): circa 16 volte meno dati per area, su una terra circa 15 volte più grande.
+9. **Economia dai dati per stato**: popolazione e PIL 1933–38 per nazione (serie di Maddison) divisi tra le province in
+   base alla popolazione; a mano solo i giacimenti di petrolio veri (Texas, California, Venezuela, Messico, Persia,
+   Iraq, Baku, Grozny, Romania, Indie olandesi, Birmania).
+10. **Mappa che si srotola**: il mondo si ripete a destra e a sinistra, come nel riferimento (trascinando si gira il
+    mappamondo senza bordi). Proiezione cilindrica (tipo Miller), senza Antartide, latitudini più o meno da 56° S a 83° N.
+11. **Regola di lavoro**: tutto si costruisce da regole e si guarda il risultato da lontano. A mano solo i casi che
+    contano per il gioco (uno stretto, una capitale, il centro di una provincia); quando una regola sbaglia si corregge
+    la regola, non il caso.
+
+## Fasi
+
+0. **Preparazione.** Script delle mappe per più mappe (`world-1933` accanto a `europe-1933`, librerie in comune);
+   la longitudine che si ripete in `shared/src/nav/` (distanze, griglia, percorsi che passano il bordo) e nel client
+   (camera, disegno ripetuto, ricerca della provincia sotto il puntatore). Va fatto per primo, perché tocca tutto.
+1. **Province e confini.** Stati del 1933 con le colonie da CShapes 2.0 (la fonte che usiamo già, copre il mondo);
+   regioni fuse al budget; semplificazione che tiene i lati in comune (`lib/topology.ts`), così due province
+   confinanti restano attaccate; isole piccole tolte.
+2. **Città ed economia.**
+3. **Rete**: linee tra le province, grandi fiumi e ponti, ferrovie.
+4. **Mare**: zone, stretti, approdi, rete del mare, porte e convogli (nel mondo il "resto del mondo" del mercato estero
+   è in gran parte sulla mappa: da rivedere quali porte restano).
+5. **Terreno dipinto.**
+6. **Nazioni**: circa 65 stati indipendenti nel 1933 più le colonie; capi, bandiere, dottrine, carattere dei bot,
+   nazioni giocabili.
+7. **Storia**: eventi e scenari (§13 del game design), dopo.
+
+Dopo la fase 1 la mappa è già guardabile; dopo la 3 è giocabile via terra.
+
+## Da decidere strada facendo
+
+- Dimensione delle province e numero delle città (si prova e si guarda).
+- Quali colonie sono province del padrone e quali stati a sé (Egitto, Iraq, Manciukuò…).
+- Velocità di movimento: con province molto più grandi forse serve un fattore diverso da `MOVEMENT.speedFactor`.
