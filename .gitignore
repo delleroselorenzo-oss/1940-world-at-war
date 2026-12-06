@@ -21,3 +21,4 @@ client/public/cities/
 data/maps/world-1939/*
 !data/maps/world-1939/config.json
 !data/maps/world-1939/scenario.json
+.Rhistory

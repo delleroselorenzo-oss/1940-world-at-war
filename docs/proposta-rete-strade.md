@@ -93,7 +93,7 @@ Ogni passo si chiude con test e prova nel browser, come sempre. √à il lavoro pi√
 
 `npm run build:links -w data` (`data/scripts/build-links.ts`) genera `data/maps/europe-1933/links.json`; sulla mappa si accende col pulsante **Rete**. Il movimento non la usa ancora.
 
-![Anteprima della rete](proposta-rete-anteprima.jpg)
+![Anteprima della rete](screenshots/proposta-rete-anteprima.jpg)
 
 Numeri della prima bozza:
 - **839 collegamenti** tra 347 province, in media 4,8 vicini ciascuna.
