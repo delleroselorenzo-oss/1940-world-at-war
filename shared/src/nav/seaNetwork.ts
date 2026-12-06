@@ -1,5 +1,6 @@
+import { lerpLngLat, lngDelta, wrapDeg } from "../geo.js";
 import type { LngLat, ProvinceId } from "../map/types.js";
-import { cellAt, cellCenter, flatKm } from "./grid.js";
+import { cellAt, cellCenter, colDelta, flatKm, neighborCell } from "./grid.js";
 import { MinHeap } from "./heap.js";
 import type { NavData } from "./types.js";
 
@@ -71,21 +72,23 @@ function lineAlong(nav: NavData, a: LngLat, b: LngLat): { clear: boolean; strait
   const sea = nav.sea!;
   const { width } = nav.grid;
   const straits = new Set<number>();
-  const samples = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (nav.grid.step / 4)));
+  const samples = Math.max(1, Math.ceil(Math.hypot(lngDelta(a, b), b[1] - a[1]) / (nav.grid.step / 4)));
   const ca = cellAt(nav, a);
   const cb = cellAt(nav, b);
   let prev = -1;
   for (let k = 0; k <= samples; k++) {
     const t = k / samples;
-    const cell = cellAt(nav, [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+    const cell = cellAt(nav, lerpLngLat(a, b, t));
     if (cell === prev) continue;
     const endpoint = cell === ca || cell === cb;
     if (cell < 0 || (!endpoint && !isWater(nav, cell))) return { clear: false, straits };
     if (prev >= 0) {
-      const dc = (cell % width) - (prev % width);
-      const dr = Math.floor(cell / width) - Math.floor(prev / width);
+      const dc = colDelta(nav, prev, cell);
+      const pr = Math.floor(prev / width);
+      const dr = Math.floor(cell / width) - pr;
       // In diagonale solo senza tagliare un angolo di terra.
-      if (dc && dr && !endpoint && (!isWater(nav, prev + dc) || !isWater(nav, prev + dr * width))) return { clear: false, straits };
+      if (dc && dr && !endpoint && (!isWater(nav, neighborCell(nav, prev % width, pr, dc, 0)) || !isWater(nav, neighborCell(nav, prev % width, pr, 0, dr))))
+        return { clear: false, straits };
     }
     const s = sea.strait[cell] ?? 0;
     if (s > 0) straits.add(s - 1);
@@ -109,15 +112,14 @@ function cellsFromLand(nav: NavData): Int32Array {
     const c = queue[i]!;
     const x = c % width;
     const y = Math.floor(c / width);
-    for (const [nx, ny] of [
-      [x + 1, y],
-      [x - 1, y],
-      [x, y + 1],
-      [x, y - 1],
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
     ] as const) {
-      if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
-      const m = ny * width + nx;
-      if (dist[m]! >= 0) continue;
+      const m = neighborCell(nav, x, y, dx, dy);
+      if (m < 0 || dist[m]! >= 0) continue;
       dist[m] = dist[c]! + 1;
       queue.push(m);
     }
@@ -145,12 +147,9 @@ function cellPath(nav: NavData, from: number, to: number): LngLat[] | null {
     for (let dr = -1; dr <= 1; dr++)
       for (let dc = -1; dc <= 1; dc++) {
         if (!dc && !dr) continue;
-        const nc = c + dc;
-        const nr = r + dr;
-        if (nc < 0 || nr < 0 || nc >= width || nr >= height) continue;
-        const next = nr * width + nc;
-        if (done[next] || !isWater(nav, next)) continue;
-        if (dc && dr && (!isWater(nav, r * width + nc) || !isWater(nav, nr * width + c))) continue;
+        const next = neighborCell(nav, c, r, dc, dr);
+        if (next < 0 || done[next] || !isWater(nav, next)) continue;
+        if (dc && dr && (!isWater(nav, neighborCell(nav, c, r, dc, 0)) || !isWater(nav, neighborCell(nav, c, r, 0, dr)))) continue;
         const g = cost[cell]! + flatKm(cellCenter(nav, cell), cellCenter(nav, next));
         if (g >= cost[next]!) continue;
         cost[next] = g;
@@ -459,11 +458,11 @@ export function attachToSeaNetwork(net: SeaNetwork, at: LngLat, usable: (e: SeaE
       const p = e.points[s - 1]!;
       const q = e.points[s]!;
       const seg = flatKm(p, q);
-      const dx = q[0] - p[0];
+      const dx = lngDelta(p, q);
       const dy = q[1] - p[1];
       const len2 = dx * dx + dy * dy;
-      const u = len2 > 0 ? Math.max(0, Math.min(1, ((at[0] - p[0]) * dx + (at[1] - p[1]) * dy) / len2)) : 0;
-      const point: LngLat = [p[0] + dx * u, p[1] + dy * u];
+      const u = len2 > 0 ? Math.max(0, Math.min(1, (lngDelta(p, at) * dx + (at[1] - p[1]) * dy) / len2)) : 0;
+      const point: LngLat = [wrapDeg(p[0] + dx * u), p[1] + dy * u];
       const off = flatKm(at, point);
       if (!best || off < best.offKm) best = { edge: i, km: along + seg * u, at: point, offKm: off };
       along += seg;
@@ -482,7 +481,7 @@ function slice(e: SeaEdge, from: number, to: number): LngLat[] {
       const seg = flatKm(p, q);
       if (along + seg >= km || s === e.points.length - 1) {
         const u = seg > 0 ? Math.max(0, Math.min(1, (km - along) / seg)) : 0;
-        return [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u];
+        return lerpLngLat(p, q, u);
       }
       along += seg;
     }

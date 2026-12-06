@@ -1,3 +1,4 @@
+import { lerpLngLat, lngDelta } from "../geo.js";
 import { landShare, MOVEMENT, travelKmh } from "../data/movement.js";
 import { NAVAL } from "../data/naval.js";
 import { roadSpeedFactor } from "../data/terrain.js";
@@ -121,7 +122,7 @@ function networkOf(nav: NavData): Net | null {
         const byKind = new Map<number, { cell: number; count: number }>();
         for (let k = 0; k < n; k++) {
           const t = (k + 0.5) / n;
-          const cell = cellAt(nav, [q[0] + (p[0] - q[0]) * t, q[1] + (p[1] - q[1]) * t]);
+          const cell = cellAt(nav, lerpLngLat(q, p, t));
           if (cell < 0) continue;
           if (nav.grid.province[cell]! > 0) provinces.add(nav.grid.province[cell]!);
           // Una cella per terreno e provincia: la velocità dipende da tutti e due (il terreno e chi la tiene).
@@ -159,7 +160,7 @@ function ferryOf(l: { ferry?: string; strait?: string; sea?: boolean[]; points: 
   const i = l.ferry ? (l.sea ?? []).indexOf(true) : -1;
   if (i < 0) return null;
   const [a, b] = [l.points[i]!, l.points[i + 1]!];
-  return { strait: l.strait ?? null, at: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
+  return { strait: l.strait ?? null, at: lerpLngLat(a, b, 0.5) };
 }
 
 /** La mappa ha la rete fissa tra le province? */
@@ -195,11 +196,11 @@ function project(points: LngLat[], cum: number[], p: LngLat): { at: LngLat; alon
     const b = points[i]!;
     // In gradi con la longitudine accorciata dalla latitudine: basta per trovare il punto più vicino.
     const k = Math.cos((p[1] * Math.PI) / 180);
-    const dx = (b[0] - a[0]) * k;
+    const dx = lngDelta(a, b) * k;
     const dy = b[1] - a[1];
     const len = dx * dx + dy * dy;
-    const t = len === 0 ? 0 : Math.max(0, Math.min(1, (((p[0] - a[0]) * k) * dx + (p[1] - a[1]) * dy) / len));
-    const at: LngLat = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((lngDelta(a, p) * k) * dx + (p[1] - a[1]) * dy) / len));
+    const at: LngLat = lerpLngLat(a, b, t);
     const km = flatKm(at, p);
     if (km < best.km) best = { at, along: cum[i - 1]! + (cum[i]! - cum[i - 1]!) * t, km, seg: i - 1 };
   }
@@ -213,7 +214,7 @@ function nearestLink(net: Net, p: LngLat, maxKm: number, landOnly = false): { li
   const pad = maxKm / 40;
   for (let link = 0; link < net.links.length; link++) {
     const [x0, y0, x1, y1] = net.links[link]!.box;
-    if (p[0] < x0 - pad || p[0] > x1 + pad || p[1] < y0 - pad || p[1] > y1 + pad) continue;
+    if (Math.abs(lngDelta([(x0 + x1) / 2, 0], p)) > (x1 - x0) / 2 + pad || p[1] < y0 - pad || p[1] > y1 + pad) continue;
     const l = net.links[link]!;
     const r = project(l.points, l.cum, p);
     if (landOnly && l.sea[r.seg]) continue;
@@ -276,7 +277,7 @@ function splitAt(c: { points: LngLat[]; onRoad: boolean[]; seg: number[] }, l: N
     while (pending.length && (pending[0]! - along) * dir >= 0 && (end - pending[0]!) * dir > 0) {
       const d = pending.shift()!;
       const t = len === 0 ? 0 : Math.abs(d - along) / len;
-      const at: LngLat = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+      const at: LngLat = lerpLngLat(p, q, t);
       out.points.push(at);
       out.onRoad.push(c.onRoad[i - 1]!);
       out.seg.push(c.seg[i - 1]!);
@@ -303,7 +304,7 @@ function cut(l: NetLink, from: number, to: number): { points: LngLat[]; onRoad: 
     const b = l.points[i]!;
     const len = l.cum[i]! - l.cum[i - 1]!;
     const t = len === 0 ? 0 : Math.max(0, Math.min(1, (d - l.cum[i - 1]!) / len));
-    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    return lerpLngLat(a, b, t);
   };
   const points: LngLat[] = [at(lo)];
   const seg: number[] = [];

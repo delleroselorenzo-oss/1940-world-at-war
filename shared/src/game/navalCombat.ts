@@ -1,3 +1,4 @@
+import { lngDelta } from "../geo.js";
 import { buildingDamage, buildingTargetInRange, hitBuildingsAt } from "./bombard.js";
 import { damageBuildings } from "./buildings.js";
 import { COMBAT } from "../data/combat.js";
@@ -168,9 +169,9 @@ function convoyPassKm(here: LngLat, convoy: Fleet, t: number): number {
     if (len < 1e-6) best = Math.min(best, flatKm(here, next));
     else {
       // Punto del tratto più vicino (in gradi va bene per tratti così corti).
-      const dx = next[0] - prev[0];
+      const dx = lngDelta(prev, next);
       const dy = next[1] - prev[1];
-      const u = Math.max(0, Math.min(1, ((here[0] - prev[0]) * dx + (here[1] - prev[1]) * dy) / (dx * dx + dy * dy)));
+      const u = Math.max(0, Math.min(1, (lngDelta(prev, here) * dx + (here[1] - prev[1]) * dy) / (dx * dx + dy * dy)));
       best = Math.min(best, flatKm(here, [prev[0] + dx * u, prev[1] + dy * u]));
     }
     prev = next;

@@ -1,3 +1,4 @@
+import { lerpLngLat, lngDelta } from "../geo.js";
 import { COMBAT } from "../data/combat.js";
 import { ARMOR_CLASSES, UNIT_TYPES, type ArmorClass } from "../data/units.js";
 import type { LngLat, Terrain } from "../map/types.js";
@@ -245,7 +246,7 @@ export function engagements(state: GameState, now: number): Map<ArmyId, ArmyId[]
 
 function toKm(p: LngLat, ref: LngLat): [number, number] {
   const cos = Math.cos(ref[1] * (Math.PI / 180));
-  return [(p[0] - ref[0]) * 111.32 * cos, (p[1] - ref[1]) * 110.57];
+  return [lngDelta(ref, p) * 111.32 * cos, (p[1] - ref[1]) * 110.57];
 }
 
 /**
@@ -280,5 +281,5 @@ export function segmentDistanceKm(p0: LngLat, p1: LngLat, c: LngLat): number {
 }
 
 export function lerp(a: LngLat, b: LngLat, t: number): LngLat {
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  return lerpLngLat(a, b, t);
 }

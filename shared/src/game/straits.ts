@@ -1,3 +1,4 @@
+import { lerpLngLat } from "../geo.js";
 import { CONVOY } from "../data/naval.js";
 import type { LngLat, NationId } from "../map/types.js";
 import { cellAt, flatKm } from "../nav/grid.js";
@@ -78,7 +79,7 @@ export function straitsOnRoute(nav: NavData, points: readonly LngLat[]): { strai
     const steps = Math.max(1, Math.ceil(d / STEP_KM));
     for (let k = i === 1 ? 0 : 1; k <= steps; k++) {
       const f = k / steps;
-      const at: LngLat = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+      const at: LngLat = lerpLngLat(a, b, f);
       const cell = cellAt(nav, at);
       const s = cell >= 0 ? (sea.strait[cell] ?? 0) : 0;
       if (s > 0 && s !== inside) out.push({ strait: sea.straits[s - 1]!, at, km: km + d * f });

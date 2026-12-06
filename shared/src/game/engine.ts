@@ -1,3 +1,4 @@
+import { lngDelta } from "../geo.js";
 import { AIRCRAFT_TYPES, isAircraftType, type AircraftTypeId } from "../data/air.js";
 import { STARTING_BUILDINGS } from "../data/buildings.js";
 import { COMBAT } from "../data/combat.js";
@@ -789,9 +790,9 @@ function blowPassedBridges(s: GameState, world: EngineWorld, t0: number, t: numb
       if (p[0] === q[0] && p[1] === q[1]) continue;
       const when = (at: LngLat) => {
         const k = Math.cos((at[1] * Math.PI) / 180);
-        const dx = (q[0] - p[0]) * k;
+        const dx = lngDelta(p, q) * k;
         const dy = q[1] - p[1];
-        const f = Math.max(0, Math.min(1, (((at[0] - p[0]) * k) * dx + (at[1] - p[1]) * dy) / (dx * dx + dy * dy)));
+        const f = Math.max(0, Math.min(1, ((lngDelta(p, at) * k) * dx + (at[1] - p[1]) * dy) / (dx * dx + dy * dy)));
         return times[i - 1]! + f * (times[i]! - times[i - 1]!);
       };
       const down = new Set(s.destroyedBridges);

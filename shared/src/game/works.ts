@@ -1,3 +1,4 @@
+import { lerpLngLat, lngDelta } from "../geo.js";
 import { hasOilWells } from "./fiction.js";
 import { hasNetwork } from "../nav/network.js";
 import { BUILDING_TYPES, type BuildingId } from "../data/buildings.js";
@@ -321,7 +322,7 @@ export function nearestRiverCrossing(
         if (province[b] === 0 || !isBlocked(nav, a, b) || open.has(passageKey(nav, a, b))) continue;
         const pa = cellCenter(nav, a);
         const pb = cellCenter(nav, b);
-        const mid: LngLat = [(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2];
+        const mid: LngLat = lerpLngLat(pa, pb, 0.5);
         const km = flatKm(mid, at);
         if (km <= ENGINEERING.riverRadiusKm && (!best || km < best.km)) best = { cells: [a, b], mid, km };
       }
@@ -341,7 +342,9 @@ function riverAt(nav: NavData, at: LngLat): { name: string; at: LngLat } | null 
       for (let i = 1; i < line.length; i++) {
         const a = line[i - 1]!;
         const b = line[i]!;
-        if (Math.min(a[0], b[0]) > at[0] + margin || Math.max(a[0], b[0]) < at[0] - margin) continue;
+        const da = lngDelta(at, a);
+        const db = lngDelta(at, b);
+        if (Math.min(da, db) > margin || Math.max(da, db) < -margin) continue;
         if (Math.min(a[1], b[1]) > at[1] + margin || Math.max(a[1], b[1]) < at[1] - margin) continue;
         const km = segmentDistanceKm(a, b, at);
         if (km > maxKm || (best && km >= best.km)) continue;
@@ -352,11 +355,11 @@ function riverAt(nav: NavData, at: LngLat): { name: string; at: LngLat } | null 
 
 function closestOnSegment(a: LngLat, b: LngLat, p: LngLat): LngLat {
   const k = Math.cos(((a[1] + b[1]) / 2) * (Math.PI / 180));
-  const dx = (b[0] - a[0]) * k;
+  const dx = lngDelta(a, b) * k;
   const dy = b[1] - a[1];
   const len = dx * dx + dy * dy;
-  const t = len === 0 ? 0 : Math.max(0, Math.min(1, (((p[0] - a[0]) * k) * dx + (p[1] - a[1]) * dy) / len));
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((lngDelta(a, p) * k) * dx + (p[1] - a[1]) * dy) / len));
+  return lerpLngLat(a, b, t);
 }
 
 /** Il bersaglio è ancora valido? (es. il ponte non è stato già distrutto da altri, la provincia è ancora sua) */

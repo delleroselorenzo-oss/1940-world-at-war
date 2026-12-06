@@ -1,3 +1,4 @@
+import { lerpLngLat } from "../geo.js";
 import { landShare, MOVEMENT, travelKmh } from "../data/movement.js";
 import { NAVAL } from "../data/naval.js";
 import { UNIT_TYPES } from "../data/units.js";
@@ -136,7 +137,7 @@ export function armyPosition(army: Army, now: number): LngLat {
   const t = (now - times[lo]!) / (times[hi]! - times[lo]! || 1);
   const a = points[lo]!;
   const b = points[hi]!;
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  return lerpLngLat(a, b, t);
 }
 
 /**

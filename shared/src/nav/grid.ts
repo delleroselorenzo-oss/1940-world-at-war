@@ -1,3 +1,4 @@
+import { lerpLngLat, lngDelta } from "../geo.js";
 import type { LngLat } from "../map/types.js";
 import { BLOCK_EAST, BLOCK_SOUTH, BLOCK_SOUTH_EAST, BLOCK_SOUTH_WEST, type NavData } from "./types.js";
 
@@ -5,8 +6,9 @@ import { BLOCK_EAST, BLOCK_SOUTH, BLOCK_SOUTH_EAST, BLOCK_SOUTH_WEST, type NavDa
 
 export function cellAt(nav: NavData, [lng, lat]: LngLat): number {
   const { bbox, step, width, height } = nav.grid;
-  const col = Math.floor((lng - bbox[0]) / step);
+  let col = Math.floor((lng - bbox[0]) / step);
   const row = Math.floor((bbox[3] - lat) / step);
+  if (nav.grid.wrap) col = ((col % width) + width) % width;
   if (col < 0 || row < 0 || col >= width || row >= height) return -1;
   return row * width + col;
 }
@@ -16,6 +18,33 @@ export function cellCenter(nav: NavData, cell: number): LngLat {
   const col = cell % width;
   const row = Math.floor(cell / width);
   return [bbox[0] + (col + 0.5) * step, bbox[3] - (row + 0.5) * step];
+}
+
+/**
+ * Cella accanto a (col, row) spostata di (dc, dr), o -1 se fuori dalla griglia. Sulla mappa che si srotola la colonna 0
+ * confina con l'ultima.
+ */
+export function neighborCell(nav: NavData, col: number, row: number, dc: number, dr: number): number {
+  const { width, height } = nav.grid;
+  let nc = col + dc;
+  const nr = row + dr;
+  if (nr < 0 || nr >= height) return -1;
+  if (nc < 0 || nc >= width) {
+    if (!nav.grid.wrap) return -1;
+    nc = (nc + width) % width;
+  }
+  return nr * width + nc;
+}
+
+/** Differenza di colonna da `a` a `b` (sulla mappa che si srotola, per la via più corta). */
+export function colDelta(nav: NavData, a: number, b: number): number {
+  const { width } = nav.grid;
+  let d = (b % width) - (a % width);
+  if (nav.grid.wrap) {
+    if (d > width / 2) d -= width;
+    else if (d < -width / 2) d += width;
+  }
+  return d;
 }
 
 /** Indice della provincia (in `nav.provinceIds`) sotto il punto, o -1 se mare o fuori gioco. */
@@ -32,7 +61,7 @@ export function provinceIdAt(nav: NavData, at: LngLat): string | null {
 /** Distanza approssimata in km tra due punti vicini (proiezione locale, precisa entro pochi km). */
 export function flatKm(a: LngLat, b: LngLat): number {
   const lat = ((a[1] + b[1]) / 2) * (Math.PI / 180);
-  const dx = (b[0] - a[0]) * 111.32 * Math.cos(lat);
+  const dx = lngDelta(a, b) * 111.32 * Math.cos(lat);
   const dy = (b[1] - a[1]) * 110.57;
   return Math.hypot(dx, dy);
 }
@@ -50,16 +79,15 @@ export function passageKey(nav: NavData, a: number, b: number): number {
 export function isBlocked(nav: NavData, from: number, to: number, open?: ReadonlySet<number>): boolean {
   if (open?.has(passageKey(nav, from, to))) return false;
   const { width, blocked } = nav.grid;
-  let c1 = from % width;
-  let r1 = Math.floor(from / width);
-  let c2 = to % width;
-  let r2 = Math.floor(to / width);
+  let dc = colDelta(nav, from, to);
+  let dr = Math.floor(to / width) - Math.floor(from / width);
   // Si normalizza in modo che il passaggio vada verso est o verso sud.
-  if (r2 < r1 || (r2 === r1 && c2 < c1)) [c1, r1, c2, r2] = [c2, r2, c1, r1];
-  const bits = blocked[r1 * width + c1]!;
-  if (r2 === r1) return (bits & BLOCK_EAST) !== 0;
-  if (c2 === c1) return (bits & BLOCK_SOUTH) !== 0;
-  return (bits & (c2 > c1 ? BLOCK_SOUTH_EAST : BLOCK_SOUTH_WEST)) !== 0;
+  let cell = from;
+  if (dr < 0 || (dr === 0 && dc < 0)) [cell, dc, dr] = [to, -dc, -dr];
+  const bits = blocked[cell]!;
+  if (dr === 0) return (bits & BLOCK_EAST) !== 0;
+  if (dc === 0) return (bits & BLOCK_SOUTH) !== 0;
+  return (bits & (dc > 0 ? BLOCK_SOUTH_EAST : BLOCK_SOUTH_WEST)) !== 0;
 }
 
 /**
@@ -67,16 +95,16 @@ export function isBlocked(nav: NavData, from: number, to: number, open?: Readonl
  * ammesse da `canEnter` e nessun passaggio tra loro deve attraversare un fiume.
  */
 export function segmentClear(nav: NavData, a: LngLat, b: LngLat, canEnter: (cell: number) => boolean, open?: ReadonlySet<number>): boolean {
-  const samples = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (nav.grid.step / 4)));
+  const samples = Math.max(1, Math.ceil(Math.hypot(lngDelta(a, b), b[1] - a[1]) / (nav.grid.step / 4)));
   let prev = cellAt(nav, a);
   if (prev < 0 || !canEnter(prev)) return false;
   for (let i = 1; i <= samples; i++) {
     const t = i / samples;
-    const cell = cellAt(nav, [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+    const cell = cellAt(nav, lerpLngLat(a, b, t));
     if (cell === prev) continue;
     if (cell < 0 || !canEnter(cell)) return false;
     const w = nav.grid.width;
-    const adjacent = Math.abs((cell % w) - (prev % w)) <= 1 && Math.abs(Math.floor(cell / w) - Math.floor(prev / w)) <= 1;
+    const adjacent = Math.abs(colDelta(nav, prev, cell)) <= 1 && Math.abs(Math.floor(cell / w) - Math.floor(prev / w)) <= 1;
     if (!adjacent || isBlocked(nav, prev, cell, open)) return false;
     prev = cell;
   }

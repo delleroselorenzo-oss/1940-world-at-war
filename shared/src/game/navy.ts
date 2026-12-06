@@ -1,3 +1,4 @@
+import { lerpLngLat } from "../geo.js";
 import { travelKmh } from "../data/movement.js";
 import { COMBAT } from "../data/combat.js";
 import { CONVOY, SHIP_TYPES, type ShipTypeId } from "../data/naval.js";
@@ -50,7 +51,7 @@ export function fleetPosition(fleet: Fleet, t: number): LngLat {
   const f = (t - v.times[i - 1]!) / (v.times[i]! - v.times[i - 1]! || 1);
   const a = v.points[i - 1]!;
   const b = v.points[i]!;
-  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  return lerpLngLat(a, b, f);
 }
 
 export function voyageArrival(fleet: Fleet): number | null {

@@ -1,7 +1,8 @@
 import { MOVEMENT } from "../data/movement.js";
 import { roadSpeedFactor } from "../data/terrain.js";
 import type { LngLat } from "../map/types.js";
-import { cellAt, cellCenter, flatKm, isBlocked, segmentClear } from "./grid.js";
+import { lerpLngLat } from "../geo.js";
+import { cellAt, cellCenter, flatKm, isBlocked, neighborCell, segmentClear } from "./grid.js";
 import { MinHeap } from "./heap.js";
 import type { NavData } from "./types.js";
 
@@ -192,10 +193,8 @@ export function findRoute(nav: NavData, from: LngLat, to: LngLat, options: Route
       for (let dr = -1; dr <= 1; dr++)
         for (let dc = -1; dc <= 1; dc++) {
           if (!dc && !dr) continue;
-          const nc = c + dc;
-          const nr = r + dr;
-          if (nc < 0 || nr < 0 || nc >= width || nr >= nav.grid.height) continue;
-          const next = nr * width + nc;
+          const next = neighborCell(nav, c, r, dc, dr);
+          if (next < 0) continue;
           if (closed.has(next) || !land(next) || isBlocked(nav, current, next, options.openPassages)) continue;
           relax(current, next, minutes(flatKm(here, cellCenter(nav, next)), offRoadKmh(next)), false);
         }
@@ -310,7 +309,7 @@ function legTerrain(
   let time = 0;
   for (let k = 0; k < n; k++) {
     const t = (k + 0.5) / n;
-    const cell = cellAt(nav, [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+    const cell = cellAt(nav, lerpLngLat(a, b, t));
     const f = terrain(cell);
     time += 1 / ((road ? roadSpeedFactor(f) : f) * territory(cell));
   }

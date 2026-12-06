@@ -1,3 +1,4 @@
+import { lerpLngLat, lngDelta } from "../geo.js";
 import type { LngLat, ProvinceLink } from "../map/types.js";
 import { cellAt, cellCenter, flatKm } from "./grid.js";
 import { findRoute, type Route } from "./route.js";
@@ -333,7 +334,7 @@ export function straighten(
     const steps = Math.max(1, Math.ceil(flatKm(a, b) / CHECK_KM));
     for (let t = 0; t <= steps; t++) {
       const c = cellAt(nav, [
-        a[0] + ((b[0] - a[0]) * t) / steps,
+        a[0] + (lngDelta(a, b) * t) / steps,
         a[1] + ((b[1] - a[1]) * t) / steps,
       ]);
       if (c < 0 || nav.grid.province[c] === 0 || !allowed(c)) return false;
@@ -695,7 +696,7 @@ function simplify(
 
 /** Distanza in km dal punto al tratto a–b (in gradi, poi in km: va bene per tratti corti). */
 function segmentKm(p: LngLat, a: LngLat, b: LngLat): number {
-  const dx = b[0] - a[0];
+  const dx = lngDelta(a, b);
   const dy = b[1] - a[1];
   const len = dx * dx + dy * dy;
   const t =
@@ -703,13 +704,13 @@ function segmentKm(p: LngLat, a: LngLat, b: LngLat): number {
       ? 0
       : Math.max(
           0,
-          Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len),
+          Math.min(1, (lngDelta(a, p) * dx + (p[1] - a[1]) * dy) / len),
         );
   return flatKm(p, [a[0] + t * dx, a[1] + t * dy]);
 }
 
 function segmentDistance(p: LngLat, a: LngLat, b: LngLat): number {
-  const dx = b[0] - a[0];
+  const dx = lngDelta(a, b);
   const dy = b[1] - a[1];
   const len = dx * dx + dy * dy;
   const t =
@@ -717,7 +718,7 @@ function segmentDistance(p: LngLat, a: LngLat, b: LngLat): number {
       ? 0
       : Math.max(
           0,
-          Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len),
+          Math.min(1, (lngDelta(a, p) * dx + (p[1] - a[1]) * dy) / len),
         );
   return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
 }
@@ -735,7 +736,7 @@ function samplesOf(p: LngLat, q: LngLat): LngLat[] {
   const out: LngLat[] = [];
   for (let t = 0; t <= steps; t++)
     out.push([
-      p[0] + ((q[0] - p[0]) * t) / steps,
+      p[0] + (lngDelta(p, q) * t) / steps,
       p[1] + ((q[1] - p[1]) * t) / steps,
     ]);
   return out;
@@ -1003,7 +1004,7 @@ function harborsAtTheCoast(links: ProvinceLink[], shapes: Shapes): void {
       const b = h.points[k + 1]!;
       const steps = Math.max(1, Math.ceil(flatKm(a, b) / 0.1));
       for (let t = 0; t <= steps; t++) {
-        const p: LngLat = [a[0] + ((b[0] - a[0]) * t) / steps, a[1] + ((b[1] - a[1]) * t) / steps];
+        const p: LngLat = lerpLngLat(a, b, t / steps);
         if (shapes.provinceAt(p) !== null) at = { k, p };
       }
     }
@@ -1014,7 +1015,7 @@ function harborsAtTheCoast(links: ProvinceLink[], shapes: Shapes): void {
     const left = flatKm(at.p, b);
     if (segKm < 1e-6 || left < 0.05) continue;
     const go = Math.min(HARBOR_OFFSHORE_KM, left) / segKm;
-    const dot: LngLat = [round4(at.p[0] + (b[0] - a[0]) * go), round4(at.p[1] + (b[1] - a[1]) * go)];
+    const dot: LngLat = [round4(at.p[0] + lngDelta(a, b) * go), round4(at.p[1] + (b[1] - a[1]) * go)];
     const coast: LngLat = [round4(at.p[0]), round4(at.p[1])];
     const onRoad = h.onRoad ?? h.points.slice(1).map(() => true);
     const sea = h.sea ?? h.points.slice(1).map(() => false);
@@ -1457,7 +1458,7 @@ function coastOnLine(nav: NavData, from: LngLat, sea: LngLat): LngLat | null {
   let last: LngLat | null = null;
   for (let t = 0; t <= steps; t++) {
     const p: LngLat = [
-      from[0] + ((sea[0] - from[0]) * t) / steps,
+      from[0] + (lngDelta(from, sea) * t) / steps,
       from[1] + ((sea[1] - from[1]) * t) / steps,
     ];
     const c = cellAt(nav, p);
@@ -1484,9 +1485,9 @@ export function linksCross(l: ProvinceLink, m: ProvinceLink): boolean {
 
 function segmentsCross(p: LngLat, q: LngLat, r: LngLat, s: LngLat): boolean {
   const same = (x: LngLat, y: LngLat) =>
-    Math.abs(x[0] - y[0]) < 1e-4 && Math.abs(x[1] - y[1]) < 1e-4;
+    Math.abs(lngDelta(y, x)) < 1e-4 && Math.abs(x[1] - y[1]) < 1e-4;
   if (same(p, r) || same(p, s) || same(q, r) || same(q, s)) return false;
   const side = (a: LngLat, b: LngLat, c: LngLat) =>
-    Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+    Math.sign(lngDelta(a, b) * (c[1] - a[1]) - (b[1] - a[1]) * lngDelta(a, c));
   return side(p, q, r) * side(p, q, s) < 0 && side(r, s, p) * side(r, s, q) < 0;
 }

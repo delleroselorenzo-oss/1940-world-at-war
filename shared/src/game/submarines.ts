@@ -1,3 +1,4 @@
+import { lerpLngLat } from "../geo.js";
 import { AIRCRAFT_TYPES } from "../data/air.js";
 import { NAVAL, SHIP_TYPES } from "../data/naval.js";
 import type { LngLat, NationId } from "../map/types.js";
@@ -43,5 +44,5 @@ export function detected(state: GameState, viewers: ReadonlySet<NationId>, fleet
 
 function flightPoint(f: { from: LngLat; to: LngLat; departAt: number; arriveAt: number }, t: number): LngLat {
   const k = Math.max(0, Math.min(1, (t - f.departAt) / (f.arriveAt - f.departAt || 1)));
-  return [f.from[0] + (f.to[0] - f.from[0]) * k, f.from[1] + (f.to[1] - f.from[1]) * k];
+  return lerpLngLat(f.from, f.to, k);
 }

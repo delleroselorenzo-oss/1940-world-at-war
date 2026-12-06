@@ -1,3 +1,4 @@
+import { lerpLngLat } from "../geo.js";
 import { travelKmh } from "../data/movement.js";
 import { CONVOY } from "../data/naval.js";
 import { OPINION } from "../data/diplomacy.js";
@@ -85,7 +86,7 @@ function routeRisk(map: MapData, s: GameState, nation: NationId, points: readonl
     const a = points[i - 1]!;
     const b = points[i]!;
     const n = Math.max(1, Math.ceil(flatKm(a, b) / RISK_STEP_KM));
-    for (let k = 1; k <= n; k++) samples.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+    for (let k = 1; k <= n; k++) samples.push(lerpLngLat(a, b, k / n));
   }
   const reaches = (at: LngLat, km: number) => samples.some((p) => flatKm(p, at) <= km);
   let risk = 0;

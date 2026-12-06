@@ -1,5 +1,6 @@
 import type { LngLat, ProvinceId } from "../map/types.js";
-import { cellAt, cellCenter, flatKm } from "./grid.js";
+import { lerpLngLat, lngDelta } from "../geo.js";
+import { cellAt, cellCenter, colDelta, flatKm, neighborCell } from "./grid.js";
 import { MinHeap } from "./heap.js";
 import { findSeaNetworkRoute } from "./seaNetwork.js";
 import type { NavData, SeaZone, Strait } from "./types.js";
@@ -55,10 +56,10 @@ export function nearestNavigable(nav: NavData, at: LngLat, maxCells = 2): number
   const r0 = Math.floor(home / width);
   let best = -1;
   let bestKm = Infinity;
-  for (let r = Math.max(0, r0 - maxCells); r <= Math.min(height - 1, r0 + maxCells); r++)
-    for (let c = Math.max(0, c0 - maxCells); c <= Math.min(width - 1, c0 + maxCells); c++) {
-      const cell = r * width + c;
-      if (!isNavigable(nav, cell)) continue;
+  for (let dr = -maxCells; dr <= maxCells; dr++)
+    for (let dc = -maxCells; dc <= maxCells; dc++) {
+      const cell = neighborCell(nav, c0, r0, dc, dr);
+      if (cell < 0 || !isNavigable(nav, cell)) continue;
       const km = flatKm(at, cellCenter(nav, cell));
       if (km < bestKm) [best, bestKm] = [cell, km];
     }
@@ -104,12 +105,9 @@ export function findSeaRoute(nav: NavData, from: LngLat, to: LngLat, options: Se
     for (let dr = -1; dr <= 1; dr++)
       for (let dc = -1; dc <= 1; dc++) {
         if (!dc && !dr) continue;
-        const nc = c + dc;
-        const nr = r + dr;
-        if (nc < 0 || nr < 0 || nc >= width || nr >= height) continue;
-        const next = nr * width + nc;
-        if (done[next] || !open(next)) continue;
-        if (dc && dr && (!open(r * width + nc) || !open(nr * width + c))) continue;
+        const next = neighborCell(nav, c, r, dc, dr);
+        if (next < 0 || done[next] || !open(next)) continue;
+        if (dc && dr && (!open(neighborCell(nav, c, r, dc, 0)) || !open(neighborCell(nav, c, r, 0, dr)))) continue;
         const there = cellCenter(nav, next);
         const g = cost[cell]! + flatKm(here, there);
         if (g >= cost[next]!) continue;
@@ -141,20 +139,21 @@ export function findSeaRoute(nav: NavData, from: LngLat, to: LngLat, options: Se
 /** La linea retta a→b resta in mare aperto (celle ammesse da `open`, senza tagliare angoli di terra)? */
 export function seaLineClear(nav: NavData, a: LngLat, b: LngLat, open: (cell: number) => boolean): boolean {
   const { width } = nav.grid;
-  const samples = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (nav.grid.step / 4)));
+  const samples = Math.max(1, Math.ceil(Math.hypot(lngDelta(a, b), b[1] - a[1]) / (nav.grid.step / 4)));
   // Gli estremi possono stare in porto (cella di terra accanto al mare): si controlla solo la parte in mezzo.
   let prev = -1;
   for (let k = 0; k <= samples; k++) {
     const t = k / samples;
-    const cell = cellAt(nav, [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+    const cell = cellAt(nav, lerpLngLat(a, b, t));
     if (cell === prev) continue;
     const endpoint = cell === cellAt(nav, a) || cell === cellAt(nav, b);
     if (cell < 0 || (!endpoint && !open(cell))) return false;
     if (prev >= 0) {
-      const dc = (cell % width) - (prev % width);
-      const dr = Math.floor(cell / width) - Math.floor(prev / width);
+      const dc = colDelta(nav, prev, cell);
+      const pr = Math.floor(prev / width);
+      const dr = Math.floor(cell / width) - pr;
       if (Math.abs(dc) > 1 || Math.abs(dr) > 1) return false;
-      if (dc && dr && (!open(prev + dc) || !open(prev + dr * width)) && !endpoint) return false;
+      if (dc && dr && (!open(neighborCell(nav, prev % width, pr, dc, 0)) || !open(neighborCell(nav, prev % width, pr, 0, dr))) && !endpoint) return false;
     }
     prev = cell;
   }
@@ -171,10 +170,8 @@ export function shorePoint(nav: NavData, seaCell: number, provinceIndex: number)
   const r0 = Math.floor(seaCell / width);
   for (let dr = -1; dr <= 1; dr++)
     for (let dc = -1; dc <= 1; dc++) {
-      const c = c0 + dc;
-      const r = r0 + dr;
-      if (c < 0 || r < 0 || c >= width || r >= height) continue;
-      if (nav.grid.province[r * width + c] === provinceIndex) return cellCenter(nav, r * width + c);
+      const cell = neighborCell(nav, c0, r0, dc, dr);
+      if (cell >= 0 && nav.grid.province[cell] === provinceIndex) return cellCenter(nav, cell);
     }
   return null;
 }
