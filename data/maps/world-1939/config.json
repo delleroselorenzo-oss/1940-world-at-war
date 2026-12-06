@@ -1,8 +1,8 @@
 {
- "id": "world-1933",
- "name": "Mondo 1933",
- "date": "1933-06-01",
- "_note": "Mappa del mondo per la partita storica (docs/mappa-mondo.md). units: codice CShapes (gwcode) -> nazione padrona nel 1933 (colonie, mandati e protettorati alla madrepatria). adm0Fallback: terre che CShapes non copre, per codice del paese di Natural Earth. nations.<id>.home: il territorio della madrepatria (la sua capitale è la capitale della nazione). overrides: territori ritagliati dalle regioni di Natural Earth (per nome, o a est di una longitudine; o per paese), con un padrone diverso da CShapes (Manciukuò, Hong Kong, Macao). nations.<id>.capital: capitale diversa da CShapes (Nanchino) o di una nazione senza territorio CShapes (Manciukuò).",
+ "id": "world-1939",
+ "name": "Mondo 1939",
+ "date": "1939-06-01",
+ "_note": "Mappa del mondo per la partita storica (docs/mappa-mondo.md). units: codice CShapes (gwcode) -> nazione padrona nel 1939 (colonie, mandati e protettorati alla madrepatria). adm0Fallback: terre che CShapes non copre, per codice del paese di Natural Earth. nations.<id>.home: il territorio della madrepatria (la sua capitale è la capitale della nazione). overrides: territori ritagliati dalle regioni di Natural Earth (per nome, o a est di una longitudine; o per paese), con un padrone diverso da CShapes (Manciukuò, Hong Kong, Macao, Slovacchia, Rutenia subcarpatica, Memel); onlyIn: solo dentro quei territori CShapes; cshapes: la forma di un territorio CShapes di un altra data (Danzica). nations.<id>.capital: capitale diversa da CShapes (Chungking) o di una nazione senza territorio CShapes (Manciukuò).",
  "nations": {
   "GBR": {
    "name": "Regno Unito",
@@ -62,12 +62,13 @@
   "DAN": {
    "name": "Città Libera di Danzica",
    "color": "#b88a50",
-   "home": 291
-  },
-  "AUT": {
-   "name": "Austria",
-   "color": "#cdb06a",
-   "home": 305
+   "capital": {
+    "name": "Danzica",
+    "at": [
+     18.65,
+     54.35
+    ]
+   }
   },
   "HUN": {
    "name": "Ungheria",
@@ -302,10 +303,10 @@
    "name": "Cina",
    "home": 710,
    "capital": {
-    "name": "Nanchino",
+    "name": "Chungking",
     "at": [
-     118.78,
-     32.06
+     106.55,
+     29.56
     ]
    }
   },
@@ -338,23 +339,48 @@
      43.88
     ]
    }
+  },
+  "SVK": {
+   "name": "Slovacchia",
+   "color": "#6a8fa0",
+   "capital": {
+    "name": "Bratislava",
+    "at": [
+     17.11,
+     48.15
+    ]
+   }
   }
  },
  "units": {
   "2": "USA",
+  "3": "USA",
+  "4": "USA",
+  "6": "USA",
   "20": "CAN",
+  "21": "GBR",
+  "31": "GBR",
+  "40": "CUB",
+  "41": "HTI",
+  "42": "DOM",
+  "51": "GBR",
+  "52": "GBR",
+  "53": "GBR",
+  "65": "FRA",
+  "66": "FRA",
   "70": "MEX",
+  "80": "GBR",
   "90": "GTM",
   "91": "HND",
   "92": "SLV",
   "93": "NIC",
   "94": "CRI",
   "95": "PAN",
-  "40": "CUB",
-  "41": "HTI",
-  "42": "DOM",
   "100": "COL",
   "101": "VEN",
+  "110": "GBR",
+  "115": "NLD",
+  "120": "FRA",
   "130": "ECU",
   "135": "PER",
   "140": "BRA",
@@ -375,13 +401,15 @@
   "255": "GER",
   "290": "POL",
   "291": "DAN",
-  "305": "AUT",
+  "305": "GER",
   "310": "HUN",
   "315": "CZE",
   "325": "ITA",
+  "338": "GBR",
   "339": "ALB",
   "345": "YUG",
   "350": "GRC",
+  "352": "GBR",
   "355": "BGR",
   "360": "ROU",
   "365": "SOV",
@@ -393,124 +421,111 @@
   "385": "NOR",
   "390": "DNK",
   "395": "ISL",
-  "640": "TUR",
-  "651": "EGY",
-  "530": "ETH",
-  "450": "LBR",
-  "560": "ZAF",
-  "630": "IRN",
-  "645": "IRQ",
-  "670": "SAU",
-  "678": "YEM",
-  "698": "OMN",
-  "700": "AFG",
-  "790": "NPL",
-  "760": "BTN",
-  "800": "THA",
-  "710": "CHN",
-  "712": "MNG",
-  "711": "TIB",
-  "740": "JPN",
-  "900": "AUS",
-  "920": "NZL",
-  "21": "GBR",
-  "31": "GBR",
-  "53": "GBR",
-  "80": "GBR",
-  "472": "GBR",
-  "521": "GBR",
-  "462": "GBR",
-  "835": "GBR",
-  "352": "GBR",
-  "821": "GBR",
-  "950": "GBR",
+  "402": "PRT",
+  "404": "PRT",
+  "411": "ESP",
   "420": "GBR",
-  "452": "GBR",
-  "110": "GBR",
-  "750": "GBR",
-  "51": "GBR",
-  "663": "GBR",
-  "501": "GBR",
-  "570": "GBR",
-  "571": "GBR",
-  "553": "GBR",
-  "338": "GBR",
-  "590": "GBR",
-  "781": "GBR",
-  "475": "GBR",
-  "665": "GBR",
-  "694": "GBR",
-  "823": "GBR",
-  "824": "GBR",
-  "451": "GBR",
-  "940": "GBR",
-  "780": "GBR",
-  "827": "GBR",
-  "625": "GBR",
-  "510": "GBR",
-  "52": "GBR",
-  "500": "GBR",
-  "696": "GBR",
-  "822": "GBR",
-  "551": "GBR",
-  "511": "GBR",
-  "552": "GBR",
-  "615": "FRA",
+  "432": "FRA",
+  "433": "FRA",
   "434": "FRA",
+  "435": "FRA",
+  "436": "FRA",
+  "437": "FRA",
+  "438": "FRA",
+  "450": "LBR",
+  "451": "GBR",
+  "452": "GBR",
+  "461": "FRA",
+  "462": "GBR",
   "471": "FRA",
+  "472": "GBR",
+  "475": "GBR",
+  "481": "FRA",
   "482": "FRA",
   "483": "FRA",
   "484": "FRA",
-  "437": "FRA",
+  "490": "BEL",
+  "500": "GBR",
+  "501": "GBR",
+  "510": "GBR",
+  "511": "GBR",
+  "515": "BEL",
+  "521": "GBR",
   "522": "FRA",
-  "120": "FRA",
-  "1201": "FRA",
-  "960": "FRA",
-  "481": "FRA",
-  "65": "FRA",
-  "438": "FRA",
-  "660": "FRA",
-  "580": "FRA",
-  "432": "FRA",
-  "66": "FRA",
-  "435": "FRA",
-  "600": "FRA",
-  "930": "FRA",
-  "436": "FRA",
-  "585": "FRA",
-  "433": "FRA",
-  "652": "FRA",
-  "461": "FRA",
-  "616": "FRA",
-  "815": "FRA",
-  "812": "FRA",
-  "811": "FRA",
+  "530": "ETH",
   "531": "ITA",
-  "5200": "ITA",
-  "620": "ITA",
-  "602": "ESP",
-  "610": "ESP",
-  "411": "ESP",
   "540": "PRT",
   "541": "PRT",
-  "404": "PRT",
-  "402": "PRT",
-  "860": "PRT",
-  "490": "BEL",
-  "515": "BEL",
-  "850": "NLD",
-  "115": "NLD",
-  "3": "USA",
-  "4": "USA",
-  "6": "USA",
-  "840": "USA",
-  "730": "JPN",
+  "551": "GBR",
+  "552": "GBR",
+  "553": "GBR",
+  "560": "ZAF",
+  "565": "ZAF",
+  "570": "GBR",
+  "571": "GBR",
+  "572": "GBR",
+  "580": "FRA",
+  "585": "FRA",
+  "590": "GBR",
+  "600": "FRA",
+  "602": "ESP",
+  "610": "ESP",
+  "615": "FRA",
+  "616": "FRA",
+  "620": "ITA",
+  "625": "GBR",
+  "630": "IRN",
+  "640": "TUR",
+  "645": "IRQ",
+  "651": "EGY",
+  "652": "FRA",
+  "660": "FRA",
+  "663": "GBR",
+  "665": "GBR",
+  "670": "SAU",
+  "678": "YEM",
+  "681": "GBR",
+  "694": "GBR",
+  "696": "GBR",
+  "698": "OMN",
+  "700": "AFG",
+  "710": "CHN",
+  "711": "TIB",
+  "712": "MNG",
   "713": "JPN",
-  "7351": "JPN",
+  "730": "JPN",
+  "740": "JPN",
+  "750": "GBR",
+  "760": "BTN",
+  "775": "GBR",
+  "780": "GBR",
+  "781": "GBR",
+  "790": "NPL",
+  "800": "THA",
+  "811": "FRA",
+  "812": "FRA",
+  "815": "FRA",
+  "821": "GBR",
+  "822": "GBR",
+  "823": "GBR",
+  "824": "GBR",
+  "827": "GBR",
+  "835": "GBR",
+  "840": "USA",
+  "850": "NLD",
+  "860": "PRT",
+  "900": "AUS",
   "911": "AUS",
   "912": "AUS",
-  "565": "ZAF",
-  "572": "GBR"
+  "920": "NZL",
+  "930": "FRA",
+  "940": "GBR",
+  "950": "GBR",
+  "960": "FRA",
+  "1201": "FRA",
+  "5200": "ITA",
+  "6812": "GBR",
+  "7351": "JPN"
  },
  "adm0Fallback": {
   "GRL": "DNK",
@@ -578,13 +593,58 @@
    "adm0": [
     "MAC"
    ]
+  },
+  {
+   "owner": "SVK",
+   "name": "Slovacchia",
+   "adm0": [
+    "SVK"
+   ],
+   "onlyIn": [
+    315
+   ]
+  },
+  {
+   "owner": "HUN",
+   "name": "Rutenia subcarpatica",
+   "regions": [
+    "Transcarpathia"
+   ],
+   "onlyIn": [
+    315
+   ]
+  },
+  {
+   "owner": "GER",
+   "name": "Memel",
+   "regions": [
+    "Klaipedos"
+   ],
+   "onlyIn": [
+    368
+   ]
+  },
+  {
+   "owner": "DAN",
+   "name": "Danzica",
+   "cshapes": 291
+  },
+  {
+   "owner": "ITA",
+   "name": "Dodecaneso",
+   "regionsEastOf": {
+    "Notio Aigaio": 26.5
+   },
+   "onlyIn": [
+    350
+   ]
   }
  ],
  "economy": {
   "_note": "Dati storici approssimati (vicini alla serie di Maddison). territories: per territorio CShapes (gwcode) o ritagliato (nome in overrides): [abitanti nel 1933 in milioni, quota urbana, PIL pro capite di fine anni '30 in dollari internazionali del 1990]; le metropoli europee come nella mappa europea. Le terre scoperte prendono lo sviluppo del padrone e 1 abitante per km². oilFields: giacimenti con la produzione del 1938 (milioni di tonnellate all'anno), per punto. nations: scorte di petrolio e concessioni come nella mappa europea.",
   "territories": {
    "2": [
-    125.6,
+    131,
     0.56,
     6130
    ],
@@ -594,22 +654,22 @@
     5000
    ],
    "4": [
-    0.38,
+    0.4,
     0.4,
     4500
    ],
    "6": [
-    1.7,
+    1.8,
     0.25,
     1200
    ],
    "20": [
-    10.6,
+    11.3,
     0.52,
     4800
    ],
    "21": [
-    0.29,
+    0.31,
     0.3,
     2500
    ],
@@ -619,102 +679,102 @@
     1500
    ],
    "40": [
-    4.1,
+    4.35,
     0.45,
     1700
    ],
    "41": [
-    2.6,
+    2.76,
     0.1,
     800
    ],
    "42": [
-    1.4,
+    1.48,
     0.15,
     900
    ],
    "51": [
-    1.1,
+    1.17,
     0.2,
     1000
    ],
    "52": [
-    0.43,
+    0.46,
     0.3,
     2000
    ],
    "53": [
-    0.19,
+    0.2,
     0.3,
     1500
    ],
    "65": [
-    0.3,
+    0.32,
     0.25,
     1000
    ],
    "66": [
-    0.24,
+    0.25,
     0.25,
     1000
    ],
    "70": [
-    18.5,
+    19.4,
     0.33,
     1800
    ],
    "80": [
-    0.055,
+    0.06,
     0.3,
     1500
    ],
    "90": [
-    2.1,
+    2.23,
     0.2,
     2200
    ],
    "91": [
-    0.95,
+    1.01,
     0.15,
     1200
    ],
    "92": [
-    1.5,
+    1.59,
     0.2,
     1100
    ],
    "93": [
-    0.8,
+    0.85,
     0.2,
     1300
    ],
    "94": [
-    0.55,
+    0.58,
     0.25,
     1700
    ],
    "95": [
-    0.5,
+    0.53,
     0.35,
     1800
    ],
    "100": [
-    8.3,
+    8.9,
     0.25,
     1900
    ],
    "101": [
-    3.3,
+    3.5,
     0.3,
     3000
    ],
    "110": [
-    0.33,
+    0.35,
     0.2,
     1500
    ],
    "115": [
-    0.16,
+    0.17,
     0.3,
     1500
    ],
@@ -724,172 +784,167 @@
     1500
    ],
    "130": [
-    2.4,
+    2.54,
     0.2,
     1300
    ],
    "135": [
-    6.3,
+    6.68,
     0.25,
     1800
    ],
    "140": [
-    37.0,
+    40.3,
     0.25,
     1200
    ],
    "145": [
-    2.9,
+    3.07,
     0.2,
     1100
    ],
    "150": [
-    0.95,
+    1.01,
     0.25,
     1200
    ],
    "155": [
-    4.6,
+    4.88,
     0.5,
     3100
    ],
    "160": [
-    12.4,
+    13.14,
     0.6,
     4000
    ],
    "165": [
-    2.0,
+    2.12,
     0.6,
     4200
    ],
    "200": [
-    46.1,
+    47.8,
     0.8,
     5980
    ],
    "205": [
-    2.96,
+    3.05,
     0.38,
     2800
    ],
    "210": [
-    8.2,
+    8.45,
     0.55,
     5250
    ],
    "211": [
-    8.2,
+    8.45,
     0.55,
     4730
    ],
    "212": [
-    0.3,
+    0.31,
     0.4,
     5500
    ],
    "220": [
-    41.8,
+    41.6,
     0.5,
     4470
    ],
    "225": [
-    4.1,
+    4.22,
     0.4,
     6390
    ],
    "230": [
-    24.0,
+    25.6,
     0.4,
     2300
    ],
    "235": [
-    6.9,
+    7.11,
     0.25,
     1700
    ],
    "255": [
-    66.0,
+    72.7,
     0.55,
     4990
    ],
    "290": [
-    33.0,
+    35.1,
     0.27,
     1900
    ],
-   "291": [
-    0.41,
-    0.65,
-    3500
-   ],
    "305": [
-    6.76,
+    6.8,
     0.45,
     3560
    ],
    "310": [
-    8.7,
+    9.3,
     0.35,
     2650
    ],
    "315": [
-    14.7,
+    7.4,
     0.4,
-    2880
+    3300
    ],
    "325": [
-    42.0,
+    43.8,
     0.45,
     3320
    ],
    "338": [
-    0.25,
+    0.26,
     0.6,
     1500
    ],
    "339": [
-    1.0,
+    1.06,
     0.15,
     900
    ],
    "345": [
-    14.5,
+    14.94,
     0.15,
     1360
    ],
    "350": [
-    6.6,
+    6.8,
     0.33,
     2680
    ],
    "352": [
-    0.36,
+    0.37,
     0.2,
     1200
    ],
    "355": [
-    6.0,
+    6.18,
     0.21,
     1600
    ],
    "360": [
-    18.4,
+    19.9,
     0.2,
     1240
    ],
    "365": [
-    165.0,
+    170.6,
     0.24,
     2150
    ],
    "366": [
-    1.13,
+    1.16,
     0.3,
     3000
    ],
    "367": [
-    1.95,
+    2.01,
     0.35,
     3300
    ],
@@ -899,22 +954,22 @@
     2000
    ],
    "375": [
-    3.7,
+    3.81,
     0.22,
     3590
    ],
    "380": [
-    6.2,
+    6.39,
     0.35,
     4730
    ],
    "385": [
-    2.85,
+    2.94,
     0.3,
     4340
    ],
    "390": [
-    3.6,
+    3.71,
     0.45,
     5760
    ],
@@ -924,152 +979,152 @@
     3500
    ],
    "402": [
-    0.15,
+    0.16,
     0.1,
     500
    ],
    "404": [
-    0.38,
+    0.4,
     0.05,
     500
    ],
    "411": [
-    0.15,
+    0.16,
     0.1,
     700
    ],
    "420": [
-    0.2,
+    0.21,
     0.1,
     600
    ],
    "432": [
-    3.2,
+    3.39,
     0.05,
     500
    ],
    "433": [
-    1.6,
+    1.7,
     0.15,
     700
    ],
    "434": [
-    1.2,
+    1.27,
     0.1,
     600
    ],
    "435": [
-    0.4,
+    0.42,
     0.05,
     500
    ],
    "436": [
-    1.6,
+    1.7,
     0.05,
     450
    ],
    "437": [
-    3.9,
+    4.13,
     0.08,
     700
    ],
    "438": [
-    2.0,
+    2.12,
     0.05,
     550
    ],
    "450": [
-    1.6,
+    1.7,
     0.05,
     600
    ],
    "451": [
-    1.8,
+    1.91,
     0.08,
     600
    ],
    "452": [
-    3.5,
+    3.71,
     0.15,
     1100
    ],
    "461": [
-    0.75,
+    0.8,
     0.08,
     600
    ],
    "462": [
-    0.35,
+    0.37,
     0.05,
     600
    ],
    "471": [
-    2.3,
+    2.44,
     0.05,
     600
    ],
    "472": [
-    0.8,
+    0.85,
     0.05,
     600
    ],
    "475": [
-    20.0,
+    21.2,
     0.1,
     700
    ],
    "481": [
-    0.4,
+    0.42,
     0.1,
     700
    ],
    "482": [
-    1.0,
+    1.06,
     0.03,
     450
    ],
    "483": [
-    1.4,
+    1.48,
     0.03,
     450
    ],
    "484": [
-    0.7,
+    0.74,
     0.1,
     600
    ],
    "490": [
-    10.0,
+    10.6,
     0.08,
     600
    ],
    "500": [
-    3.6,
+    3.82,
     0.03,
     600
    ],
    "501": [
-    3.2,
+    3.39,
     0.05,
     650
    ],
    "510": [
-    5.1,
+    5.41,
     0.04,
     550
    ],
    "511": [
-    0.24,
+    0.25,
     0.2,
     700
    ],
    "515": [
-    3.4,
+    3.6,
     0.02,
     450
    ],
    "521": [
-    0.35,
+    0.37,
     0.05,
     450
    ],
@@ -1079,87 +1134,87 @@
     700
    ],
    "530": [
-    11.0,
+    11,
     0.05,
     500
    ],
    "531": [
-    0.6,
+    0.64,
     0.1,
     700
    ],
    "540": [
-    3.1,
+    3.29,
     0.05,
     700
    ],
    "541": [
-    4.0,
+    4.24,
     0.05,
     600
    ],
    "551": [
-    1.4,
+    1.48,
     0.08,
     800
    ],
    "552": [
-    1.3,
+    1.38,
     0.15,
     900
    ],
    "553": [
-    1.6,
+    1.7,
     0.03,
     450
    ],
    "560": [
-    9.6,
+    10.2,
     0.32,
     2300
    ],
    "565": [
-    0.36,
+    0.38,
     0.15,
     1200
    ],
    "570": [
-    0.56,
+    0.59,
     0.02,
     500
    ],
    "571": [
-    0.27,
+    0.29,
     0.02,
     500
    ],
    "572": [
-    0.15,
+    0.16,
     0.02,
     500
    ],
    "580": [
-    3.8,
+    4.03,
     0.08,
     700
    ],
    "585": [
-    0.2,
+    0.21,
     0.25,
     900
    ],
    "590": [
-    0.4,
+    0.42,
     0.3,
     1100
    ],
    "600": [
-    5.5,
+    5.83,
     0.2,
     1000
    ],
    "602": [
-    0.8,
+    0.85,
     0.2,
     800
    ],
@@ -1169,74 +1224,79 @@
     600
    ],
    "615": [
-    6.6,
+    7,
     0.2,
     1200
    ],
    "616": [
-    2.4,
+    2.54,
     0.2,
     1100
    ],
    "620": [
-    0.8,
+    0.88,
     0.25,
     1000
    ],
    "625": [
-    5.7,
+    6.04,
     0.1,
     650
    ],
    "630": [
-    14.0,
+    14.84,
     0.2,
     1200
    ],
    "640": [
-    16.2,
+    17.5,
     0.24,
     1860
    ],
    "645": [
-    3.5,
+    3.71,
     0.25,
     1100
    ],
    "651": [
-    15.5,
+    16.4,
     0.25,
     1000
    ],
    "652": [
-    2.6,
+    2.76,
     0.3,
     1300
    ],
    "660": [
-    0.8,
+    0.85,
     0.45,
     1700
    ],
    "663": [
-    0.3,
+    0.32,
     0.2,
     900
    ],
    "665": [
-    1.1,
+    1.17,
     0.35,
     2000
    ],
    "670": [
-    2.8,
+    2.97,
     0.1,
     900
    ],
    "678": [
-    3.5,
+    3.71,
     0.05,
     600
+   ],
+   "681": [
+    0.05,
+    0.9,
+    900
    ],
    "694": [
     0.03,
@@ -1249,57 +1309,62 @@
     600
    ],
    "698": [
-    0.5,
+    0.53,
     0.1,
     600
    ],
    "700": [
-    7.0,
+    7.42,
     0.08,
     700
    ],
    "710": [
-    470.0,
+    470,
     0.1,
     550
    ],
    "711": [
-    1.2,
+    1.27,
     0.05,
     450
    ],
    "712": [
-    0.75,
+    0.8,
     0.1,
     600
    ],
    "713": [
-    5.2,
+    5.51,
     0.15,
     1300
    ],
    "730": [
-    21.0,
+    22.26,
     0.1,
     1300
    ],
    "740": [
-    67.0,
+    71.9,
     0.38,
     2450
    ],
    "750": [
-    350.0,
+    370,
     0.11,
     700
    ],
    "760": [
-    0.3,
+    0.32,
     0.02,
     500
    ],
+   "775": [
+    16.1,
+    0.1,
+    600
+   ],
    "780": [
-    5.5,
+    5.83,
     0.15,
     1200
    ],
@@ -1309,52 +1374,52 @@
     600
    ],
    "790": [
-    5.6,
+    5.94,
     0.03,
     500
    ],
    "800": [
-    13.0,
+    13.78,
     0.1,
     830
    ],
    "811": [
-    3.0,
+    3.18,
     0.08,
     700
    ],
    "812": [
-    1.0,
+    1.06,
     0.03,
     600
    ],
    "815": [
-    19.0,
+    20.14,
     0.08,
     900
    ],
    "821": [
-    1.7,
+    1.8,
     0.25,
     1600
    ],
    "822": [
-    1.5,
+    1.59,
     0.1,
     1200
    ],
    "823": [
-    0.28,
+    0.3,
     0.1,
     1000
    ],
    "824": [
-    0.45,
+    0.48,
     0.1,
     1000
    ],
    "827": [
-    1.1,
+    1.17,
     0.7,
     2200
    ],
@@ -1364,37 +1429,37 @@
     1500
    ],
    "840": [
-    14.5,
+    15.37,
     0.15,
     1500
    ],
    "850": [
-    62.0,
+    65.72,
     0.08,
     1100
    ],
    "860": [
-    0.45,
+    0.48,
     0.03,
     500
    ],
    "900": [
-    6.6,
+    6.9,
     0.6,
     5600
    ],
    "911": [
-    0.3,
+    0.32,
     0.01,
     500
    ],
    "912": [
-    0.4,
+    0.42,
     0.01,
     500
    ],
    "920": [
-    1.55,
+    1.64,
     0.55,
     6000
    ],
@@ -1404,12 +1469,12 @@
     1200
    ],
    "940": [
-    0.09,
+    0.1,
     0.01,
     500
    ],
    "950": [
-    0.2,
+    0.21,
     0.1,
     1200
    ],
@@ -1419,35 +1484,65 @@
     1200
    ],
    "1201": [
-    0.005,
-    0.0,
+    0.01,
+    0,
     1000
    ],
    "5200": [
-    1.0,
+    1.06,
     0.08,
     500
    ],
-   "7351": [
+   "6812": [
     0.3,
+    0.05,
+    400
+   ],
+   "7351": [
+    0.32,
     0.2,
     1500
    ]
   },
   "overrideTerritories": {
    "Manciukuò": [
-    34.0,
-    0.12,
-    900
+    39,
+    0.13,
+    950
    ],
    "Hong Kong": [
-    0.9,
+    1.6,
     0.9,
     2000
    ],
    "Macao": [
-    0.15,
+    0.25,
     0.9,
+    1500
+   ],
+   "Slovacchia": [
+    2.65,
+    0.2,
+    2000
+   ],
+   "Rutenia subcarpatica": [
+    0.55,
+    0.1,
+    900
+   ],
+   "Memel": [
+    0.15,
+    0.4,
+    3000
+   ],
+   "Danzica": [
+    0.41,
+    0.65,
+    3500
+   ],
+   "Dodecaneso": [
+    0.13,
+    0.4,
     1500
    ]
   },
@@ -1589,8 +1684,8 @@
    {
     "name": "Kansas",
     "at": [
-     -98.0,
-     38.0
+     -98,
+     38
     ],
     "mt": 8
    },
@@ -1662,7 +1757,7 @@
     "name": "Barrancabermeja",
     "at": [
      -73.9,
-     7.0
+     7
     ],
     "mt": 3
    },
@@ -1702,7 +1797,7 @@
     "name": "Mendoza",
     "at": [
      -68.8,
-     -33.0
+     -33
     ],
     "mt": 0.6
    },
@@ -1736,13 +1831,13 @@
      57.48,
      52.95
     ],
-    "mt": 1.0
+    "mt": 1
    },
    {
     "name": "Emba",
     "at": [
      53.5,
-     47.0
+     47
     ],
     "mt": 0.5
    },
@@ -1821,15 +1916,15 @@
    {
     "name": "Palembang",
     "at": [
-     104.0,
-     -3.0
+     104,
+     -3
     ],
     "mt": 4
    },
    {
     "name": "Sumatra settentrionale",
     "at": [
-     98.0,
+     98,
      4.3
     ],
     "mt": 1
@@ -1861,7 +1956,7 @@
    {
     "name": "Miri",
     "at": [
-     114.0,
+     114,
      4.4
     ],
     "mt": 0.9
@@ -1893,9 +1988,223 @@
   ],
   "cities": {
    "_note": "Città per territorio: round(perSqrtMillion × radice degli abitanti in milioni), al massimo max; un territorio sotto minMillion abitanti non ne ha (la capitale di ogni nazione è sempre una città). Le città sono le province con le città più grandi.",
-   "perSqrtMillion": 1.0,
+   "perSqrtMillion": 1,
    "max": 22,
-   "minMillion": 1.0
+   "minMillion": 1,
+   "lists": {
+    "51": [
+     "Kingston"
+    ],
+    "200": [
+     "Birmingham",
+     "Manchester",
+     "Liverpool",
+     "Leeds",
+     "Sheffield",
+     "Newcastle upon Tyne",
+     "Glasgow",
+     "Belfast",
+     "Cardiff",
+     "Bristol",
+     "Portsmouth"
+    ],
+    "220": [
+     "Lilla",
+     "Rouen",
+     "Strasburgo",
+     "Lione",
+     "Marsiglia",
+     "Bordeaux",
+     "Tolosa",
+     "Nantes",
+     "Brest"
+    ],
+    "255": [
+     "Amburgo",
+     "Brema",
+     "Hannover",
+     "Essen",
+     "Colonia",
+     "Francoforte",
+     "Stoccarda",
+     "Monaco di Baviera",
+     "Norimberga",
+     "Lipsia",
+     "Breslavia",
+     "Stettino",
+     "Königsberg",
+     "Magdeburgo"
+    ],
+    "305": [
+     "Vienna",
+     "Graz"
+    ],
+    "315": [
+     "Brno"
+    ],
+    "325": [
+     "Milano",
+     "Torino",
+     "Genova",
+     "Venezia",
+     "Bologna",
+     "Firenze",
+     "Napoli",
+     "Bari",
+     "Palermo",
+     "Cagliari"
+    ],
+    "338": [
+     "Valletta"
+    ],
+    "352": [
+     "Nicosia"
+    ],
+    "432": [
+     "Bamako"
+    ],
+    "433": [
+     "Dakar"
+    ],
+    "434": [],
+    "436": [],
+    "437": [
+     "Abidjan"
+    ],
+    "438": [
+     "Conakry"
+    ],
+    "451": [
+     "Freetown"
+    ],
+    "452": [
+     "Accra"
+    ],
+    "471": [
+     "Douala"
+    ],
+    "475": [
+     "Lagos",
+     "Kano",
+     "Ibadan"
+    ],
+    "482": [],
+    "483": [
+     "Fort-Lamy"
+    ],
+    "484": [
+     "Brazzaville"
+    ],
+    "500": [
+     "Kampala"
+    ],
+    "501": [
+     "Nairobi",
+     "Mombasa"
+    ],
+    "510": [
+     "Dar es Salaam"
+    ],
+    "522": [
+     "Gibuti"
+    ],
+    "530": [
+     "Gondar",
+     "Harar"
+    ],
+    "531": [
+     "Asmara"
+    ],
+    "551": [],
+    "552": [
+     "Salisbury"
+    ],
+    "553": [],
+    "580": [
+     "Antananarivo",
+     "Diego Suarez"
+    ],
+    "600": [
+     "Casablanca",
+     "Fès"
+    ],
+    "615": [
+     "Algeri",
+     "Orano",
+     "Costantina"
+    ],
+    "616": [
+     "Tunisi"
+    ],
+    "620": [
+     "Tripoli",
+     "Bengasi",
+     "Tobruch"
+    ],
+    "625": [
+     "Khartum",
+     "Port Sudan"
+    ],
+    "652": [
+     "Damasco",
+     "Aleppo"
+    ],
+    "660": [
+     "Beirut"
+    ],
+    "665": [
+     "Haifa"
+    ],
+    "681": [
+     "Aden"
+    ],
+    "750": [
+     "Delhi",
+     "Bombay",
+     "Calcutta",
+     "Madras",
+     "Karachi",
+     "Lahore",
+     "Hyderabad",
+     "Bangalore",
+     "Ahmedabad",
+     "Cawnpore",
+     "Dacca",
+     "Rawalpindi"
+    ],
+    "775": [
+     "Rangoon",
+     "Mandalay"
+    ],
+    "780": [
+     "Colombo"
+    ],
+    "811": [
+     "Phnom Penh"
+    ],
+    "812": [
+     "Luang Prabang"
+    ],
+    "815": [
+     "Hanoi",
+     "Saigon",
+     "Haiphong"
+    ],
+    "821": [
+     "Kuala Lumpur"
+    ],
+    "822": [],
+    "827": [
+     "Singapore"
+    ],
+    "5200": [
+     "Mogadiscio"
+    ],
+    "_note": "Città scritte a mano (6/12/2026, docs/mappa-mondo.md): la capitale c è sempre; [] = nessuna città; i territori senza lista seguono la regola.",
+    "Dodecaneso": [
+     "Rodi"
+    ]
+   }
   }
  },
  "resources": {
@@ -1914,7 +2223,7 @@
   "overrides": {}
  },
  "cityRenames": {
-  "_note": "Nomi delle città nel 1933 al posto di quelli di oggi (Natural Earth).",
+  "_note": "Nomi delle città nel 1939 al posto di quelli di oggi (Natural Earth).",
   "Ho Chi Minh": "Saigon",
   "Ekaterinburg": "Sverdlovsk",
   "Nižnij Novgorod": "Gor'kij",
@@ -1969,7 +2278,6 @@
   "Faisalabad": "Lyallpur",
   "Dacca": "Dacca",
   "Abidjan": "Abidjan",
-  "Lusaka": "Livingstone",
   "Kigali": "Usumbura",
   "Bujumbura": "Usumbura",
   "Queanbeyan": "Canberra",
@@ -1978,7 +2286,8 @@
   "Taipei": "Taihoku",
   "Pyongyang": "Heijō",
   "Busan": "Fusan",
-  "Dalian": "Dairen"
+  "Dalian": "Dairen",
+  "Chongqing": "Chungking"
  },
  "modernTowns": {
   "_note": "Città fondate dopo il 1933 (capitali nuove): non contano né per gli abitanti né per le città.",
@@ -2006,5 +2315,37 @@
    "Shenzhen",
    "Tema"
   ]
- }
+ },
+ "keep": [
+  {
+   "name": "Malta",
+   "at": [
+    14.45,
+    35.9
+   ],
+   "grow": 1
+  },
+  {
+   "name": "Singapore",
+   "at": [
+    103.82,
+    1.35
+   ],
+   "grow": 1
+  },
+  {
+   "name": "Rodi",
+   "at": [
+    27.98,
+    36.25
+   ]
+  },
+  {
+   "name": "Oahu",
+   "at": [
+    -157.98,
+    21.45
+   ]
+  }
+ ]
 }

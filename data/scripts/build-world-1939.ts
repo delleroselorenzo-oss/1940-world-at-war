@@ -13,7 +13,7 @@
 // Popolazione, economia e città arrivano con la fase 2; il mare (zone, stretti) con la 4. Per ora: una zona di mare sola,
 // ogni provincia collegata alle confinanti con una linea dritta tra i centri, rilievo piatto.
 //
-// Uscita in data/maps/world-1933/ (fuori da git tranne config.json): map.json, provinces.geojson, borders.json, nav.json,
+// Uscita in data/maps/world-1939/ (fuori da git tranne config.json): map.json, provinces.geojson, borders.json, nav.json,
 // links.json, relief.jpg/.json.
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -40,7 +40,7 @@ import { EMPTY, Raster, SEA } from "./lib/raster.js";
 import { provinceTopology } from "./lib/topology.js";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-const OUT = join(ROOT, "maps", "world-1933");
+const OUT = join(ROOT, "maps", "world-1939");
 /** Il mondo senza Antartide e senza il Polo. */
 const BBOX: [number, number, number, number] = [-180, -56, 180, 84];
 /** Griglia dei pezzi e delle forme (gradi). */
@@ -67,16 +67,40 @@ interface Config {
   nations: Record<string, { name: string; color?: string; home?: number; capital?: { name: string; at: LngLat } }>;
   units: Record<string, string>;
   adm0Fallback: Record<string, string>;
-  overrides?: { owner: string; name: string; regions?: string[]; regionsEastOf?: Record<string, number>; adm0?: string[] }[];
+  overrides?: {
+    owner: string;
+    name: string;
+    regions?: string[];
+    regionsEastOf?: Record<string, number>;
+    adm0?: string[];
+    /** Solo le celle di questi territori CShapes (la Slovacchia dentro la Cecoslovacchia del 1939, non quella di oggi). */
+    onlyIn?: number[];
+    /** La forma di un territorio CShapes di un'altra data (Danzica, che CShapes chiude nel 1938). */
+    cshapes?: number;
+  }[];
   economy: {
     /** gwcode → [abitanti nel 1933 (milioni), quota urbana, PIL pro capite]. */
     territories: Record<string, [number, number, number]>;
     overrideTerritories: Record<string, [number, number, number]>;
     nations: Record<string, { oilReserve?: number; oilConcessionPerDay?: number }>;
     oilFields: { name: string; at: LngLat; mt: number }[];
-    cities: { perSqrtMillion: number; max: number; minMillion: number };
+    cities: {
+      perSqrtMillion: number;
+      max: number;
+      minMillion: number;
+      /**
+       * Città scelte a mano per territorio (gwcode, o nome del territorio ritagliato): nomi delle città di Natural Earth
+       * (anche il nome del 1939 di `cityRenames`). La capitale c'è sempre. I territori senza lista seguono la regola.
+       */
+      lists?: Record<string, string[]>;
+    };
   };
   cityRenames?: Record<string, string>;
+  /**
+   * Isole e basi che contano per il gioco (Malta, Singapore): non diventano mare e non si fondono con la vicina; con
+   * `grow` la terra intorno al punto si allarga di quelle celle, perché si veda e abbia una forma (come nel riferimento).
+   */
+  keep?: { name: string; at: LngLat; grow?: number }[];
   modernTowns?: { names: string[] };
   resources: { cityOrder: MainResourceId[]; ruralShare: number; ruralWeights: Partial<Record<MainResourceId, number>>; overrides: Record<string, MainResourceId> };
 }
@@ -95,6 +119,14 @@ interface Unit {
   /** Abitanti nel 1933, quota urbana e PIL pro capite (assenti per le terre scoperte). */
   econ?: { pop: number; urban: number; gdp: number };
   capital?: { name: string; at: LngLat };
+}
+
+/** Una città di Natural Earth: nome da mostrare (del 1939) e tutti i nomi con cui la si può cercare. */
+interface Town {
+  name: string;
+  at: LngLat;
+  pop: number;
+  names: string[];
 }
 
 interface Group {
@@ -151,24 +183,36 @@ function main() {
   const regionRaster = new Raster(BBOX, STEP);
   admin1.features.forEach((f, i) => regionRaster.fill(f.geometry, i + 1));
   // Territori ritagliati dalle regioni con un padrone diverso da CShapes (Manciukuò, Hong Kong, Macao).
-  const overrideUnit = new Map<number, { unit: number; eastOf?: number }>();
+  const overrideUnit = new Map<number, { unit: number; eastOf?: number; onlyIn?: Set<number> }>();
+  /** Territorio CShapes di ogni cella prima dei ritagli (gwcode). */
+  const gwOfUnit = (u: number) => (u > 0 && u <= active.length ? active[u - 1]!.properties.gwcode : -1);
   for (const o of config.overrides ?? []) {
     const home = config.nations[o.owner];
     const e = config.economy.overrideTerritories[o.name];
     units.push({ owner: o.owner, name: o.name, override: true, ...(e ? { econ: { pop: e[0] * 1e6, urban: e[1], gdp: e[2] } } : {}), ...(home?.capital && home.home === undefined ? { capital: home.capital } : {}) });
     const u = units.length;
     if (home && home.home === undefined) homeUnit.set(o.owner, u);
+    const onlyIn = o.onlyIn ? new Set(o.onlyIn) : undefined;
     admin1.features.forEach((f, i) => {
       const { name, adm0_a3 } = f.properties;
-      if (o.regions?.includes(name) || o.adm0?.includes(adm0_a3)) overrideUnit.set(i + 1, { unit: u });
+      if (o.regions?.includes(name) || o.adm0?.includes(adm0_a3)) overrideUnit.set(i + 1, { unit: u, onlyIn });
       const east = o.regionsEastOf?.[name];
-      if (east !== undefined) overrideUnit.set(i + 1, { unit: u, eastOf: east });
+      if (east !== undefined) overrideUnit.set(i + 1, { unit: u, eastOf: east, onlyIn });
     });
+    if (o.cshapes !== undefined) {
+      // L'ultima forma di quel territorio (Danzica: 1919-1938).
+      const f = cshapes.features.filter((x) => x.properties.gwcode === o.cshapes).sort((a, b) => parseDate(b.properties.gwsdate) - parseDate(a.properties.gwsdate))[0];
+      if (!f) throw new Error(`Territorio CShapes sconosciuto: ${o.cshapes}`);
+      const r = new Raster(BBOX, STEP);
+      r.fill(f.geometry, 1);
+      for (let i = 0; i < r.cells.length; i++) if (r.cells[i] === 1) unitRaster.cells[i] = u;
+    }
   }
   for (let i = 0; i < unitRaster.cells.length; i++) {
     const o = overrideUnit.get(regionRaster.cells[i]!);
     if (!o) continue;
     if (o.eastOf !== undefined && BBOX[0] + ((i % unitRaster.width) + 0.5) * STEP < o.eastOf) continue;
+    if (o.onlyIn && !o.onlyIn.has(gwOfUnit(unitRaster.cells[i]!))) continue;
     unitRaster.cells[i] = o.unit;
   }
   for (const [k, u] of units.entries()) {
@@ -202,6 +246,31 @@ function main() {
   const bigUncovered = [...uncovered].filter(([, c]) => c > 30).sort((a, b) => b[1] - a[1]);
   if (bigUncovered.length) console.log(`  terre scoperte senza padrone (celle): ${bigUncovered.map(([k, c]) => `${k} ${c}`).join(", ")}`);
 
+  // Isole e basi da tenere: la terra intorno al punto prende il territorio del punto.
+  const keepCells = new Set<number>();
+  for (const k of config.keep ?? []) {
+    const c0 = Math.floor((k.at[0] - BBOX[0]) / STEP);
+    const r0 = Math.floor((BBOX[3] - k.at[1]) / STEP);
+    const at = r0 * unitRaster.width + c0;
+    const u = unitRaster.cells[at]! > 0 ? unitRaster.cells[at]! : nearestValue(unitRaster.cells, unitRaster.width, unitRaster.height, c0, r0, 3);
+    if (u <= 0) {
+      console.log(`  ! isola da tenere fuori da ogni territorio: ${k.name}`);
+      continue;
+    }
+    const g = k.grow ?? 0;
+    for (let dr = -g; dr <= g; dr++)
+      for (let dc = -g; dc <= g; dc++) {
+        if (dr * dr + dc * dc > g * g + g) continue;
+        const i = (r0 + dr) * unitRaster.width + ((c0 + dc + unitRaster.width) % unitRaster.width);
+        if (unitRaster.cells[i]! <= 0 || unitRaster.cells[i] === u) {
+          unitRaster.cells[i] = u;
+          if (regionRaster.cells[i]! <= 0) regionRaster.cells[i] = regionRaster.cells[at]! > 0 ? regionRaster.cells[at]! : 0;
+          keepCells.add(i);
+        }
+      }
+    keepCells.add(at);
+  }
+
   // 2. Pezzi: coppie territorio + regione; isole piccole tolte.
   const pieceOf = new Int32Array(n).fill(-1);
   const pieceKey = new Map<string, number>();
@@ -219,7 +288,7 @@ function main() {
     }
     pieceOf[i] = p;
   }
-  const dropped = dropSmallIslands(pieceOf, unitRaster.width, unitRaster.height, MIN_ISLAND_KM2);
+  const dropped = dropSmallIslands(pieceOf, unitRaster.width, unitRaster.height, MIN_ISLAND_KM2, keepCells);
   console.log(`· ${pieces.length} pezzi (territorio × regione), ${dropped} celle di isole piccole diventano mare`);
   // Abitanti del 1933 per cella: decidono le fusioni, i tagli e la popolazione delle province.
   const cellPeople = peoplePerCell(pieceOf, pieces, units, places, unitRaster.width, unitRaster.height);
@@ -237,7 +306,22 @@ function main() {
   const provOf = new Int32Array(n).fill(-1);
   for (let i = 0; i < n; i++) if (pieceOf[i]! >= 0) provOf[i] = groupIndex.get(find(pieceOf[i]!))!;
   const finals = splitHeavy(provOf, groups, pieceOf, pieces, cellPeople, unitRaster.width);
-  const moved = absorbFragments(provOf, finals, unitRaster.width, unitRaster.height, units);
+  const moved = absorbFragments(provOf, finals, unitRaster.width, unitRaster.height, units, keepCells);
+  // I frammenti passati alla confinante portano con sé i loro abitanti (prima andavano persi: al Giappone mancavano 15
+  // milioni di abitanti, all'Italia 4).
+  for (const f of finals) {
+    f.pop = 0;
+    f.regions.clear();
+    f.regionPop.clear();
+  }
+  for (let i = 0; i < n; i++) {
+    const f = finals[provOf[i]!];
+    if (!f) continue;
+    const r = pieces[pieceOf[i]!]!.region;
+    f.pop += cellPeople[i]!;
+    if (cellPeople[i]) f.regionPop.set(r, (f.regionPop.get(r) ?? 0) + cellPeople[i]!);
+    f.regions.set(r, (f.regions.get(r) ?? 0) + 1);
+  }
   console.log(`· ${moved} celle di frammenti staccati passate alla provincia confinante`);
   console.log(`· ${groups.length} province dalla fusione, ${finals.length} dopo i tagli`);
 
@@ -252,14 +336,20 @@ function main() {
     const p = admin1.features[r - 1]?.properties;
     return p ? (p.name_it || p.name) : "";
   };
-  const placesByGroup = new Map<number, { name: string; at: LngLat; pop: number }[]>();
+  const placesByGroup = new Map<number, Town[]>();
   for (const f of places.features) {
     const { LONGITUDE: lng, LATITUDE: lat, POP_MAX: pop } = f.properties;
-    const v = shapeRaster.valueAt(lng, lat);
+    // Le città sulla costa possono cadere in mare con la costa semplificata (Venezia, Bengasi, Marsiglia): si prende la
+    // provincia più vicina entro due celle.
+    const c0 = Math.floor((lng - BBOX[0]) / STEP);
+    const r0 = Math.floor((BBOX[3] - lat) / STEP);
+    let v = shapeRaster.valueAt(lng, lat);
+    if (v <= 0) v = nearestValue(shapeRaster.cells, shapeRaster.width, shapeRaster.height, c0, r0, 2);
     if (v <= 0) continue;
     const list = placesByGroup.get(v) ?? [];
     const modern = f.properties.NAME_IT || f.properties.NAME;
-    list.push({ name: config.cityRenames?.[modern] ?? modern, at: [lng, lat], pop });
+    const name = config.cityRenames?.[modern] ?? config.cityRenames?.[f.properties.NAME] ?? modern;
+    list.push({ name, at: [lng, lat], pop, names: [name, f.properties.NAME, ...(f.properties.NAME_IT ? [f.properties.NAME_IT] : [])] });
     placesByGroup.set(v, list);
   }
   // Capitale: la provincia della madrepatria sotto la capitale, o la più vicina (capitali sulla costa semplificata).
@@ -292,7 +382,8 @@ function main() {
   const idOf = new Map<number, string>();
   const capitalOf = new Map<string, Province>();
   const unitOfProvince = new Map<Province, number>();
-  const biggestTown = new Map<Province, { name: string; at: LngLat; pop: number }>();
+  const biggestTown = new Map<Province, Town>();
+  const provinceTowns = new Map<Province, Town[]>();
   finals.forEach((g, i) => {
     const geometry = topo.shapes.get(i + 1);
     if (!geometry) return;
@@ -349,6 +440,7 @@ function main() {
     }
     unitOfProvince.set(p, g.unit);
     if (towns[0]) biggestTown.set(p, towns[0]);
+    provinceTowns.set(p, towns);
     provinces.push(p);
     shapes.push({ id, geometry });
   });
@@ -381,9 +473,31 @@ function main() {
   // Città: per ogni territorio round(perSqrtMillion × √milioni di abitanti), le province con le città più grandi (la
   // capitale sempre). La provincia-città prende il nome della città, come nel gioco di riferimento.
   const { perSqrtMillion, max, minMillion } = config.economy.cities;
+  const lists = Object.fromEntries(Object.entries(config.economy.cities.lists ?? {}).filter(([k]) => !k.startsWith("_"))) as Record<string, string[]>;
+  const makeCity = (p: Province, town: Town) => {
+    p.type = "urban";
+    p.city = town.name;
+    p.center = round2(town.at);
+  };
+  const listed = new Set<string>();
   for (const [k, unit] of units.entries()) {
     const list = provinces.filter((p) => unitOfProvince.get(p) === k + 1);
     if (!list.length) continue;
+    // Città scritte a mano (6/12/2026): la provincia che contiene quella città.
+    const key = k < active.length ? String(active[k]!.properties.gwcode) : unit.name;
+    const hand = lists[key];
+    if (hand) {
+      listed.add(key);
+      for (const name of hand) {
+        const hits = list.flatMap((p) => (provinceTowns.get(p) ?? []).filter((t) => t.names.includes(name)).map((t) => [p, t] as const));
+        const hit = hits.sort((a, b) => b[1].pop - a[1].pop)[0];
+        if (!hit) console.log(`  ! città non trovata in ${unit.name}: ${name}`);
+        else if (hit[0].isCapital) console.log(`  · ${name} è già la capitale di ${unit.owner}`);
+        else if (hit[0].type === "urban") console.log(`  ! ${name} sta nella stessa provincia di ${hit[0].city} (${unit.name})`);
+        else makeCity(hit[0], { ...hit[1], name: config.cityRenames?.[name] ?? hit[1].name });
+      }
+      continue;
+    }
     const millions = (unit.econ?.pop ?? 0) / 1e6;
     const want = millions < minMillion ? 0 : Math.min(max, Math.round(perSqrtMillion * Math.sqrt(millions)));
     const ranked = list
@@ -398,11 +512,26 @@ function main() {
       if (chosen.some((c) => haversineKm(c, town.at) < CITY_GAP_KM)) continue;
       chosen.push(town.at);
       left--;
-      p.type = "urban";
-      p.city = town.name;
-      p.center = round2(town.at);
+      makeCity(p, town);
     }
   }
+  for (const key of Object.keys(lists)) if (!listed.has(key)) console.log(`  ! lista di città per un territorio che non c'è: ${key}`);
+  // Rapporto per scrivere le liste a mano (cities-report.json, fuori da git): per territorio le città scelte e le più
+  // grandi di ogni provincia.
+  const cityReport = units
+    .map((unit, k) => {
+      const list = provinces.filter((p) => unitOfProvince.get(p) === k + 1);
+      return {
+        key: k < active.length ? String(active[k]!.properties.gwcode) : unit.name,
+        name: unit.name,
+        owner: unit.owner,
+        millions: Math.round((unit.econ?.pop ?? 0) / 1e5) / 10,
+        cities: list.filter((p) => p.type === "urban").map((p) => p.city ?? p.name),
+        provinces: list.map((p) => `${p.name}: ${(provinceTowns.get(p) ?? []).slice(0, 4).map((t) => t.name).join(", ")}`),
+      };
+    })
+    .filter((r) => r.provinces.length);
+  writeFileSync(join(OUT, "cities-report.json"), JSON.stringify(cityReport, null, 1));
   const cityNames = new Set<string>();
   for (const p of provinces) {
     if (p.type !== "urban" || !p.city) continue;
@@ -650,7 +779,7 @@ function splitHeavy(
  * stesso padrone, se c'è). Restituisce quante celle sono cambiate.
  */
 const TINY_KM2 = 2500;
-function absorbFragments(provOf: Int32Array, finals: Final[], width: number, height: number, units: Unit[]): number {
+function absorbFragments(provOf: Int32Array, finals: Final[], width: number, height: number, units: Unit[], keepCells: Set<number>): number {
   let moved = 0;
   for (let pass = 0; pass < 3; pass++) {
     const seen = new Uint8Array(provOf.length);
@@ -701,7 +830,7 @@ function absorbFragments(provOf: Int32Array, finals: Final[], width: number, hei
     let changed = 0;
     for (const p of parts) {
       const stray = p.km2 < largest.get(p.prov)! || (total.get(p.prov)! < TINY_KM2 && !keep(p.prov));
-      if (!stray || p.touch.size === 0) continue;
+      if (!stray || p.touch.size === 0 || p.cells.some((i) => keepCells.has(i))) continue;
       const owner = units[finals[p.prov]!.unit - 1]!.owner;
       let best = -1;
       let bestScore = -1;
@@ -871,7 +1000,22 @@ function cellKm2(row: number): number {
 }
 
 /** Toglie (mette a -1) le terre staccate più piccole di `minKm2` (celle collegate in 8 direzioni, anche oltre il bordo). */
-function dropSmallIslands(pieceOf: Int32Array, width: number, height: number, minKm2: number): number {
+/** Il valore positivo più vicino a (c0, r0) entro `radius` celle, o 0. */
+function nearestValue(cells: ArrayLike<number>, width: number, height: number, c0: number, r0: number, radius: number): number {
+  let best = 0;
+  let bestD = Infinity;
+  for (let dr = -radius; dr <= radius; dr++)
+    for (let dc = -radius; dc <= radius; dc++) {
+      const r = r0 + dr;
+      if (r < 0 || r >= height) continue;
+      const v = cells[r * width + ((c0 + dc + width) % width)]!;
+      const d = dr * dr + dc * dc;
+      if (v > 0 && d < bestD) [best, bestD] = [v, d];
+    }
+  return best;
+}
+
+function dropSmallIslands(pieceOf: Int32Array, width: number, height: number, minKm2: number, keepCells: Set<number>): number {
   const seen = new Uint8Array(pieceOf.length);
   const stack: number[] = [];
   const part: number[] = [];
@@ -898,7 +1042,7 @@ function dropSmallIslands(pieceOf: Int32Array, width: number, height: number, mi
           stack.push(j);
         }
     }
-    if (km2 >= minKm2) continue;
+    if (km2 >= minKm2 || part.some((i) => keepCells.has(i))) continue;
     for (const i of part) pieceOf[i] = -1;
     dropped += part.length;
   }
@@ -941,7 +1085,7 @@ function buildNav(raster: Raster, provinces: Province[], idOf: Map<number, strin
       }
   });
   return {
-    mapId: "world-1933",
+    mapId: "world-1939",
     provinceIds: provinces.map((p) => p.id),
     grid: { bbox: [BBOX[0], BBOX[1], BBOX[0] + width * NAV_STEP, BBOX[3]], step: NAV_STEP, width, height, province, blocked: new Uint8Array(width * height), wrap: true },
     roads: { nodes: new Float64Array(), nodeCell: new Int32Array(), edgeA: new Int32Array(), edgeB: new Int32Array(), edgeKind: new Uint8Array(), edgeBridge: new Int32Array() },

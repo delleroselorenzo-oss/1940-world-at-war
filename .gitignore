@@ -18,5 +18,5 @@ client/public/terrain/
 client/public/cities/
 
 # Mappa del mondo grezza di prova (fase 0, docs/mappa-mondo.md): si rigenera con npm run build:world -w data
-data/maps/world-1933/*
-!data/maps/world-1933/config.json
+data/maps/world-1939/*
+!data/maps/world-1939/config.json

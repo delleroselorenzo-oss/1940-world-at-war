@@ -1,6 +1,9 @@
 # Mappa del mondo per la partita storica (piano del 6/12/2026)
 
-La **partita storica** si gioca su tutto il mondo (1933, con le colonie), così ogni nazione ha i suoi equilibri veri:
+La **partita storica** si gioca su tutto il mondo (con le colonie) e parte dal **1° giugno 1939** (decisione del
+6/12/2026, prima era il 1933: così Anschluss, Monaco, Etiopia, Spagna e Albania sono già fatti e restano da decidere solo
+le scelte che contano, il patto Molotov-Ribbentrop, la Polonia, l'entrata in guerra di Italia, Giappone e Stati Uniti).
+Ogni nazione ha i suoi equilibri veri:
 impero britannico e francese, Stati Uniti, Giappone, petrolio di Persia e Iraq, Suez. La **fiction** resta sulla mappa
 Europa 1933 di adesso, che è già pronta: con quella si prova il gioco nel frattempo.
 
@@ -47,12 +50,12 @@ semplice e regole automatiche**.
 
 ## Fasi
 
-0. **Preparazione.** Script delle mappe per più mappe (`world-1933` accanto a `europe-1933`, librerie in comune);
+0. **Preparazione.** Script delle mappe per più mappe (`world-1939`, allora `world-1933`, accanto a `europe-1933`, librerie in comune);
    la longitudine che si ripete in `shared/src/nav/` (distanze, griglia, percorsi che passano il bordo) e nel client
    (camera, disegno ripetuto, ricerca della provincia sotto il puntatore). Va fatto per primo, perché tocca tutto.
    **Fatto il 6/12/2026**: longitudini per la via più corta (`lngDelta`, `lerpLngLat` in `shared/src/geo.ts`), griglia
    con `wrap` (`neighborCell`, `colDelta`), proiezione scelta dalla mappa (`MapData.projection`, `projectionFor`,
-   Miller per il mondo), più mappe nel client (`loadMap(mapId)`, per le prove `?map=world-1933`), camera senza bordi
+   Miller per il mondo), più mappe nel client (`loadMap(mapId)`, per le prove `?map=world-1939`), camera senza bordi
    e disegno ripetuto nelle copie del mondo in vista (`MapRenderer.renderWrapped`), tocchi ed etichette in tutte le
    copie, frecce e rotte senza salti al bordo (`projectPath`, `projectNear`). Banco di prova: `npm run build:world -w
    data` (`build-world-1933.ts`: uno stato o colonia del 1933 = una provincia, file fuori da git).
@@ -76,15 +79,34 @@ semplice e regole automatiche**.
    Leningrado, Saigon, Batavia, Keijō…; le città fondate dopo, come Abuja o Islamabad, non contano). Risorse come in
    Europa; petrolio dai 44 giacimenti veri del 1938. Risultato: circa 1.480 province, 337 città (Regno Unito 51 con
    l'impero, Francia 36, Cina 22, Stati Uniti 16, Giappone 15, Unione Sovietica 13, Germania 8, Italia 7).
-   **Da decidere**: le città delle colonie valgono come quelle della madrepatria (oggi sì: l'impero britannico ha il 15%
-   dei punti vittoria).
+   **Spostata al 1° giugno 1939** (6/12/2026, `world-1939`, `build-world-1939.ts`): Austria, Sudeti e Memel tedeschi
+   (territorio di casa), Danzica città libera, Slovacchia a sé, Rutenia subcarpatica ungherese, Dodecaneso italiano
+   (CShapes lo dà alla Grecia), Birmania e Aden separati dall'India, capitale cinese a Chungking; Boemia-Moravia,
+   Albania ed Etiopia restano nazioni a sé sulla mappa (il padrone di partenza, Germania o Italia, lo dirà lo scenario:
+   vedi "Condizioni di partenza"). Abitanti del 1939 (grandi nazioni a mano, le altre +6% fuori dall'Europa e +3% in
+   Europa). **Città scritte a mano** per Italia, Germania, Regno Unito, Francia e le loro colonie
+   (`economy.cities.lists`, per territorio; la capitale c'è sempre; `[]` = nessuna) con capitali, porti e basi che
+   contano (Tripoli, Bengasi, Tobruch, Asmara, Rodi, Malta, Singapore, Aden, Gibuti, Biserta…); gli altri territori
+   seguono ancora la regola. **Tutte le città valgono 10 punti**, colonie comprese (decisione del 6/12/2026).
+   Corretti: gli abitanti dei frammenti staccati andavano persi (al Giappone mancavano 15 milioni), le città sulla costa
+   semplificata cadevano in mare (Venezia, Bengasi, Marsiglia), Singapore e Malta sparivano (`keep`).
+   Risultato: circa 1.510 province, 347 città (Regno Unito 47, Francia 34, Cina 22, Italia 17, Germania 17, Stati
+   Uniti 16, Giappone 15, Unione Sovietica 13). **Da fare**: liste a mano anche per Unione Sovietica, Stati Uniti,
+   Giappone, Cina e le altre (nomi del 1939: Char'kov, non Charkiv).
 3. **Rete**: linee tra le province, grandi fiumi e ponti, ferrovie.
 4. **Mare**: zone, stretti, approdi, rete del mare, porte e convogli (nel mondo il "resto del mondo" del mercato estero
    è in gran parte sulla mappa: da rivedere quali porte restano).
 5. **Terreno dipinto.**
 6. **Nazioni**: circa 65 stati indipendenti nel 1933 più le colonie; capi, bandiere, dottrine, carattere dei bot,
    nazioni giocabili.
-7. **Storia**: eventi e scenari (§13 del game design), dopo.
+7. **Condizioni di partenza** (scenario del 1° giugno 1939, proposta del 6/12/2026, da discutere): eserciti, flotte e
+   aviazioni rappresentativi di quelli veri (composizione dagli ordini di battaglia, scala da decidere), territori
+   occupati (Boemia-Moravia, Albania, Etiopia, la Cina orientale ai giapponesi), morale per provincia (rivolta araba in
+   Palestina, resistenza etiope, Spagna dopo la guerra civile), economia (scorte, riserve di petrolio, edifici:
+   fortificazioni come Maginot e Vallo occidentale, basi navali, industria), rapporti (guerra Cina–Giappone, Patto
+   d'acciaio, garanzia anglo-francese alla Polonia), calendario e capi del 1939. Il mantenimento dell'esercito di
+   partenza deve stare dentro l'economia del 1938, come la spesa militare vera.
+8. **Storia**: eventi e scenari (§13 del game design), dopo.
 
 Dopo la fase 1 la mappa è già guardabile; dopo la 3 è giocabile via terra.
 
