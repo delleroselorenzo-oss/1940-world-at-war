@@ -141,7 +141,15 @@ semplice e regole automatiche**.
    Tolto il pezzetto sovietico sulla costa della Prussia Orientale (le terre scoperte non fanno territorio a sé).
    **Restano** (accettati): le nazioni di una provincia sola fanno una risorsa sola (Lussemburgo, Estonia, Danzica,
    Slovacchia, America centrale: cibo o beni in rosso); la Cina non produce beni (li dava l'aiuto estero).
-   **Da fare**: edifici, capi fuori dall'Europa (fase 6).
+   **Province grandi tagliate anche per superficie** (6/12/2026, `MAX_PROVINCE_KM2` 300.000 km²: le terre vuote come
+   Australia Occidentale, Siberia, Canada del nord, Sahara si dividono a metà della superficie, fino a 3 tagli; le parti
+   prendono il nome della loro città principale anche se piccola, `TOWN_NAME_MIN` 5.000 abitanti: Kalgoorlie, Alice
+   Springs; con lo stesso nome un numero nella parentesi, "Territorio del Nord (sud-ovest 2)"): 1.658 province.
+   Australia con 40 province e 6 città (Canberra capitale nel Territorio della capitale, ritagliato con `overrides`,
+   Sydney, Melbourne, Brisbane, Adelaide, Perth: giocabile come le grandi), Nuova Zelanda con 4 province e 3 città
+   (Wellington, Auckland ritagliata con Northland e Waikato, Christchurch).
+   **Da fare**: edifici, capi fuori dall'Europa (fase 6); la grafica che distingue le province con la città e il terreno
+   dipinto del mondo (fase 5).
 8. **Storia**: eventi e scenari (§13 del game design), dopo.
 
 Dopo la fase 1 la mappa è già guardabile; dopo la 3 è giocabile via terra.

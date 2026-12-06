@@ -43,6 +43,8 @@ export class LinkLayer {
   constructor(
     links: ProvinceLink[],
     private readonly wrapWidth?: number,
+    /** Fattore delle soglie di comparsa (`mapDetailFactor`): sotto 1 le strade compaiono prima (province grandi). */
+    private readonly detail = 1,
   ) {
     this.projected = links.map((link) => {
       const pts = projectPath(link.points);
@@ -62,7 +64,7 @@ export class LinkLayer {
   update(cam: Camera, view: Viewport, scale: number): void {
     if (!this.container.visible) return;
     // Da lontano niente strade: la mappa resta leggibile (come le pedine, che diventano segnalini).
-    const alpha = Math.max(0, Math.min(1, (scale - FADE_FROM) / (FADE_TO - FADE_FROM)));
+    const alpha = Math.max(0, Math.min(1, (scale - FADE_FROM * this.detail) / ((FADE_TO - FADE_FROM) * this.detail)));
     this.container.alpha = alpha;
     if (alpha === 0) {
       if (this.drawnScale !== 0) this.container.clear();

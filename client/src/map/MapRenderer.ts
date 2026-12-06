@@ -91,6 +91,19 @@ const MAX_ZOOM = 90;
 const CAPITAL_LABEL_SCALE = 0.4;
 const CITY_LABEL_SCALE = 0.55;
 const RURAL_LABEL_SCALE = 0.95;
+/** Distanza tipica tra province confinanti (km) per cui sono pensate le soglie dei livelli di dettaglio: l'Europa. */
+const DETAIL_SPACING_KM = 170;
+
+/**
+ * Fattore delle soglie di strade e nomi delle province rurali (6/12/2026): sulla mappa del mondo le province sono più
+ * grandi (274 km tra confinanti invece di 170) e le strade servono già da più lontano, altrimenti pianificare è un
+ * macello. 1 sull'Europa.
+ */
+export function mapDetailFactor(provinces: { neighbors: { distanceKm: number }[] }[]): number {
+  const d = provinces.flatMap((p) => p.neighbors.map((n) => n.distanceKm)).sort((a, b) => a - b);
+  if (!d.length) return 1;
+  return Math.min(1, Math.max(0.3, DETAIL_SPACING_KM / d[d.length >> 1]!));
+}
 /** Il nome di una provincia sta appena sotto il suo nodo, scostato di questa frazione della sua altezza. */
 const LABEL_GAP = 0.45;
 /** Stella dorata prima del nome delle capitali: raggio e distanza dal nome, in pixel. */
@@ -109,6 +122,8 @@ interface Label {
 }
 
 export class MapRenderer {
+  /** Fattore delle soglie di strade e nomi rurali per questa mappa (`mapDetailFactor`). */
+  private readonly detail: number;
   private readonly app = new Application();
   private readonly world = new Container();
   private readonly overlay = new Graphics();
@@ -162,7 +177,8 @@ export class MapRenderer {
     this.squadronLayer = new SquadronLayer(map, this.armyLayer);
     this.fleetLayer = new FleetLayer(map);
     this.terrain = new TerrainLayer(map.nav);
-    this.links = new LinkLayer(map.links, wrapWidthKm());
+    this.detail = mapDetailFactor(map.data.provinces);
+    this.links = new LinkLayer(map.links, wrapWidthKm(), this.detail);
     this.sea = new SeaLayer(map.nav);
   }
 
@@ -576,7 +592,7 @@ export class MapRenderer {
       if (l.kind === "rural") {
         // Il nome di una provincia rurale compare solo se ci sta dentro.
         const widthPx = (l.shape.bounds.maxX - l.shape.bounds.minX) * scale;
-        if (scale < RURAL_LABEL_SCALE || widthPx < w * 1.3) continue;
+        if (scale < RURAL_LABEL_SCALE * this.detail || widthPx < w * 1.3) continue;
       }
       // Sulla mappa che si srotola l'etichetta si cerca nella copia del mondo più vicina al centro dello schermo.
       const sx = this.wrapW ? nearX(l.text.x * scale + this.cam.x, this.view.width / 2) : l.text.x * scale + this.cam.x;

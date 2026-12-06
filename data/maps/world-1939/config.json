@@ -324,7 +324,13 @@
   },
   "AUS": {
    "name": "Australia",
-   "home": 900
+   "capital": {
+    "name": "Canberra",
+    "at": [
+     149.13,
+     -35.28
+    ]
+   }
   },
   "NZL": {
    "name": "Nuova Zelanda",
@@ -637,6 +643,28 @@
    },
    "onlyIn": [
     350
+   ]
+  },
+  {
+   "owner": "AUS",
+   "name": "Territorio della capitale australiana",
+   "regions": [
+    "Australian Capital Territory"
+   ],
+   "onlyIn": [
+    900
+   ]
+  },
+  {
+   "owner": "NZL",
+   "name": "Auckland",
+   "regions": [
+    "Northland",
+    "Auckland",
+    "Waikato"
+   ],
+   "onlyIn": [
+    920
    ]
   }
  ],
@@ -1459,7 +1487,7 @@
     500
    ],
    "920": [
-    1.64,
+    1.2,
     0.55,
     6000
    ],
@@ -1544,6 +1572,16 @@
     0.13,
     0.4,
     1500
+   ],
+   "Territorio della capitale australiana": [
+    0.012,
+    0.9,
+    5600
+   ],
+   "Auckland": [
+    0.45,
+    0.6,
+    6000
    ]
   },
   "nations": {
@@ -2197,12 +2235,25 @@
     "827": [
      "Singapore"
     ],
+    "900": [
+     "Sydney",
+     "Melbourne",
+     "Brisbane",
+     "Adelaide",
+     "Perth"
+    ],
+    "920": [
+     "Christchurch"
+    ],
     "5200": [
      "Mogadiscio"
     ],
     "_note": "Città scritte a mano (6/12/2026, docs/mappa-mondo.md): la capitale c è sempre; [] = nessuna città; i territori senza lista seguono la regola.",
     "Dodecaneso": [
      "Rodi"
+    ],
+    "Auckland": [
+     "Auckland"
     ]
    }
   }

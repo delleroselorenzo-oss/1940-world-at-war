@@ -54,6 +54,11 @@ const AREA_UNIT_KM2 = 50_000;
 /** Una provincia più piccola di così si fonde comunque (le regioni-città come Milano o Napoli stanno dentro una provincia). */
 const MIN_PROVINCE_KM2 = 12_000;
 const POP_UNIT = 2_000_000;
+/**
+ * Una parte di una provincia tagliata prende il nome della sua città principale se ha almeno tanti abitanti (6/12/2026:
+ * anche le cittadine dei deserti, come Kalgoorlie o Alice Springs, meglio di "Australia Occidentale (sud-est)").
+ */
+const TOWN_NAME_MIN = 5_000;
 /** Distanza minima tra due città (km). */
 const CITY_GAP_KM = 60;
 /** Griglia della rete di movimento (gradi). */
@@ -412,10 +417,12 @@ function main() {
     const towns = (placesByGroup.get(i + 1) ?? []).sort((a, b) => b.pop - a.pop);
     // Le parti di una regione tagliata prendono il nome della loro città principale (come nel gioco di riferimento),
     // altrimenti regione e direzione.
-    const town = g.dirs.length && towns[0] && towns[0].pop >= 50_000 ? towns[0].name : null;
+    const town = g.dirs.length && towns[0] && towns[0].pop >= TOWN_NAME_MIN ? towns[0].name : null;
     let name = town ?? (g.dirs.length ? `${base} (${directionLabel(g.dirs)})` : base);
-    if (usedNames.has(`${unit.owner}|${name}`)) name = `${name} (${directionLabel(g.dirs.length ? g.dirs : ["centro"])})`;
-    for (let k = 2; usedNames.has(`${unit.owner}|${name}`); k++) name = `${name.replace(/ \d+$/, "")} ${k}`;
+    // Nome già usato: prima la direzione (se non c'è già), poi un numero dentro la parentesi ("(sud-ovest 2)").
+    if (usedNames.has(`${unit.owner}|${name}`) && !name.endsWith(")")) name = `${name} (${directionLabel(g.dirs.length ? g.dirs : ["centro"])})`;
+    const stem = name;
+    for (let k = 2; usedNames.has(`${unit.owner}|${name}`); k++) name = stem.endsWith(")") ? `${stem.slice(0, -1)} ${k})` : `${stem} ${k}`;
     usedNames.add(`${unit.owner}|${name}`);
     const id = uniqueId(`${unit.owner}_${slug(town ?? main[0] ?? unit.name)}`, used);
     idOf.set(i + 1, id);
@@ -710,6 +717,11 @@ function mergePieces(
 
 /** Peso oltre il quale una provincia si taglia in due. */
 const MAX_WEIGHT = 2.2;
+/**
+ * Superficie massima di una provincia (km², 6/12/2026): anche le terre vuote si tagliano (Australia Occidentale, Siberia,
+ * Canada del nord, Sahara), come le province grandi del gioco di riferimento; prima restavano province da milioni di km².
+ */
+const MAX_PROVINCE_KM2 = 300_000;
 
 interface Final {
   unit: number;
@@ -743,8 +755,11 @@ function splitHeavy(
     const part = todo.pop()!;
     const total = part.cells.reduce((s, i) => s + weight(i), 0);
     const people = part.cells.reduce((s, i) => s + cellPop[i]!, 0) / POP_UNIT;
-    // Si tagliano solo le province pesanti per la gente: quelle grandi e vuote (Siberia, Sahara) restano grandi.
-    if (total <= MAX_WEIGHT || people < MAX_WEIGHT / 2 || part.dirs.length >= 3 || part.cells.length < 40) {
+    const km2 = part.cells.reduce((s, i) => s + cellKm2(Math.floor(i / width)), 0);
+    // Si tagliano le province pesanti per la gente (a metà del peso) e quelle troppo grandi (a metà della superficie).
+    const heavy = total > MAX_WEIGHT && people >= MAX_WEIGHT / 2;
+    const huge = km2 > MAX_PROVINCE_KM2;
+    if ((!heavy && !huge) || part.dirs.length >= 3 || part.cells.length < 40) {
       const regions = new Map<number, number>();
       const regionPop = new Map<number, number>();
       let pop = 0;
@@ -772,9 +787,11 @@ function splitHeavy(
     const ys = xy.map((p) => p[1]);
     const wide = Math.max(...xs) - Math.min(...xs) > Math.max(...ys) - Math.min(...ys);
     const order = part.cells.map((_, k) => k).sort((a, b) => (wide ? xy[a]![0] - xy[b]![0] : xy[b]![1] - xy[a]![1]));
+    const w = heavy ? weight : (i: number) => cellKm2(Math.floor(i / width));
+    const half = (heavy ? total : km2) / 2;
     let acc = 0;
     let cut = 0;
-    while (cut < order.length && acc + weight(part.cells[order[cut]!]!) <= total / 2) acc += weight(part.cells[order[cut++]!]!);
+    while (cut < order.length && acc + w(part.cells[order[cut]!]!) <= half) acc += w(part.cells[order[cut++]!]!);
     // Mai una metà minuscola attorno a una grande città: ogni parte ha almeno un terzo delle celle.
     cut = Math.max(Math.ceil(order.length / 3), Math.min(Math.floor((order.length * 2) / 3), cut));
     const first = order.slice(0, cut).map((k) => part.cells[k]!);

@@ -434,7 +434,7 @@
   },
   {
    "nation": "ITA",
-   "at": "Torino e Aosta (nord-ovest)",
+   "at": "Aosta",
    "units": {
     "infantry": 3
    }
@@ -1141,7 +1141,7 @@
   },
   {
    "nation": "SOV",
-   "at": "Territorio della Transbajkalia",
+   "at": "Čita",
    "units": {
     "infantry": 6,
     "lightTank": 1,
@@ -1964,7 +1964,7 @@
   },
   {
    "nation": "AUS",
-   "at": "Canberra",
+   "at": "Sydney",
    "ships": {
     "cruiser": 6,
     "destroyer": 5
@@ -2870,7 +2870,7 @@
   },
   {
    "nation": "AUS",
-   "at": "Canberra",
+   "at": "Sydney",
    "aircraft": {
     "fighter": 30,
     "tacticalBomber": 40,

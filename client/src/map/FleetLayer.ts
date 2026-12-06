@@ -17,6 +17,10 @@ const HALF_W = 15;
 const HALF_H = 9;
 /** Distanza verticale tra più flotte nello stesso punto. */
 const STACK_GAP = 46;
+/** Distanza minima (pixel alla stazza normale) tra il centro della città e la pedina di una flotta nel suo porto. */
+const PORT_GAP = 90;
+/** Lo stesso da lontano, con i segnalini piccoli (pixel). */
+const COMPACT_PORT_GAP = 24;
 /** Distanza tra i segnalini piccoli impilati (vista da lontano). */
 const COMPACT_GAP = 22;
 const SELECT_COLOR = "#ffd23f";
@@ -93,16 +97,34 @@ export class FleetLayer {
       const key = fleet.voyage ? fleet.id : `${at[0].toFixed(3)},${at[1].toFixed(3)}`;
       const k = stacked.get(key) ?? 0;
       stacked.set(key, k + 1);
-      badge.x = x;
+      // In porto la pedina si scosta verso il mare (dal centro della provincia verso l'approdo), così non copre le armate
+      // e gli aerei della città: l'approdo può stare a pochi km dal centro (6/12/2026, mappa del mondo).
+      const [dx, dy] = fleet.port && !fleet.voyage ? this.portOffset(fleet.port, x, y, cam.scale, badge.small ? COMPACT_PORT_GAP : PORT_GAP * size) : [0, 0];
+      badge.x = x + dx;
       const lift = k * (badge.small ? COMPACT_GAP : STACK_GAP * size);
-      badge.y = y - lift * inv;
-      // Le flotte impilate nello stesso porto restano collegate al loro punto.
-      badge.pin.set(0, lift / size, this.map.nations.get(fleet.owner)?.color ?? "#888888", fleet.owner === this.playerNation);
+      badge.y = y + dy - lift * inv;
+      // Le flotte scostate o impilate nello stesso porto restano collegate al loro punto.
+      badge.pin.set((-dx * cam.scale) / size, (-dy * cam.scale + lift) / size, this.map.nations.get(fleet.owner)?.color ?? "#888888", fleet.owner === this.playerNation);
       badge.container.position.set(badge.x, badge.y);
       badge.container.scale.set(inv * size);
       badge.fig.setFlip(sailingWest(fleet, x, now));
     }
     this.drawSelected(cam, now);
+  }
+
+  /** Di quanto spostare (in km proiettati) la pedina di una flotta ferma nel porto `port` che sta in (x, y). */
+  private portOffset(port: string, x: number, y: number, scale: number, gapPx: number): [number, number] {
+    const center = this.map.provinces.get(port)?.center;
+    if (!center) return [0, 0];
+    const [cx, cy] = projectNear(center, x);
+    let vx = x - cx;
+    let vy = y - cy;
+    const len = Math.hypot(vx, vy);
+    if (len * scale >= gapPx) return [0, 0];
+    if (len < 1e-6) [vx, vy] = [0, 1];
+    const n = Math.hypot(vx, vy);
+    const want = gapPx / scale;
+    return [cx + (vx / n) * want - x, cy + (vy / n) * want - y];
   }
 
   /** Flotta sotto il punto dello schermo (sx, sy), la più vicina. */
