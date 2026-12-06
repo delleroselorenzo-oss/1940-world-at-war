@@ -9,6 +9,7 @@
     "build:links": "tsx scripts/build-links.ts",
     "build:relief": "tsx scripts/build-relief.ts",
     "build:textures": "tsx scripts/build-terrain-textures.ts",
+    "build:cities": "tsx scripts/build-cities.ts",
     "build:terrain": "tsx scripts/build-terrain-tiles.ts",
     "build:tokens": "tsx scripts/build-tokens.ts"
   },

@@ -15,6 +15,7 @@
 // Lavora in parallelo (un worker per core). Opzioni:
 //   --area lngW,latS,lngE,latN  solo i pezzi che toccano questo riquadro (prove veloci; i livelli più bassi restano parziali)
 //   --resume                   salta i pezzi già fatti (data/raw/terrain-tiles.progress.json)
+//   --repaint                  con --area: ridipinge solo quel riquadro, tiene il resto, rifà i livelli ridotti che lo toccano
 //
 // Formato delle tessere: AVIF (circa metà del JPG a parità di aspetto). Per le prove: TERRAIN_FORMAT=png|jpg|avif,
 // TERRAIN_QUALITY (qualità AVIF), TERRAIN_OUT (cartella al posto di client/public/terrain).
@@ -31,6 +32,7 @@ import sharp from "sharp";
 import { mapProject, mapUnproject } from "@waw/shared";
 import { fbm } from "./lib/noise.js";
 import { decodePng } from "./lib/png.js";
+import { Dem } from "./lib/dem.js";
 import { Raster } from "./lib/raster.js";
 import { dropStrayLand, STRAY_LAND_KM } from "./lib/strayLand.js";
 import {
@@ -100,7 +102,8 @@ interface Chunk {
 async function main() {
   const args = process.argv.slice(2);
   const areaArg = args.includes("--area") ? args[args.indexOf("--area") + 1]!.split(",").map(Number) : null;
-  const resume = args.includes("--resume");
+  const repaint = args.includes("--repaint") && areaArg !== null;
+  const resume = args.includes("--resume") || repaint;
   const config = JSON.parse(readFileSync(join(MAP, "config.json"), "utf8")) as { bbox: [number, number, number, number] };
   const extent = JSON.parse(readFileSync(join(MAP, "relief.json"), "utf8")) as Shared["extent"];
   const bbox = config.bbox;
@@ -152,7 +155,6 @@ async function main() {
   const chunks: Chunk[] = [];
   for (let cj = 0; cj < ny; cj++)
     for (let ci = 0; ci < nx; ci++) {
-      if (done.has(`${ci}_${cj}`)) continue;
       const x0 = extent.x + ci * CHUNK_KM;
       const y0 = extent.y + cj * CHUNK_KM;
       if (area) {
@@ -162,6 +164,7 @@ async function main() {
         const maxY = Math.max(...area.map((p) => p[1]));
         if (x0 + CHUNK_KM < minX || x0 > maxX || y0 + CHUNK_KM < minY || y0 > maxY) continue;
       }
+      if (done.has(`${ci}_${cj}`) && !repaint) continue;
       let province = false;
       let any = false;
       for (let y = -3; y <= CHUNK_KM + 3 && !province; y += 1.5)
@@ -183,6 +186,8 @@ async function main() {
   const workers = Math.max(1, Math.min(cpus().length - 1, 9));
   console.log(`· Pittura con ${workers} worker`);
   const started = Date.now();
+  /** Tessere del livello 0 rifatte in questo giro: solo i livelli ridotti che le contengono si rifanno. */
+  let changed = new Set<string>();
   let next = 0;
   let finished = 0;
   // Prima i pezzi con le province (i più lenti), così alla fine non resta un pezzo lungo da solo.
@@ -200,6 +205,7 @@ async function main() {
         };
         w.on("message", (msg: { ci: number; cj: number; tiles: [number, number][] }) => {
           done.set(`${msg.ci}_${msg.cj}`, msg.tiles);
+          for (const [i, j] of msg.tiles) changed.add(`${i}_${j}`);
           finished++;
           if (finished % 20 === 0 || finished === chunks.length) {
             writeFileSync(PROGRESS, JSON.stringify(Object.fromEntries(done)));
@@ -225,7 +231,10 @@ async function main() {
     }
     mkdirSync(join(OUT, String(level)), { recursive: true });
     const have = new Set(levels[level - 1]);
+    const rebuilt = new Set<string>();
     for (const [key, [pi, pj]] of parents) {
+      if (![0, 1, 2, 3].some((q) => changed.has(`${pi * 2 + (q & 1)}_${pj * 2 + (q >> 1)}`))) continue;
+      rebuilt.add(key);
       const rgba = new Uint8Array(TILE_PX * TILE_PX * 4);
       for (let p = 0; p < TILE_PX * TILE_PX; p++) rgba.set([...SEA, 255], p * 4);
       for (let q = 0; q < 4; q++) {
@@ -244,7 +253,8 @@ async function main() {
       await writeTile(join(OUT, String(level), key), rgba);
     }
     levels.push([...parents.keys()].sort());
-    console.log(`  livello ${level}: ${parents.size} tessere`);
+    changed = rebuilt;
+    console.log(`  livello ${level}: ${parents.size} tessere (${rebuilt.size} rifatte)`);
   }
   writeFileSync(
     join(OUT, "manifest.json"),
@@ -262,6 +272,7 @@ async function worker() {
   const coarse = new Uint8Array(shared.coarse);
   const cover = new Uint8Array(shared.cover);
   const textures = CLASSES.map((k) => loadTexture(TEXTURES, k, PIXEL_KM));
+  const city = loadCities();
   const shapes = (JSON.parse(readFileSync(join(MAP, "provinces.geojson"), "utf8")) as FeatureCollection<Polygon | MultiPolygon>).features.map((f) => ({ geometry: f.geometry, box: boxOf(f.geometry) }));
   const dem10 = new Dem(10, 300);
   const dem7 = new Dem(7, 200);
@@ -272,7 +283,7 @@ async function worker() {
     busy = true;
     while (queue.length) {
       const chunk = queue.shift()!;
-      const tiles = await paintChunk(chunk, shared, coarse, cover, textures, shapes, chunk.province ? dem10 : dem7);
+      const tiles = await paintChunk(chunk, shared, coarse, cover, textures, city, shapes, chunk.province ? dem10 : dem7);
       parentPort!.postMessage({ ci: chunk.ci, cj: chunk.cj, tiles });
     }
     busy = false;
@@ -289,6 +300,7 @@ async function paintChunk(
   coarse: Uint8Array,
   cover: Uint8Array,
   textures: Texture[],
+  city: ReturnType<typeof loadCities>,
   shapes: { geometry: Polygon | MultiPolygon; box: [number, number, number, number] }[],
   dem: Dem,
 ): Promise<[number, number][]> {
@@ -368,6 +380,8 @@ async function paintChunk(
     return (nx * L[0] + ny * L[1] + L[2]) / Math.hypot(nx, ny, 1) / L[2];
   };
 
+  // Città che arrivano in questo pezzo.
+  const near = city.places.filter((t) => t.x + t.width >= ox && t.x <= ox + E * PIXEL_KM && t.y + t.height >= oy && t.y <= oy + E * PIXEL_KM);
   const w = new Float64Array(K);
   const vw = new Float64Array(3);
   const tiles: [number, number][] = [];
@@ -410,6 +424,7 @@ async function paintChunk(
             const warm = 5 * fbm(X / 45, Y / 45, 2, 0, 73);
             const shade = clampTo(1 + (shadeAt(hs, i, 1.7) - 1) * 0.85, 0.42, 1.3) * clampTo(1 + (shadeAt(hBig, i, 5) - 1) * 0.3, 0.75, 1.12);
             p = [(p[0] * tone + warm) * shade, p[1] * tone * shade, (p[2] * tone - warm) * shade];
+            if (near.length) p = paintCity(p, city, near, X, Y, shade);
             // Laghi (dalla copertura): stesso colore del mare.
             p = mix(p, SEA, smoothstep(0.45, 0.6, water + 0.15 * fbm(X / 2, Y / 2, 2, 0, 75)));
             c = mix(c, p, prov[i]!);
@@ -462,96 +477,55 @@ function coverShares(cover: Uint8Array, shared: Shared, box: [number, number, nu
   };
 }
 
-/** Altitudine dalle tessere "terrarium" di uno zoom, scaricate la prima volta in data/raw/elevation/<zoom>/; le ultime usate restano in memoria. */
-class Dem {
-  private readonly n: number;
-  private readonly cache = new Map<number, Float32Array>();
-  constructor(
-    private readonly zoom: number,
-    private readonly limit: number,
-  ) {
-    this.n = 2 ** zoom;
-  }
 
-  private gx(lng: number) {
-    return ((lng + 180) / 360) * this.n * 256;
-  }
+/**
+ * Città disegnate (build-cities.ts): le stesse immagini che il gioco mostra da vicino, rimpicciolite e dipinte sul terreno,
+ * così da lontano la città ha la stessa forma. Copie PNG in data/raw/cities; le ultime usate restano in memoria.
+ */
+function loadCities() {
+  const file = join(ROOT, "..", "client", "public", "cities", "manifest.json");
+  const manifest = existsSync(file)
+    ? (JSON.parse(readFileSync(file, "utf8")) as { pixelKm: number; cities: { id: string; x: number; y: number; width: number; height: number }[] })
+    : { pixelKm: 0.04, cities: [] };
+  const cache = new Map<string, { width: number; height: number; data: Uint8Array } | null>();
+  const image = (id: string) => {
+    if (!cache.has(id)) {
+      const png = join(RAW, "cities", `${id}.png`);
+      cache.set(id, existsSync(png) ? decodePng(readFileSync(png)) : null);
+      if (cache.size > 12) cache.delete(cache.keys().next().value!);
+    }
+    return cache.get(id) ?? null;
+  };
+  return { pixelKm: manifest.pixelKm, places: manifest.cities, image };
+}
 
-  private gy(lat: number) {
-    return ((1 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / Math.PI) / 2) * this.n * 256;
-  }
-
-  tileOf(lng: number, lat: number): number {
-    return Math.floor(this.gx(lng) / 256) * 100000 + Math.floor(this.gy(lat) / 256);
-  }
-
-  async ensure(keys: Set<number>): Promise<void> {
-    const missing = [...keys].filter((k) => !this.cache.has(k));
-    for (const k of keys) {
-      const t = this.cache.get(k);
-      if (t) {
-        this.cache.delete(k);
-        this.cache.set(k, t);
+/** Colore della città nel punto (X, Y), media dei pixel che cadono nel pixel del terreno; null fuori dalla città. */
+function paintCity(p: RGB, city: ReturnType<typeof loadCities>, near: ReturnType<typeof loadCities>["places"], X: number, Y: number, shade: number): RGB {
+  for (const place of near) {
+    if (X < place.x || Y < place.y || X >= place.x + place.width || Y >= place.y + place.height) continue;
+    const img = city.image(place.id);
+    if (!img) continue;
+    const c = [0, 0, 0];
+    let alpha = 0;
+    // 3×3 punti nel pixel del terreno (100 m, cioè 2,5 pixel della città).
+    for (const dy of [-0.033, 0, 0.033])
+      for (const dx of [-0.033, 0, 0.033]) {
+        const u = Math.floor((X + dx - place.x) / city.pixelKm);
+        const v = Math.floor((Y + dy - place.y) / city.pixelKm);
+        if (u < 0 || v < 0 || u >= img.width || v >= img.height) continue;
+        const o = (v * img.width + u) * 4;
+        const a = img.data[o + 3]! / 255;
+        c[0]! += img.data[o]! * a;
+        c[1]! += img.data[o + 1]! * a;
+        c[2]! += img.data[o + 2]! * a;
+        alpha += a;
       }
-    }
-    let next = 0;
-    await Promise.all(
-      Array.from({ length: 8 }, async () => {
-        while (next < missing.length) {
-          const key = missing[next++]!;
-          this.cache.set(key, await this.load(Math.floor(key / 100000), key % 100000));
-        }
-      }),
-    );
-    for (const k of this.cache.keys()) {
-      if (this.cache.size <= Math.max(this.limit, keys.size)) break;
-      if (!keys.has(k)) this.cache.delete(k);
-    }
+    if (alpha <= 0) return p;
+    // La città prende anche la luce delle colline sotto di lei, un po' attenuata.
+    const k = Math.pow(shade, 0.6) / alpha;
+    return mix(p, [c[0]! * k, c[1]! * k, c[2]! * k], alpha / 9);
   }
-
-  private async load(tx: number, ty: number): Promise<Float32Array> {
-    const file = join(RAW, "elevation", String(this.zoom), `${tx}-${ty}.png`);
-    if (!existsSync(file)) {
-      const url = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${this.zoom}/${tx}/${ty}.png`;
-      for (let attempt = 1; ; attempt++) {
-        try {
-          const res = await fetch(url);
-          if (!res.ok) throw new Error(`${res.status} scaricando ${url}`);
-          mkdirSync(dirname(file), { recursive: true });
-          writeFileSync(file, new Uint8Array(await res.arrayBuffer()));
-          break;
-        } catch (err) {
-          if (attempt >= 4) throw err;
-          await new Promise((r) => setTimeout(r, 1000 * attempt));
-        }
-      }
-    }
-    const img = decodePng(readFileSync(file));
-    const out = new Float32Array(256 * 256);
-    for (let i = 0; i < out.length; i++) {
-      const o = i * img.channels;
-      out[i] = img.data[o]! * 256 + img.data[o + 1]! + img.data[o + 2]! / 256 - 32768;
-    }
-    return out;
-  }
-
-  private value(x: number, y: number): number {
-    const t = this.cache.get(Math.floor(x / 256) * 100000 + Math.floor(y / 256));
-    if (!t) return 0;
-    return t[(y & 255) * 256 + (x & 255)]!;
-  }
-
-  at(lng: number, lat: number): number {
-    const x = this.gx(lng) - 0.5;
-    const y = this.gy(lat) - 0.5;
-    const ix = Math.floor(x);
-    const iy = Math.floor(y);
-    const fx = x - ix;
-    const fy = y - iy;
-    const a = this.value(ix, iy) + (this.value(ix + 1, iy) - this.value(ix, iy)) * fx;
-    const b = this.value(ix, iy + 1) + (this.value(ix + 1, iy + 1) - this.value(ix, iy + 1)) * fx;
-    return a + (b - a) * fy;
-  }
+  return p;
 }
 
 /** Scrive una tessera (RGBA, TILE_PX di lato) nel formato scelto; `file` senza estensione. */

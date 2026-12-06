@@ -3,7 +3,8 @@
 // build-relief-detail.ts dall'altitudine). Si possono sostituire con texture disegnate a mano con lo stesso nome
 // (.jpg o .png, quadrate): build-relief-detail.ts le stende con TEXTURE_KM chilometri per lato.
 //
-// Scrive data/textures/terrain/{crops,meadow,forest,scrub,rock,snow}.jpg
+// Scrive data/textures/terrain/{crops,meadow,forest,scrub,rock,snow}.jpg.
+// Le città sono disegnate a parte (build-cities.ts).
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -236,6 +237,7 @@ function rock() {
 function snow() {
   render("snow", (x, y) => mix(hex("#dfe5ea"), hex("#f7f8f6"), 0.6 + 0.4 * tileNoise(x, y, 10, 4, 61)));
 }
+
 
 console.log(`· Texture provvisorie del terreno in ${OUT}`);
 crops();

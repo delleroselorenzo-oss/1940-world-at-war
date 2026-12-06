@@ -7,6 +7,8 @@ import { project } from "./projection.js";
 // la zona di città del gioco (`cityRadiusKm`), di più nelle province più popolose. Gli isolati sono sempre gli stessi per
 // ogni città (generati dal suo id), così non cambiano a ogni ridisegno. Niente stemma: il padrone lo dice il colore della
 // provincia, le capitali hanno la stella dorata prima del nome (`MapRenderer`).
+// Dal 6/12/2026 le città sono dipinte nelle tessere del terreno (build-terrain-tiles.ts): questi isolati servono solo
+// quando le tessere non ci sono e si usa la mappa base del rilievo (`enabled` a false con le tessere).
 
 /** L'abitato compare tra queste scale (sfumando): da lontano sarebbe solo una macchia. */
 const BLOCKS_FROM = 0.6;
@@ -21,6 +23,8 @@ const BLOCK_COLOR = "#4a3d33";
 export class CityLayer {
   /** Isolati, nello spazio della mappa (km): vanno sopra i colori delle province e sotto confini ed etichette. */
   readonly blocks = new Graphics();
+  /** False quando le città sono già dipinte nel terreno a tessere. */
+  enabled = true;
 
   constructor(map: LoadedMap) {
     for (const p of map.data.provinces) {
@@ -32,6 +36,10 @@ export class CityLayer {
   }
 
   update(scale: number): void {
+    if (!this.enabled) {
+      this.blocks.visible = false;
+      return;
+    }
     const t = (scale - BLOCKS_FROM) / (BLOCKS_FULL - BLOCKS_FROM);
     this.blocks.visible = t > 0;
     this.blocks.alpha = Math.min(1, Math.max(0, t));
