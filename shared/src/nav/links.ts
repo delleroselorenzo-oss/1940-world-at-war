@@ -272,6 +272,7 @@ export function buildProvinceLinks(
     viaNeighbor(nav, links, center, options.shapes, terrainFactor);
     forkFrom(links, options.shapes);
     alongTheCoast(nav, links, options.shapes, terrainFactor);
+    harborsAtTheCoast(links, options.shapes);
     const roads = links.filter((l) => !l.harbor && !l.ferry);
     for (let n = 0; n < roads.length; n++)
       for (let m = n + 1; m < roads.length; m++)
@@ -981,6 +982,46 @@ function harborsThroughCities(nav: NavData, links: ProvinceLink[], center: Reado
     h.onRoad = [true, true, false];
     h.sea = [false, false, true];
     h.stretch = Math.round(Math.max(1, ((h.stretch ?? 1) * oldLand) / newLand) * 1000) / 1000;
+  }
+}
+
+/** Il punto dell'approdo sta a tanti km dalla costa vera, lungo la linea. */
+export const HARBOR_OFFSHORE_KM = 1.5;
+
+/**
+ * Approdi alla costa vera (6/12/2026): la linea finiva sulla cella di mare della griglia (0,1°), anche 5–8 km al largo.
+ * Ora la terra arriva fin dove la linea lascia davvero la provincia (forme vere) e il puntino in mare sta a
+ * `HARBOR_OFFSHORE_KM` oltre. Solo disegno della rete: le navi e gli imbarchi usano sempre la cella di mare dell'approdo.
+ */
+function harborsAtTheCoast(links: ProvinceLink[], shapes: Shapes): void {
+  for (const h of links) {
+    if (!h.harbor || h.points.length < 2) continue;
+    // Ultimo punto della linea ancora sulla terra (passo di 100 m).
+    let at: { k: number; p: LngLat } | null = null;
+    for (let k = 0; k < h.points.length - 1; k++) {
+      const a = h.points[k]!;
+      const b = h.points[k + 1]!;
+      const steps = Math.max(1, Math.ceil(flatKm(a, b) / 0.1));
+      for (let t = 0; t <= steps; t++) {
+        const p: LngLat = [a[0] + ((b[0] - a[0]) * t) / steps, a[1] + ((b[1] - a[1]) * t) / steps];
+        if (shapes.provinceAt(p) !== null) at = { k, p };
+      }
+    }
+    if (!at) continue;
+    const a = h.points[at.k]!;
+    const b = h.points[at.k + 1]!;
+    const segKm = flatKm(a, b);
+    const left = flatKm(at.p, b);
+    if (segKm < 1e-6 || left < 0.05) continue;
+    const go = Math.min(HARBOR_OFFSHORE_KM, left) / segKm;
+    const dot: LngLat = [round4(at.p[0] + (b[0] - a[0]) * go), round4(at.p[1] + (b[1] - a[1]) * go)];
+    const coast: LngLat = [round4(at.p[0]), round4(at.p[1])];
+    const onRoad = h.onRoad ?? h.points.slice(1).map(() => true);
+    const sea = h.sea ?? h.points.slice(1).map(() => false);
+    h.points = [...h.points.slice(0, at.k + 1), coast, dot];
+    // Il tratto fino alla costa è a terra (anche se prima finiva in mare); l'ultimo è il mare.
+    h.onRoad = [...onRoad.slice(0, at.k), sea[at.k] ? true : (onRoad[at.k] ?? true), false];
+    h.sea = [...sea.slice(0, at.k).map(() => false), false, true];
   }
 }
 
