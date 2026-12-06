@@ -60,7 +60,7 @@ const BASE_SHIP_TYPES: Record<ShipTypeId, ShipType> = {
     vsBuilding: 0,
     rangeKm: 0,
     cost: { goods: 800, metal: 1800, oil: 600, money: 2500, manpower: 600 },
-    productionHours: 10,
+    productionHours: 4,
     upkeepPerDay: { metal: 60, oil: 80, money: 120 },
   },
   destroyer: {
@@ -79,7 +79,7 @@ const BASE_SHIP_TYPES: Record<ShipTypeId, ShipType> = {
     vsBuilding: 0.5,
     rangeKm: 12,
     cost: { goods: 800, metal: 2000, oil: 800, money: 2800, manpower: 800 },
-    productionHours: 10,
+    productionHours: 4,
     upkeepPerDay: { metal: 70, oil: 120, money: 140 },
   },
   cruiser: {
@@ -97,7 +97,7 @@ const BASE_SHIP_TYPES: Record<ShipTypeId, ShipType> = {
     vsBuilding: 1.5,
     rangeKm: 20,
     cost: { goods: 1500, metal: 4000, oil: 1500, money: 5000, manpower: 1500 },
-    productionHours: 20,
+    productionHours: 6,
     upkeepPerDay: { metal: 120, oil: 220, money: 250 },
   },
   battleship: {
@@ -115,7 +115,7 @@ const BASE_SHIP_TYPES: Record<ShipTypeId, ShipType> = {
     vsBuilding: 3,
     rangeKm: 30,
     cost: { goods: 3000, metal: 9000, oil: 3000, money: 10000, manpower: 3000 },
-    productionHours: 40,
+    productionHours: 8,
     upkeepPerDay: { metal: 250, oil: 450, money: 500 },
   },
   carrier: {
@@ -133,7 +133,7 @@ const BASE_SHIP_TYPES: Record<ShipTypeId, ShipType> = {
     vsBuilding: 0,
     rangeKm: 0,
     cost: { goods: 3000, metal: 7000, oil: 2500, money: 9000, manpower: 2500 },
-    productionHours: 40,
+    productionHours: 10,
     upkeepPerDay: { metal: 200, oil: 400, money: 450 },
     aircraftCapacity: 8,
   },

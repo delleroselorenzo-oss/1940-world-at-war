@@ -147,7 +147,7 @@ Valori in `shared/src/data/diplomacy.ts` (`MARKET`), regole in `shared/src/game/
 - Al massimo **due ricerche contemporanee**. Costo e durata crescono per livello.
 - Le unità già costruite **non** si aggiornano da sole: si produce la nuova versione (o si paga un aggiornamento in risorse, opzionale).
 - Un'unità al livello massimo vale circa **4–6x** in combattimento e **2–3x** in costo rispetto al livello 1.
-- **Tempi di arruolamento** (deciso il 6/12/2026): i tempi di prima (fanteria 6 h, carro pesante 20 h, corazzata 120 h) erano troppo lunghi per un'unità di livello 1, specie senza code. Ora sono quelli del **livello massimo (5)** con l'edificio al livello 1; il **livello 1 ci mette un terzo** (fanteria 2 h, anticarro 2 h 40, carro pesante 6 h 40, caccia 4 h, corazzata 40 h: l'anticarro del gioco di riferimento esce in circa 2 ore) e ogni livello dell'unità aggiunge il 50% del tempo del livello 1 (`UNIT_LEVELS` e `productionHoursAt` in `data/units.ts`, `recruitMinutes` con il livello dell'unità). I livelli dell'edificio accorciano ancora del 15% ciascuno. I costi in risorse non cambiano: a frenare l'arruolamento sono le scorte.
+- **Tempi di arruolamento** (deciso il 6/12/2026): i tempi di prima (fanteria 6 h, carro pesante 20 h, corazzata 120 h) erano troppo lunghi per un'unità di livello 1, specie senza code. Ora sono quelli del **livello massimo (5)** con l'edificio al livello 1; il **livello 1 ci mette un terzo** (fanteria 2 h, anticarro 2 h 40, carro pesante 6 h 40, caccia 4 h: l'anticarro del gioco di riferimento esce in circa 2 ore). Le **navi** ancora più rapide (deciso il 6/12/2026): sottomarino e cacciatorpediniere 4 h, incrociatore 6 h, corazzata 8 h, portaerei 10 h) e ogni livello dell'unità aggiunge il 50% del tempo del livello 1 (`UNIT_LEVELS` e `productionHoursAt` in `data/units.ts`, `recruitMinutes` con il livello dell'unità). I livelli dell'edificio accorciano ancora del 15% ciascuno. I costi in risorse non cambiano: a frenare l'arruolamento sono le scorte.
 
 ## 7. Unità
 
@@ -211,11 +211,11 @@ Passi, ognuno giocabile da solo:
 
    | Nave | km/h | Vista | Punti vita | Gittata | Navi (att./dif.) | Sottomarini | Contraerea | Costa (non corazz./legg./pes.) | Tempo (liv. 1, dal 6/12/2026) |
    |---|---|---|---|---|---|---|---|---|---|
-   | Sottomarino | 25 | 15 | 25 | — | 6 / 1 | 1 / 1 | 0,2 | — | 10 h |
-   | Cacciatorpediniere | 40 | 25 | 35 | 12 km | 3 / 3 | 6 / 5 | 2 | 1 / 0,5 / 0,25 | 10 h |
-   | Incrociatore | 35 | 30 | 60 | 20 km | 6 / 6 | 1 / 2 | 3 | 3 / 2 / 1 | 20 h |
-   | Nave da battaglia | 30 | 30 | 120 | 30 km | 12 / 12 | 0 / 1 | 3 | 6 / 4 / 3 | 40 h |
-   | Portaerei | 32 | 40 | 80 | — | 0,5 / 2 | 0 / 1 | 2 | — (i suoi aerei) | 40 h |
+   | Sottomarino | 25 | 15 | 25 | — | 6 / 1 | 1 / 1 | 0,2 | — | 4 h |
+   | Cacciatorpediniere | 40 | 25 | 35 | 12 km | 3 / 3 | 6 / 5 | 2 | 1 / 0,5 / 0,25 | 4 h |
+   | Incrociatore | 35 | 30 | 60 | 20 km | 6 / 6 | 1 / 2 | 3 | 3 / 2 / 1 | 6 h |
+   | Nave da battaglia | 30 | 30 | 120 | 30 km | 12 / 12 | 0 / 1 | 3 | 6 / 4 / 3 | 8 h |
+   | Portaerei | 32 | 40 | 80 | — | 0,5 / 2 | 0 / 1 | 2 | — (i suoi aerei) | 10 h |
 
    Costi e mantenimento in `shared/src/data/naval.ts`. Le flotte iniziali delle nazioni (la Royal Navy del 1933…) sono da decidere.
 3. ✅ **Combattimento navale** (a ogni tick di combattimento, 30 minuti, senza casualità: limite di gruppo ed efficienza per salute come a terra):

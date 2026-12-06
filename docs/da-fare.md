@@ -80,7 +80,7 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 
 ## 5. Più avanti (dalla roadmap)
 
-- [ ] **Città della partita storica** (§13), decisioni del 5/12: restano almeno 5 città per tutte le giocabili e le grandi
+- [ ] **Città della partita storica** (§13), decisioni del 5/12 (regola per popolazione confermata il 6/12; il gioco di riferimento invece le sparge per superficie, ~1 ogni 35.000 km²: Italia 8, Jugoslavia 7): restano almeno 5 città per tutte le giocabili e le grandi
   ne aggiungono in proporzione (una ogni 6 milioni, massimo 12); le città in più esistono **solo nella storica** (la
   fiction resta con le 5 di sempre), quindi servono due mappe dallo stesso script ("Europa 1933" per la fiction, "Europa
   1933 storica"), rilievo in comune; punti vittoria 10 per città, soglia in percentuale. **Lista proposta, da confermare**:
