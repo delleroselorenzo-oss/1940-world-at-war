@@ -43,7 +43,7 @@ export function NationPicker({ map, onPick }: NationPickerProps) {
     <div className="picker-backdrop">
       <section className="picker" aria-labelledby="picker-title">
         <h2 id="picker-title">Nuova partita</h2>
-        <p className="muted">Europa, giugno 1933. Le nazioni non giocabili restano ferme finché non arriveranno i bot.</p>
+        <p className="muted">{map.data.scenario?.name ?? "Europa, giugno 1933"}. Le nazioni non giocabili restano ferme finché non arriveranno i bot.</p>
 
         <div className="picker-setting">
           <strong>Tipo di partita</strong>
@@ -57,7 +57,9 @@ export function NationPicker({ map, onPick }: NationPickerProps) {
           </div>
           <p className="muted small">
             {mode === "historic"
-              ? "Le nazioni come nel 1933: popolazione, sviluppo, risorse e giacimenti veri."
+              ? map.data.scenario
+                ? "Le condizioni vere di quel giorno: confini, terre occupate, rapporti e forze; popolazione, sviluppo, risorse e giacimenti veri."
+                : "Le nazioni come nel 1933: popolazione, sviluppo, risorse e giacimenti veri."
               : `Puro gioco: le nazioni giocabili hanno in tutto la stessa produzione di ogni risorsa e le stesse scorte. Le 5 città si dividono cibo, beni, metallo e petrolio, più una seconda volta la vocazione della nazione (+${Math.round(FICTION.vocationBonus * 100)}%); le campagne li ricevono a rotazione, alcune senza nessuno. Le altre nazioni restano come nella storia.`}
           </p>
         </div>

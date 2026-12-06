@@ -9,10 +9,12 @@ interface LeaderCardProps {
   nation: Nation;
   /** Minuti di gioco dall'inizio: il capo cambia con la data. */
   minutes: number;
+  /** Primo giorno del calendario (`GameState.startDate`; assente = giugno 1933). */
+  startDate?: string;
 }
 
-export function LeaderCard({ nation, minutes }: LeaderCardProps) {
-  const leader = leaderAt(nation.id, calendarDate(minutes));
+export function LeaderCard({ nation, minutes, startDate }: LeaderCardProps) {
+  const leader = leaderAt(nation.id, calendarDate(minutes, startDate));
   const photo = leader && portraitUrl(leader.portrait);
   return (
     <div className="leader-card">
@@ -40,15 +42,16 @@ const dateFormat = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "sh
 interface DayCounterProps {
   /** Minuti di gioco dall'inizio. */
   minutes: number;
+  startDate?: string;
   /** Secondi reali al prossimo accredito delle risorse. */
   secondsToTick: number;
 }
 
-export function DayCounter({ minutes, secondsToTick }: DayCounterProps) {
+export function DayCounter({ minutes, startDate, secondsToTick }: DayCounterProps) {
   const day = Math.floor(minutes / 1440) + 1;
   const hh = String(Math.floor((minutes % 1440) / 60)).padStart(2, "0");
   const mm = String(Math.floor(minutes % 60)).padStart(2, "0");
-  const date = dateFormat.format(new Date(`${calendarDate(minutes)}T00:00:00Z`));
+  const date = dateFormat.format(new Date(`${calendarDate(minutes, startDate)}T00:00:00Z`));
   return (
     <div className="day-counter" title={`${date} · prossimo accredito delle risorse tra ${formatCountdown(secondsToTick)}`}>
       <span className="calendar" aria-hidden>

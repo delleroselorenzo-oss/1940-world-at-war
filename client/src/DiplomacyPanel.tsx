@@ -137,7 +137,7 @@ function StraitPolicyRow({ game, map, me, nation, send }: { game: GameState; map
 
 function NationList({ map, game, onNation }: { map: LoadedMap; game: GameState; onNation(id: NationId): void }) {
   const me = game.playerNation;
-  const date = calendarDate(game.time);
+  const date = calendarDate(game.time, game.startDate);
   const waiting = (id: NationId) => game.proposals.filter((p) => p.status === "pending" && p.from === id && p.to === me).length;
   // In cima chi ha proposte in attesa, poi chi è in guerra con te, poi gli altri in ordine alfabetico.
   const nations = [...map.nations.values()]
@@ -209,7 +209,7 @@ function NationDetail({
   }, [nation]);
   const send = (o: Order) => setError(order(o));
   const n = map.nations.get(nation)!;
-  const leader = leaderAt(nation, calendarDate(game.time));
+  const leader = leaderAt(nation, calendarDate(game.time, game.startDate));
   const photo = leader && portraitUrl(leader.portrait);
   const r = relationOf(game, me, nation);
   const truce = inTruce(game, me, nation);

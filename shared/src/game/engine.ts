@@ -14,6 +14,7 @@ import type { NavData } from "../nav/types.js";
 import { airOps, evacuateBases, nextAirEvent } from "./air.js";
 import { CONVOY, isShipType } from "../data/naval.js";
 import { applyFiction } from "./fiction.js";
+import { applyScenario } from "./scenario.js";
 import { convoyOps, dispatchConvoys, nextConvoyEvent } from "./convoys.js";
 import { botDiplomacy } from "./bots.js";
 import { botDefense } from "./botDefense.js";
@@ -125,6 +126,8 @@ export function createGame(map: MapData, options: NewGameOptions, economy: Econo
     for (const [type, count] of Object.entries(units) as [UnitTypeId, number][])
       for (let i = 0; i < count; i++) army.units.push(newUnit(state, type));
   }
+  // Partita storica su una mappa con lo scenario (il mondo al 1° giugno 1939): le condizioni vere di quel giorno.
+  if (options.mode !== "fiction" && map.scenario) applyScenario(state, map, map.scenario);
   return state;
 }
 

@@ -105,4 +105,6 @@ export interface MapData {
   projection?: import("./projection.js").ProjectionSpec;
   nations: Nation[];
   provinces: Province[];
+  /** Condizioni di partenza della partita storica (`game/scenario.ts`; il client lo legge da `scenario.json`). */
+  scenario?: import("../game/scenario.js").Scenario;
 }

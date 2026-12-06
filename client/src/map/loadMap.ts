@@ -1,5 +1,5 @@
 import type { FeatureCollection, MultiPolygon, Polygon } from "geojson";
-import { decodeNav, type Bridge, type MapData, type Nation, type NavData, type NavFile, type Province, type ProvinceLink } from "@waw/shared";
+import { decodeNav, type Bridge, type MapData, type Nation, type NavData, type NavFile, type Province, type ProvinceLink, type Scenario } from "@waw/shared";
 import type { Bounds } from "./camera.js";
 import { projectShape, unionBounds, type ProjectedShape } from "./geometry.js";
 import { projectBorders, type BorderEdge, type RawBorder } from "./nationBorders.js";
@@ -33,6 +33,9 @@ const RELIEF = import.meta.glob<{ x: number; y: number; width: number; height: n
   eager: true,
 });
 
+// Scenario di partenza della partita storica (6/12/2026, `game/scenario.ts`): facoltativo, accanto alla mappa.
+const SCENARIOS = import.meta.glob<Scenario>("../../../data/maps/*/scenario.json", { import: "default", eager: true });
+
 export const DEFAULT_MAP_ID = "europe-1933";
 
 /** Mappe disponibili (cartelle con `map.json`). */
@@ -58,6 +61,8 @@ export async function loadMap(mapId = DEFAULT_MAP_ID): Promise<LoadedMap> {
     fetchJson<{ borders: RawBorder[] }>(fileUrl(mapId, "borders.json")),
   ]);
   setProjection(data.projection);
+  const scenario = SCENARIOS[`../../../data/maps/${mapId}/scenario.json`];
+  if (scenario) data.scenario = scenario;
   const shapes = geo.features.map((f) => projectShape(f.properties.id, f.geometry, project));
   return {
     data,

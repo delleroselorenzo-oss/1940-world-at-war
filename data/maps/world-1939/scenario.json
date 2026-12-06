@@ -1,0 +1,33 @@
+{
+ "name": "Mondo, 1° giugno 1939",
+ "date": "1939-06-01",
+ "note": "Condizioni di partenza della partita storica (docs/mappa-mondo.md, punto 7; formato in shared/src/game/scenario.ts). Terre prese prima del 1939: irrequiete = occupate (restano della nazione d'origine, la rivolta gliele restituisce), tranquille = di casa (già nella mappa). Province scelte per nome, per nazione d'origine o con un'area [lng, lat] che ne contiene il centro. Da fare: armate (un'unità di fanteria = una divisione), flotte, aviazioni, edifici, scorte.",
+ "occupations": [
+  { "_note": "Protettorato di Boemia e Moravia (15/3/1939)", "by": "GER", "nations": ["CZE"], "morale": 45 },
+  { "_note": "Albania, unione con l'Italia (7/4/1939)", "by": "ITA", "nations": ["ALB"], "morale": 55 },
+  { "_note": "Etiopia, Africa Orientale Italiana (1936), guerriglia degli arbegnuoc", "by": "ITA", "nations": ["ETH"], "morale": 30 },
+  {
+   "_note": "Cina occupata dal Giappone a metà 1939: Mengjiang, Hebei, Shanxi, Shandong, Henan del nord, Jiangsu, Anhui, Zhejiang del nord, Wuhan, Nanchang",
+   "by": "JPN",
+   "nations": ["CHN"],
+   "morale": 35,
+   "area": [[108.5, 41.8], [117.5, 42.8], [119.8, 40.0], [122.8, 37.5], [122.2, 31.0], [121.2, 29.8], [119.5, 29.8], [116.5, 28.3], [114.8, 29.6], [113.4, 30.3], [113.0, 31.5], [114.3, 32.6], [114.6, 33.8], [114.3, 34.9], [113.2, 35.3], [111.0, 35.4], [110.4, 37.5], [110.0, 40.0]]
+  },
+  { "_note": "Canton (ottobre 1938)", "by": "JPN", "nations": ["CHN"], "morale": 35, "area": [[112.4, 24.2], [114.8, 24.2], [114.8, 22.2], [112.4, 22.2]] },
+  { "_note": "Hainan (febbraio 1939)", "by": "JPN", "nations": ["CHN"], "morale": 35, "area": [[108.4, 20.3], [111.3, 20.3], [111.3, 18.0], [108.4, 18.0]] }
+ ],
+ "morale": [
+  { "_note": "Spagna, appena uscita dalla guerra civile (1/4/1939)", "nations": ["ESP"], "morale": 70 },
+  { "_note": "Palestina, rivolta araba (1936-1939)", "nations": ["GBR"], "area": [[34.0, 29.4], [35.9, 29.4], [35.9, 33.4], [34.0, 33.4]], "morale": 50 },
+  { "_note": "Rutenia subcarpatica, presa dall'Ungheria (marzo 1939)", "nations": ["HUN"], "area": [[22.0, 47.8], [24.8, 47.8], [24.8, 49.1], [22.0, 49.1]], "morale": 50 }
+ ],
+ "relations": [
+  { "_note": "Seconda guerra sino-giapponese (dal 7/7/1937)", "a": "JPN", "b": "CHN", "war": true },
+  { "_note": "Manciukuò, stato fantoccio", "a": "JPN", "b": "MAN", "alliance": true },
+  { "_note": "Patto d'acciaio (22/5/1939)", "a": "GER", "b": "ITA", "alliance": true },
+  { "_note": "Trattato di protezione (23/3/1939)", "a": "GER", "b": "SVK", "alliance": true },
+  { "_note": "Intesa franco-britannica", "a": "GBR", "b": "FRA", "alliance": true },
+  { "_note": "Alleanza franco-polacca (1921)", "a": "FRA", "b": "POL", "alliance": true },
+  { "_note": "Mutua assistenza (1936)", "a": "SOV", "b": "MNG", "alliance": true }
+ ]
+}

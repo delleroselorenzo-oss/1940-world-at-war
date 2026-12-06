@@ -672,9 +672,9 @@ function Game({ map }: { map: LoadedMap }) {
 
   const bar = state && player && balance && (
     <>
-      <LeaderCard nation={player} minutes={game.now} />
+      <LeaderCard nation={player} minutes={game.now} startDate={state.startDate} />
       <ResourceBar stock={state.nations[state.playerNation]!.stock} balance={balance} />
-      <DayCounter minutes={game.now} secondsToTick={secondsToTick} />
+      <DayCounter minutes={game.now} startDate={state.startDate} secondsToTick={secondsToTick} />
       {(() => {
         const points = victoryPoints(state, map.data);
         const others = [...points].filter(([n]) => n !== state.playerNation && (state.victory?.playable ?? []).includes(n)).sort((a, b) => b[1] - a[1]);

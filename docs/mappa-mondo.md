@@ -112,6 +112,15 @@ semplice e regole automatiche**.
    d'origine). Dove non c'è una nazione a cui tornare (colonie: Palestina, Rutenia subcarpatica) l'irrequietezza è solo
    morale di partenza basso. Fortificazioni ed economie si fanno con gli edifici che ci sono già (fortificazioni,
    industria, fabbriche, cantieri, porti, aeroporti), messi dallo scenario provincia per provincia.
+   **Scala** (decisione del 6/12/2026): un'unità di fanteria = una divisione vera.
+   **Fatto il 6/12/2026**: il livello scenario (`shared/src/game/scenario.ts`, applicato da `createGame` nelle partite
+   storiche su una mappa che ha `scenario.json` accanto; province scelte per nome, nazione d'origine o area, così lo
+   scenario regge quando si rigenera la mappa): data del calendario (`GameState.startDate`), terre occupate, morale,
+   rapporti, edifici, armate (sostituiscono quelle di regola della nazione), scorte. `data/maps/world-1939/scenario.json`
+   ha per ora occupazioni (Boemia-Moravia, Albania, Etiopia, 60 province cinesi al Giappone: Pechino, Shanghai,
+   Nanchino, Wuhan, Canton, Hainan), morale (Spagna, Palestina, Rutenia) e rapporti (guerra Cina–Giappone, Patto
+   d'acciaio, Germania–Slovacchia, Giappone–Manciukuò, Francia–Regno Unito, Francia–Polonia, Unione Sovietica–Mongolia).
+   **Da fare**: armate, flotte, aviazioni, edifici, scorte; capi delle nazioni fuori dall'Europa (fase 6).
 8. **Storia**: eventi e scenari (§13 del game design), dopo.
 
 Dopo la fase 1 la mappa è già guardabile; dopo la 3 è giocabile via terra.

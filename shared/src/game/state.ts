@@ -495,6 +495,8 @@ export interface GameState {
   playerNation: NationId;
   /** Tipo di partita: storica (di partenza, anche nei salvataggi vecchi) o fiction, tutti alla pari (`game/fiction.ts`). */
   mode?: "historic" | "fiction";
+  /** Primo giorno del calendario, "AAAA-MM-GG" (dallo scenario della mappa; assente = `CALENDAR_START`, giugno 1933). */
+  startDate?: string;
   /**
    * Vittoria (scelte di chi crea la partita): soglia in percentuale dei punti vittoria della mappa e nazioni giocabili
    * (le altre ai bot). Assente nei salvataggi vecchi: soglia di partenza, nessuna vittoria per "ultima rimasta".
