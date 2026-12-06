@@ -3,6 +3,7 @@ import type { Army, Fleet, Squadron } from "@waw/shared";
 import type { LngLat } from "@waw/shared";
 import { LinkLayer } from "./LinkLayer.js";
 import { ReliefTiles } from "./ReliefTiles.js";
+import { CitySprites } from "./CitySprites.js";
 import { RangeLayer, type RangeView } from "./RangeLayer.js";
 import { ArmyLayer, type RouteChoice } from "./ArmyLayer.js";
 import { CityLayer } from "./CityLayer.js";
@@ -80,7 +81,7 @@ const WHEEL_PINCH_ZOOM = 0.012;
 const WHEEL_MAX_DELTA = 120;
 /** Limiti di zoom rispetto alla vista d'insieme. */
 const MIN_ZOOM = 0.7;
-const MAX_ZOOM = 30;
+const MAX_ZOOM = 90;
 /**
  * Scala (pixel per km) oltre la quale compaiono capitali, città e province rurali.
  * È assoluta e non relativa alla vista d'insieme, così funziona uguale su telefono e computer.
@@ -114,6 +115,7 @@ export class MapRenderer {
   /** Mappa base del rilievo, sotto tutto. */
   private readonly relief = new Container();
   private reliefTiles: ReliefTiles | null = null;
+  private citySprites: CitySprites | null = null;
   private readonly fills = new Graphics();
   private readonly provinceBorders = new Graphics();
   /** Confini tra stati: lati delle province che toccano una provincia di un'altra nazione. */
@@ -343,6 +345,18 @@ export class MapRenderer {
       // Le città sono dipinte nelle tessere: niente isolati disegnati sopra.
       this.cities.enabled = false;
       this.cities.update(this.cam.scale);
+      // Da vicino le città disegnate, nitide, sopra la stessa città dipinta nelle tessere.
+      const sprites = await CitySprites.open(import.meta.env.BASE_URL);
+      if (this.destroyed) {
+        sprites?.destroy();
+        return;
+      }
+      if (sprites) {
+        this.citySprites = sprites;
+        this.relief.addChild(sprites.container);
+        this.cleanup.push(() => sprites.destroy());
+        sprites.update(this.cam, this.view);
+      }
       this.relief.addChild(tiles.container);
       this.cleanup.push(() => tiles.destroy());
       tiles.update(this.cam, this.view);
@@ -490,6 +504,7 @@ export class MapRenderer {
   private updateScaleDependent(): void {
     const scale = this.cam.scale;
     this.reliefTiles?.update(this.cam, this.view);
+    this.citySprites?.update(this.cam, this.view);
     this.terrain.update(this.cam);
     this.links.update(this.cam, this.view, this.cam.scale);
     this.ranges.update(this.cam.scale);

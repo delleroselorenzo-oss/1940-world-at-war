@@ -3,15 +3,14 @@
 // build-relief-detail.ts dall'altitudine). Si possono sostituire con texture disegnate a mano con lo stesso nome
 // (.jpg o .png, quadrate): build-relief-detail.ts le stende con TEXTURE_KM chilometri per lato.
 //
-// Scrive data/textures/terrain/{crops,meadow,forest,scrub,rock,snow}.jpg e le città city_{med,north,east}.png
-// (con `--only city` solo le città).
+// Scrive data/textures/terrain/{crops,meadow,forest,scrub,rock,snow}.jpg.
+// Le città sono disegnate a parte (build-cities.ts).
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import jpeg from "jpeg-js";
 import { fbm, gradientNoise, hash2 } from "./lib/noise.js";
-import { encodePng } from "./lib/png.js";
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "textures", "terrain");
 /** Lato della texture in pixel (con TEXTURE_KM = 51,2 km sono 50 m per pixel). */
@@ -240,103 +239,10 @@ function snow() {
 }
 
 
-/**
- * Città (6/12/2026): quartieri di 3,2 km divisi più volte in isolati di 300–900 m (stilizzati, come il resto della mappa),
- * viuzze di un pixel color terra, qualche giardino e piazza; tetti a due falde, la falda verso nord-ovest più chiara.
- * La stessa pianta in tre tavolozze di tetti: coppi mediterranei, ardesia e mattone del nord, legno e lamiera dell'est.
- * 512 pixel = 51,2 km (100 m per pixel, come le tessere: si legge pixel per pixel, senza sfumare).
- * Nel canale alfa il "rango" di ogni isolato (0–1): build-terrain-tiles.ts costruisce l'isolato se la densità della città
- * in quel punto lo supera, così verso la periferia le case si diradano tra i campi; le vie hanno 0,5.
- */
-const CITY_PALETTES: Record<string, { roofs: string[]; street: string; garden: string }> = {
-  med: { roofs: ["#b4603e", "#a85839", "#c0704b", "#9c4e34", "#b96a45", "#a5654a", "#c7835d"], street: "#9c8b72", garden: "#6f7f4c" },
-  north: { roofs: ["#5c6067", "#686b70", "#53575e", "#8a4b3d", "#7a4234", "#6e6a66", "#94553f"], street: "#8f897c", garden: "#5f7348" },
-  east: { roofs: ["#7e6b56", "#8c7c66", "#6d6253", "#8a5c40", "#6f8a78", "#9a7a5a", "#75685a"], street: "#938874", garden: "#62744a" },
-};
-
-function cityTextures() {
-  const size = 512;
-  const quarter = 32;
-  // Pianta: per ogni pixel tipo (0 via, 2 tetto, 3 giardino, 4 piazza), isolato, falda.
-  const kind = new Uint8Array(size * size);
-  const block = new Int32Array(size * size);
-  const lit = new Float32Array(size * size);
-  for (let y = 0; y < size; y++)
-    for (let x = 0; x < size; x++) {
-      const i = y * size + x;
-      const qi = Math.floor(x / quarter);
-      const qj = Math.floor(y / quarter);
-      let [x0, y0, x1, y1] = [qi * quarter, qj * quarter, (qi + 1) * quarter, (qj + 1) * quarter];
-      let id = qi * 7919 + qj * 104729;
-      for (let depth = 0; depth < 6; depth++) {
-        const w = x1 - x0;
-        const h = y1 - y0;
-        if (Math.max(w, h) <= 9 && (Math.max(w, h) <= 6 || hash2(id, depth, 401) < 0.5)) break;
-        const vertical = w > h || (w === h && hash2(id, depth, 402) < 0.5);
-        const len = vertical ? w : h;
-        const cut = Math.max(4, Math.min(len - 4, Math.round(len * (0.35 + 0.3 * hash2(id, depth, 403)))));
-        const pos = vertical ? x - x0 : y - y0;
-        if (vertical) [x0, x1] = pos < cut ? [x0, x0 + cut] : [x0 + cut, x1];
-        else [y0, y1] = pos < cut ? [y0, y0 + cut] : [y0 + cut, y1];
-        id = (Math.imul(id, 2654435761) + (pos < cut ? 1 : 2)) | 0;
-      }
-      block[i] = id;
-      if (x === x0 || y === y0) {
-        kind[i] = 0;
-        continue;
-      }
-      const r = hash2(id, 1, 404);
-      kind[i] = r < 0.07 ? 3 : r < 0.1 ? 4 : 2;
-      // Falde: la linea di colmo lungo il lato lungo; la metà verso nord-ovest prende la luce.
-      const w = x1 - x0 - 1;
-      const h = y1 - y0 - 1;
-      lit[i] = w >= h ? (y - y0 - 1 < h / 2 ? 1.1 : 0.8) : x - x0 - 1 < w / 2 ? 1.1 : 0.8;
-    }
-  mkdirSync(OUT, { recursive: true });
-  for (const [name, pal] of Object.entries(CITY_PALETTES)) {
-    const roofs = pal.roofs.map(hex);
-    const street = hex(pal.street);
-    const garden = hex(pal.garden);
-    const rgba = new Uint8Array(size * size * 4);
-    for (let i = 0; i < size * size; i++) {
-      const x = i % size;
-      const y = Math.floor(i / size);
-      const id = block[i]!;
-      let c: RGB;
-      let rank: number;
-      const grain = 1 + 0.04 * gradientNoise((x / size) * 96, (y / size) * 96, 96, 405);
-      switch (kind[i]) {
-        case 0:
-          [c, rank] = [street, 0.5];
-          break;
-        case 3:
-          // Giardino con qualche albero.
-          c = hash2(x, y, 406) < 0.3 ? scale(garden, 0.75) : garden;
-          rank = 0.05 + 0.9 * hash2(id, 2, 404);
-          break;
-        case 4:
-          [c, rank] = [scale(street, 0.97), 0.05 + 0.9 * hash2(id, 2, 404)];
-          break;
-        default:
-          c = scale(roofs[Math.floor(hash2(id, 3, 404) * roofs.length)]!, (0.93 + 0.14 * hash2(id, 4, 404)) * lit[i]!);
-          rank = 0.05 + 0.9 * hash2(id, 2, 404);
-      }
-      c = scale(c, grain);
-      rgba.set([c[0], c[1], c[2]].map((v) => Math.max(0, Math.min(255, Math.round(v)))), i * 4);
-      rgba[i * 4 + 3] = Math.round(rank * 255);
-    }
-    writeFileSync(join(OUT, `city_${name}.png`), encodePng(size, size, rgba));
-    console.log(`  city_${name}.png`);
-  }
-}
-
 console.log(`· Texture provvisorie del terreno in ${OUT}`);
-if (!process.argv.includes("city")) {
-  crops();
-  meadow();
-  forest();
-  scrub();
-  rock();
-  snow();
-}
-cityTextures();
+crops();
+meadow();
+forest();
+scrub();
+rock();
+snow();

@@ -29,9 +29,10 @@ import { fileURLToPath } from "node:url";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import type { FeatureCollection, MultiPolygon, Polygon } from "geojson";
 import sharp from "sharp";
-import { mapProject, mapUnproject, TERRAIN_RULES, type MapData } from "@waw/shared";
+import { mapProject, mapUnproject } from "@waw/shared";
 import { fbm } from "./lib/noise.js";
 import { decodePng } from "./lib/png.js";
+import { Dem } from "./lib/dem.js";
 import { Raster } from "./lib/raster.js";
 import { dropStrayLand, STRAY_LAND_KM } from "./lib/strayLand.js";
 import {
@@ -380,7 +381,7 @@ async function paintChunk(
   };
 
   // Città che arrivano in questo pezzo.
-  const near = city.towns.filter((t) => t.x + t.r * 1.4 >= ox && t.x - t.r * 1.4 <= ox + E * PIXEL_KM && t.y + t.r * 1.4 >= oy && t.y - t.r * 1.4 <= oy + E * PIXEL_KM);
+  const near = city.places.filter((t) => t.x + t.width >= ox && t.x <= ox + E * PIXEL_KM && t.y + t.height >= oy && t.y <= oy + E * PIXEL_KM);
   const w = new Float64Array(K);
   const vw = new Float64Array(3);
   const tiles: [number, number][] = [];
@@ -423,7 +424,7 @@ async function paintChunk(
             const warm = 5 * fbm(X / 45, Y / 45, 2, 0, 73);
             const shade = clampTo(1 + (shadeAt(hs, i, 1.7) - 1) * 0.85, 0.42, 1.3) * clampTo(1 + (shadeAt(hBig, i, 5) - 1) * 0.3, 0.75, 1.12);
             p = [(p[0] * tone + warm) * shade, p[1] * tone * shade, (p[2] * tone - warm) * shade];
-            if (near.length) p = paintTown(p, city, near, X, Y, extent.x, extent.y, lng, lat, slope, shade);
+            if (near.length) p = paintCity(p, city, near, X, Y, shade);
             // Laghi (dalla copertura): stesso colore del mare.
             p = mix(p, SEA, smoothstep(0.45, 0.6, water + 0.15 * fbm(X / 2, Y / 2, 2, 0, 75)));
             c = mix(c, p, prov[i]!);
@@ -476,164 +477,55 @@ function coverShares(cover: Uint8Array, shared: Shared, box: [number, number, nu
   };
 }
 
-/** Altitudine dalle tessere "terrarium" di uno zoom, scaricate la prima volta in data/raw/elevation/<zoom>/; le ultime usate restano in memoria. */
-class Dem {
-  private readonly n: number;
-  private readonly cache = new Map<number, Float32Array>();
-  constructor(
-    private readonly zoom: number,
-    private readonly limit: number,
-  ) {
-    this.n = 2 ** zoom;
-  }
-
-  private gx(lng: number) {
-    return ((lng + 180) / 360) * this.n * 256;
-  }
-
-  private gy(lat: number) {
-    return ((1 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / Math.PI) / 2) * this.n * 256;
-  }
-
-  tileOf(lng: number, lat: number): number {
-    return Math.floor(this.gx(lng) / 256) * 100000 + Math.floor(this.gy(lat) / 256);
-  }
-
-  async ensure(keys: Set<number>): Promise<void> {
-    const missing = [...keys].filter((k) => !this.cache.has(k));
-    for (const k of keys) {
-      const t = this.cache.get(k);
-      if (t) {
-        this.cache.delete(k);
-        this.cache.set(k, t);
-      }
-    }
-    let next = 0;
-    await Promise.all(
-      Array.from({ length: 8 }, async () => {
-        while (next < missing.length) {
-          const key = missing[next++]!;
-          this.cache.set(key, await this.load(Math.floor(key / 100000), key % 100000));
-        }
-      }),
-    );
-    for (const k of this.cache.keys()) {
-      if (this.cache.size <= Math.max(this.limit, keys.size)) break;
-      if (!keys.has(k)) this.cache.delete(k);
-    }
-  }
-
-  private async load(tx: number, ty: number): Promise<Float32Array> {
-    const file = join(RAW, "elevation", String(this.zoom), `${tx}-${ty}.png`);
-    if (!existsSync(file)) {
-      const url = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${this.zoom}/${tx}/${ty}.png`;
-      for (let attempt = 1; ; attempt++) {
-        try {
-          const res = await fetch(url);
-          if (!res.ok) throw new Error(`${res.status} scaricando ${url}`);
-          mkdirSync(dirname(file), { recursive: true });
-          writeFileSync(file, new Uint8Array(await res.arrayBuffer()));
-          break;
-        } catch (err) {
-          if (attempt >= 4) throw err;
-          await new Promise((r) => setTimeout(r, 1000 * attempt));
-        }
-      }
-    }
-    const img = decodePng(readFileSync(file));
-    const out = new Float32Array(256 * 256);
-    for (let i = 0; i < out.length; i++) {
-      const o = i * img.channels;
-      out[i] = img.data[o]! * 256 + img.data[o + 1]! + img.data[o + 2]! / 256 - 32768;
-    }
-    return out;
-  }
-
-  private value(x: number, y: number): number {
-    const t = this.cache.get(Math.floor(x / 256) * 100000 + Math.floor(y / 256));
-    if (!t) return 0;
-    return t[(y & 255) * 256 + (x & 255)]!;
-  }
-
-  at(lng: number, lat: number): number {
-    const x = this.gx(lng) - 0.5;
-    const y = this.gy(lat) - 0.5;
-    const ix = Math.floor(x);
-    const iy = Math.floor(y);
-    const fx = x - ix;
-    const fy = y - iy;
-    const a = this.value(ix, iy) + (this.value(ix + 1, iy) - this.value(ix, iy)) * fx;
-    const b = this.value(ix, iy + 1) + (this.value(ix + 1, iy + 1) - this.value(ix, iy + 1)) * fx;
-    return a + (b - a) * fy;
-  }
-}
-
-/** Raggio dell'abitato (km) dalla popolazione della provincia (migliaia di abitanti), come gli isolati di prima (CityLayer). */
-function townRadius(population: number): number {
-  return Math.min(22, TERRAIN_RULES.cityRadiusKm + 4 * Math.sqrt(population / 1000));
-}
-
-/** Città da dipingere (province urbane e capitali) e le texture dei tetti per regione (build-terrain-textures.ts). */
-function loadCities() {
-  const data = JSON.parse(readFileSync(join(MAP, "map.json"), "utf8")) as MapData;
-  const towns = data.provinces
-    .filter((p) => p.type === "urban" || p.isCapital)
-    .map((p) => {
-      const [x, y] = mapProject(p.center);
-      let h = 2166136261;
-      for (let k = 0; k < p.id.length; k++) h = Math.imul(h ^ p.id.charCodeAt(k), 16777619);
-      // Ogni città prende un pezzo diverso della pianta (spostamento in pixel interi: si legge pixel per pixel).
-      return { x, y, r: townRadius(p.population), core: p.isCapital ? 0.4 : 0.3, ox: (h >>> 0) % 512, oy: ((h >>> 9) >>> 0) % 512 };
-    });
-  const tex = (["med", "north", "east"] as const).map((name) => {
-    const img = decodePng(readFileSync(join(TEXTURES, `city_${name}.png`)));
-    if (img.width !== img.height) throw new Error(`city_${name}.png deve essere quadrata`);
-    return img;
-  });
-  return { towns, tex };
-}
 
 /**
- * Città dipinte (6/12/2026): densità piena nel centro, che cala fino al bordo dell'abitato con un contorno irregolare e
- * non sale sui pendii ripidi; ogni isolato della pianta c'è se la densità supera il suo rango (canale alfa), così verso la
- * periferia le case si diradano tra i campi. Tetti per regione: mediterranei al sud, nord, est. Stessa luce del terreno.
+ * Città disegnate (build-cities.ts): le stesse immagini che il gioco mostra da vicino, rimpicciolite e dipinte sul terreno,
+ * così da lontano la città ha la stessa forma. Copie PNG in data/raw/cities; le ultime usate restano in memoria.
  */
-function paintTown(p: RGB, city: ReturnType<typeof loadCities>, near: ReturnType<typeof loadCities>["towns"], X: number, Y: number, x0: number, y0: number, lng: number, lat: number, slope: number, shade: number): RGB {
-  let density = 0;
-  let core = 0;
-  let town = near[0]!;
-  const wobble = fbm(X / 6, Y / 6, 2, 0, 300);
-  for (const t of near) {
-    const d = Math.hypot(X - t.x, Y - t.y) + 0.3 * t.r * wobble;
-    const v = 1 - smoothstep(0.45 * t.r, t.r, d);
-    if (v > density) {
-      density = v;
-      core = 1 - smoothstep(0, t.core * t.r, d);
-      town = t;
+function loadCities() {
+  const file = join(ROOT, "..", "client", "public", "cities", "manifest.json");
+  const manifest = existsSync(file)
+    ? (JSON.parse(readFileSync(file, "utf8")) as { pixelKm: number; cities: { id: string; x: number; y: number; width: number; height: number }[] })
+    : { pixelKm: 0.04, cities: [] };
+  const cache = new Map<string, { width: number; height: number; data: Uint8Array } | null>();
+  const image = (id: string) => {
+    if (!cache.has(id)) {
+      const png = join(RAW, "cities", `${id}.png`);
+      cache.set(id, existsSync(png) ? decodePng(readFileSync(png)) : null);
+      if (cache.size > 12) cache.delete(cache.keys().next().value!);
     }
+    return cache.get(id) ?? null;
+  };
+  return { pixelKm: manifest.pixelKm, places: manifest.cities, image };
+}
+
+/** Colore della città nel punto (X, Y), media dei pixel che cadono nel pixel del terreno; null fuori dalla città. */
+function paintCity(p: RGB, city: ReturnType<typeof loadCities>, near: ReturnType<typeof loadCities>["places"], X: number, Y: number, shade: number): RGB {
+  for (const place of near) {
+    if (X < place.x || Y < place.y || X >= place.x + place.width || Y >= place.y + place.height) continue;
+    const img = city.image(place.id);
+    if (!img) continue;
+    const c = [0, 0, 0];
+    let alpha = 0;
+    // 3×3 punti nel pixel del terreno (100 m, cioè 2,5 pixel della città).
+    for (const dy of [-0.033, 0, 0.033])
+      for (const dx of [-0.033, 0, 0.033]) {
+        const u = Math.floor((X + dx - place.x) / city.pixelKm);
+        const v = Math.floor((Y + dy - place.y) / city.pixelKm);
+        if (u < 0 || v < 0 || u >= img.width || v >= img.height) continue;
+        const o = (v * img.width + u) * 4;
+        const a = img.data[o + 3]! / 255;
+        c[0]! += img.data[o]! * a;
+        c[1]! += img.data[o + 1]! * a;
+        c[2]! += img.data[o + 2]! * a;
+        alpha += a;
+      }
+    if (alpha <= 0) return p;
+    // La città prende anche la luce delle colline sotto di lei, un po' attenuata.
+    const k = Math.pow(shade, 0.6) / alpha;
+    return mix(p, [c[0]! * k, c[1]! * k, c[2]! * k], alpha / 9);
   }
-  density *= 1 - smoothstep(0.15, 0.35, slope);
-  if (density <= 0.01) return p;
-  const med = 1 - smoothstep(45.5, 47.5, lat);
-  const east = smoothstep(19, 24, lng) * (1 - med);
-  const weights = [med, 1 - med - east, east];
-  const size = city.tex[0]!.width;
-  // La pianta si piega un po' (spostamenti di pixel interi): le vie non sono righe dritte da un capo all'altro.
-  const wx = Math.round(2.5 * fbm(X / 2, Y / 2, 2, 0, 310));
-  const wy = Math.round(2.5 * fbm(X / 2, Y / 2, 2, 0, 311));
-  const ix = (((Math.floor((X - x0) / PIXEL_KM) + town.ox + wx) % size) + size) % size;
-  const iy = (((Math.floor((Y - y0) / PIXEL_KM) + town.oy + wy) % size) + size) % size;
-  const o = (iy * size + ix) * 4;
-  const c: RGB = [0, 0, 0];
-  for (let k = 0; k < 3; k++) {
-    if (weights[k]! <= 0) continue;
-    const img = city.tex[k]!;
-    for (let ch = 0; ch < 3; ch++) c[ch]! += img.data[o + ch]! * weights[k]!;
-  }
-  const rank = city.tex[0]!.data[o + 3]! / 255;
-  const built = smoothstep(rank - 0.03, rank + 0.03, density);
-  const k = shade * (1 - 0.12 * core);
-  return mix(p, [c[0] * k, c[1] * k, c[2] * k], built);
+  return p;
 }
 
 /** Scrive una tessera (RGBA, TILE_PX di lato) nel formato scelto; `file` senza estensione. */
