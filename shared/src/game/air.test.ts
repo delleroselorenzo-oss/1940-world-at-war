@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AIR, AIRCRAFT_TYPES, type AircraftTypeId } from "../data/air.js";
 import { COMBAT } from "../data/combat.js";
+import { IDLE_UPKEEP } from "../data/economy.js";
 import { travelKmh } from "../data/movement.js";
 import { UNIT_TYPES, type UnitTypeId } from "../data/units.js";
 import type { LngLat, MapData } from "../map/types.js";
@@ -66,8 +67,9 @@ describe("aviazione: produzione e basi", () => {
     expect(squadrons[0]!.aircraft.map((a) => a.type)).toEqual(["fighter", "tacticalBomber"]);
     // Nessuna armata di AAA (il bot BBB invece arruola la sua guarnigione).
     expect(Object.values(game.armies).filter((a) => a.owner === "AAA")).toHaveLength(0);
-    // Il mantenimento degli aerei comprende il petrolio.
-    expect(nationUpkeepPerDay(game, "AAA").oil).toBe(AIRCRAFT_TYPES.fighter.upkeepPerDay.oil! + AIRCRAFT_TYPES.tacticalBomber.upkeepPerDay.oil!);
+    // Il mantenimento degli aerei comprende il petrolio; a terra un quarto (`IDLE_UPKEEP`).
+    const full = AIRCRAFT_TYPES.fighter.upkeepPerDay.oil! + AIRCRAFT_TYPES.tacticalBomber.upkeepPerDay.oil!;
+    expect(nationUpkeepPerDay(game, "AAA").oil).toBeCloseTo(full * IDLE_UPKEEP.oil!);
   });
 
   it("basi: aeroporto o fabbrica aeronautica, propri o di un alleato", () => {

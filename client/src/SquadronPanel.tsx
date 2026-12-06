@@ -22,6 +22,8 @@ import {
   type ProducibleId,
   type GameState,
   type Squadron,
+  squadronIdle,
+  upkeepNow,
 } from "@waw/shared";
 import type { LoadedMap } from "./map/loadMap.js";
 import { CostList } from "./ui/CostList.js";
@@ -95,7 +97,7 @@ export function SquadronPanel({
   const groups = AIRCRAFT_TYPE_IDS.map((t) => ({ type: t, aircraft: sq.aircraft.filter((a) => a.type === t) })).filter((g) => g.aircraft.length > 0);
   const hp = sq.aircraft.reduce((n, a) => n + a.hp, 0) / sq.aircraft.reduce((n, a) => n + AIRCRAFT_TYPES[a.type].hp, 0);
   const upkeep: Record<string, number> = {};
-  for (const a of sq.aircraft) for (const [r, n] of Object.entries(AIRCRAFT_TYPES[a.type].upkeepPerDay)) upkeep[r] = (upkeep[r] ?? 0) + n;
+  for (const a of sq.aircraft) for (const [r, n] of Object.entries(upkeepNow(AIRCRAFT_TYPES[a.type].upkeepPerDay, squadronIdle(sq)))) upkeep[r] = (upkeep[r] ?? 0) + (n ?? 0);
 
   // Basi raggiungibili dalla posizione attuale (aeroporti e portaerei), dalla più vicina.
   const here = squadronPosition(game, sq, map.data, now);

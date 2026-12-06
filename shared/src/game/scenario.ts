@@ -2,6 +2,7 @@ import { AIRCRAFT_TYPES, type AircraftTypeId } from "../data/air.js";
 import type { BuildingId } from "../data/buildings.js";
 import { SHIP_TYPES, type ShipTypeId } from "../data/naval.js";
 import { UNIT_TYPES, type UnitTypeId } from "../data/units.js";
+import { ECONOMY } from "../data/economy.js";
 import { nationProductionPerDay } from "./economy.js";
 import type { LngLat, MapData, NationId, Province } from "../map/types.js";
 import type { NavData } from "../nav/types.js";
@@ -100,6 +101,16 @@ export interface Scenario {
   fleets?: ScenarioFleet[];
   squadrons?: ScenarioSquadron[];
   scale?: ScenarioScale;
+  /**
+   * Divisioni più piccole del normale (6/12/2026: le italiane "binarie", tre quarti): le armate di quelle nazioni hanno
+   * le unità moltiplicate per questo fattore (almeno una per voce).
+   */
+  armyScale?: Record<NationId, number>;
+  /**
+   * Riserve di petrolio in milioni di tonnellate (6/12/2026), convertite con la stessa scala della produzione dei
+   * giacimenti (`ECONOMY.perDay.oilPerMt` al giorno per ogni milione di tonnellate all'anno).
+   */
+  oilReserveMt?: Record<NationId, number>;
   /** Scorte di partenza per nazione (sostituiscono quelle di regola, risorsa per risorsa). */
   stocks?: Record<NationId, Partial<ResourceAmounts>>;
 }
@@ -124,6 +135,11 @@ export function selectProvinces(map: MapData, sel: ProvinceSelector): Province[]
 /** Per id, poi per città (Bari la città prima della regione somala che si chiama anche lei Bari), poi per nome. */
 export function findProvince(map: MapData, key: string): Province | undefined {
   return map.provinces.find((p) => p.id === key) ?? map.provinces.find((p) => p.city === key) ?? map.provinces.find((p) => p.name === key);
+}
+
+/** Petrolio del gioco per un milione di tonnellate in magazzino: un anno della produzione di un giacimento da 1 Mt. */
+export function oilPerMtStock(): number {
+  return ECONOMY.perDay.oilPerMt * 365;
 }
 
 /** Quante unità del gioco fanno `real` mezzi veri a `per` per unità: almeno una se ce n'è almeno uno. */
@@ -164,6 +180,10 @@ export function applyScenario(state: GameState, map: MapData, scenario: Scenario
       if (o.morale !== undefined) ps.morale = o.morale;
     }
   }
+  // Le nazioni che il primo giorno non tengono nessuna provincia (Cecoslovacchia, Albania, Etiopia occupate) partono
+  // senza esercito: le armate di regola sono nate nelle loro città, che adesso sono dell'occupante.
+  const holding = new Set(Object.values(state.provinces).map((p) => p.owner));
+  for (const [id, a] of Object.entries(state.armies)) if (!holding.has(a.owner)) delete state.armies[id];
   for (const r of scenario.relations ?? []) {
     const rel: Relation = { war: !!r.war, passage: !!(r.passage || r.alliance), sharedVision: !!(r.sharedVision || r.alliance) };
     if (r.war) rel.warSince = state.time;
@@ -178,8 +198,9 @@ export function applyScenario(state: GameState, map: MapData, scenario: Scenario
     for (const spec of scenario.armies) {
       const at: LngLat = Array.isArray(spec.at) ? spec.at : placeOf(state, map, spec.nation, spec.at).center;
       const army: Army = { id: `a${state.nextId++}`, owner: spec.nation, units: [], position: at, move: null, attacking: false, halted: null, assault: false, useRail: false, departure: null, task: null };
-      for (const [type, count] of Object.entries(spec.units) as [UnitTypeId, number][])
-        for (let i = 0; i < count; i++) army.units.push({ id: `u${state.nextId++}`, type, hp: UNIT_TYPES[type].hp });
+      const size = Number(scenario.armyScale?.[spec.nation] ?? 1);
+      for (const [type, real] of Object.entries(spec.units) as [UnitTypeId, number][])
+        for (let i = 0, count = real > 0 ? Math.max(1, Math.round(real * size)) : 0; i < count; i++) army.units.push({ id: `u${state.nextId++}`, type, hp: UNIT_TYPES[type].hp });
       state.armies[army.id] = army;
     }
   }
@@ -222,6 +243,10 @@ export function applyScenario(state: GameState, map: MapData, scenario: Scenario
         for (let i = 0; i < scaledCount(real, scale.aircraft); i++) sq.aircraft.push({ id: `u${state.nextId++}`, type, hp: AIRCRAFT_TYPES[type].hp });
       if (sq.aircraft.length) state.squadrons[sq.id] = sq;
     }
+  }
+  for (const [nation, mt] of Object.entries(scenario.oilReserveMt ?? {})) {
+    const n = typeof mt === "number" ? state.nations[nation] : undefined;
+    if (n) n.stock.oil = Math.round(mt * oilPerMtStock());
   }
   for (const [nation, stock] of Object.entries(scenario.stocks ?? {})) {
     const n = state.nations[nation];

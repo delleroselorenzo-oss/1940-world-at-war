@@ -231,7 +231,8 @@ export function advance(state: GameState, world: EngineWorld, until: number, eco
       changed = fight(s, world, t) || changed;
       changed = navalFight(s, world, t) || changed;
     }
-    if (changed) rates = netPerDayByNation(map, s, economy);
+    // A ogni tick si ricalcola anche il mantenimento: navi in porto e aerei a terra costano meno (`IDLE_UPKEEP`).
+    if (changed || t === nextTick) rates = netPerDayByNation(map, s, economy);
 
     if (t === nextTick) {
       for (const [id, perDay] of rates) {

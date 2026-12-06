@@ -2,10 +2,10 @@ import { AIRCRAFT_TYPES } from "../data/air.js";
 import { SHIP_TYPES } from "../data/naval.js";
 import { BUILDINGS } from "../data/buildings.js";
 import { effectiveBuildings } from "./buildings.js";
-import { ECONOMY, RESOURCE_IDS, type EconomyConfig } from "../data/economy.js";
+import { ECONOMY, IDLE_UPKEEP, RESOURCE_IDS, type EconomyConfig } from "../data/economy.js";
 import { UNIT_TYPES } from "../data/units.js";
 import type { MapData, NationId, Province, ResourceId } from "../map/types.js";
-import type { GameState, ProvinceBuildings, ProvinceState, ResourceAmounts } from "./state.js";
+import type { Fleet, GameState, ProvinceBuildings, ProvinceState, ResourceAmounts, Squadron } from "./state.js";
 
 export function emptyAmounts(): ResourceAmounts {
   return Object.fromEntries(RESOURCE_IDS.map((r) => [r, 0])) as ResourceAmounts;
@@ -66,6 +66,22 @@ export function nationProductionPerDay(map: MapData, state: GameState, nation: N
   return total;
 }
 
+/** La flotta è ferma in porto (non in navigazione, non un trasporto o un convoglio): mantenimento ridotto. */
+export function fleetIdle(fleet: Fleet): boolean {
+  return fleet.port !== null && !fleet.voyage && !fleet.transport && !fleet.convoy;
+}
+
+/** La squadriglia è a terra nella sua base (non in volo, non in viaggio come convoglio): mantenimento ridotto. */
+export function squadronIdle(sq: Squadron): boolean {
+  return !sq.flight && !sq.road;
+}
+
+/** Mantenimento al giorno, ridotto da `IDLE_UPKEEP` per navi in porto e aerei a terra. */
+export function upkeepNow(upkeep: Partial<Record<ResourceId, number>>, idle: boolean): Partial<Record<ResourceId, number>> {
+  if (!idle) return upkeep;
+  return Object.fromEntries(Object.entries(upkeep).map(([r, v]) => [r, (v ?? 0) * (IDLE_UPKEEP[r as ResourceId] ?? 1)]));
+}
+
 /** Consumo giornaliero delle unità di una nazione. */
 export function nationUpkeepPerDay(state: GameState, nation: NationId): ResourceAmounts {
   const total = emptyAmounts();
@@ -75,11 +91,11 @@ export function nationUpkeepPerDay(state: GameState, nation: NationId): Resource
   }
   for (const sq of Object.values(state.squadrons)) {
     if (sq.owner !== nation) continue;
-    for (const a of sq.aircraft) addPartial(total, AIRCRAFT_TYPES[a.type].upkeepPerDay);
+    for (const a of sq.aircraft) addPartial(total, upkeepNow(AIRCRAFT_TYPES[a.type].upkeepPerDay, squadronIdle(sq)));
   }
   for (const fleet of Object.values(state.fleets)) {
     if (fleet.owner !== nation) continue;
-    for (const ship of fleet.ships) addPartial(total, SHIP_TYPES[ship.type].upkeepPerDay);
+    for (const ship of fleet.ships) addPartial(total, upkeepNow(SHIP_TYPES[ship.type].upkeepPerDay, fleetIdle(fleet)));
     for (const unit of fleet.transport?.army.units ?? []) addPartial(total, UNIT_TYPES[unit.type].upkeepPerDay);
   }
   return total;
@@ -100,11 +116,11 @@ export function netPerDayByNation(map: MapData, state: GameState, economy: Econo
   }
   for (const sq of Object.values(state.squadrons)) {
     const total = out.get(sq.owner);
-    if (total) for (const a of sq.aircraft) addPartial(total, AIRCRAFT_TYPES[a.type].upkeepPerDay, -1);
+    if (total) for (const a of sq.aircraft) addPartial(total, upkeepNow(AIRCRAFT_TYPES[a.type].upkeepPerDay, squadronIdle(sq)), -1);
   }
   for (const fleet of Object.values(state.fleets)) {
     const total = out.get(fleet.owner);
-    if (total) for (const ship of fleet.ships) addPartial(total, SHIP_TYPES[ship.type].upkeepPerDay, -1);
+    if (total) for (const ship of fleet.ships) addPartial(total, upkeepNow(SHIP_TYPES[ship.type].upkeepPerDay, fleetIdle(fleet)), -1);
     if (total) for (const unit of fleet.transport?.army.units ?? []) addPartial(total, UNIT_TYPES[unit.type].upkeepPerDay, -1);
   }
   return out;

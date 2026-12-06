@@ -2910,7 +2910,7 @@
   }
  ],
  "scale": {
-  "_note": "Provvisoria (6/12/2026): quante navi e aerei veri fa un'unità del gioco.",
+  "_note": "Quante navi e aerei veri fa un unità del gioco (6/12/2026: navi provvisorie, aerei 100 per unità).",
   "ships": {
    "battleship": 2,
    "carrier": 2,
@@ -2918,11 +2918,48 @@
    "destroyer": 12,
    "submarine": 8
   },
-  "aircraft": 60
+  "aircraft": 100
  },
  "garrisons": {
   "_note": "Nazioni senza armate nello scenario: presidio nella capitale pagato con il 30% del denaro.",
   "moneyShare": 0.3,
   "max": 6
+ },
+ "armyScale": {
+  "_note": "Divisioni italiane binarie (due reggimenti): tre quarti di una divisione normale.",
+  "ITA": 0.75
+ },
+ "oilReserveMt": {
+  "_note": "Riserve di petrolio a metà 1939 in milioni di tonnellate (stime): il Giappone ne ha per circa un anno di flotta, come nei conti fatti prima di Pearl Harbor.",
+  "GBR": 7,
+  "FRA": 3,
+  "GER": 2.3,
+  "ITA": 1.4,
+  "JPN": 4.5,
+  "SOV": 4,
+  "USA": 10,
+  "NLD": 0.5,
+  "BEL": 0.3,
+  "POL": 0.2,
+  "ESP": 0.3,
+  "TUR": 0.1,
+  "SWE": 0.4,
+  "NOR": 0.1,
+  "DNK": 0.1,
+  "FIN": 0.1,
+  "ROU": 0.5,
+  "YUG": 0.1,
+  "GRC": 0.1,
+  "HUN": 0.1,
+  "BGR": 0.05,
+  "PRT": 0.1,
+  "CHN": 0.05,
+  "MAN": 0.1,
+  "ARG": 0.3,
+  "BRA": 0.2,
+  "CHL": 0.1,
+  "CAN": 0.5,
+  "AUS": 0.3,
+  "THA": 0.1
  }
 }

@@ -125,9 +125,17 @@ semplice e regole automatiche**.
    Unione Sovietica, Giappone, Cina a due divisioni per unità, Polonia, Stati Uniti, l'Europa minore), flotte e
    aviazioni con le navi e gli aerei veri, ridotti da una scala provvisoria (corazzate e portaerei 2:1, incrociatori
    5:1, cacciatorpediniere 12:1, sommergibili 8:1, aerei 60:1); le nazioni non elencate hanno un presidio nella capitale
-   pagato col 30% del denaro. **Problema aperto**: con i mantenimenti di oggi marina e aviazione costano troppo (Italia
-   120% del denaro, Unione Sovietica 102%, Giappone 92%) e il petrolio delle flotte finisce in pochi giorni (scorte di
-   30.000 o meno). **Da fare**: decidere come renderle sostenibili, edifici, scorte; capi fuori dall'Europa (fase 6).
+   pagato col 30% del denaro; le nazioni occupate per intero (Cecoslovacchia, Albania, Etiopia) senza esercito.
+   **Marina e aviazione sostenibili** (pacchetto approvato il 6/12/2026): navi in porto e aerei a terra costano metà
+   denaro e un quarto del petrolio (`IDLE_UPKEEP` in `data/economy.ts`); riserve di petrolio vere a metà 1939
+   (`oilReserveMt`, milioni di tonnellate con la scala della produzione: Giappone 4,5, Regno Unito 7, Francia 3,
+   Germania 2,3, Italia 1,4); aerei 100 per unità; divisioni italiane a tre quarti (`armyScale`). Con tutto in porto e a
+   terra il denaro speso va dal 10% (Stati Uniti) al 79% (Italia) e al 90% (Romania, Jugoslavia); il petrolio basta per
+   anni al Giappone, circa 500 giorni all'Italia. **Problemi aperti**: la distribuzione delle risorse sulla mappa del
+   mondo (Germania con poco metallo e pochi beni, Svezia senza ferro, Finlandia senza metallo: serve per regioni
+   industriali e minerarie vere); le nazioni minuscole (Islanda, Oman, Bhutan, Tibet) non pagano neanche un presidio;
+   un pezzetto sovietico di 300 km² sulla costa della Prussia Orientale. **Da fare**: edifici, capi fuori dall'Europa
+   (fase 6).
 8. **Storia**: eventi e scenari (§13 del game design), dopo.
 
 Dopo la fase 1 la mappa è già guardabile; dopo la 3 è giocabile via terra.

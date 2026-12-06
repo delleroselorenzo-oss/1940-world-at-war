@@ -32,6 +32,8 @@ import {
   type Fleet,
   type GameState,
   type LngLat,
+  fleetIdle,
+  upkeepNow,
 } from "@waw/shared";
 import type { LoadedMap } from "./map/loadMap.js";
 import { CostList } from "./ui/CostList.js";
@@ -224,7 +226,7 @@ function WarFleetPanel({ map, fleet, game, now, error, mode, onMode, onSail, onS
   const aboard = Object.values(game.squadrons).filter((sq) => sq.base === fleet.id && !sq.flight);
   const groups = SHIP_TYPE_IDS.map((t) => ({ type: t, ships: fleet.ships.filter((s) => s.type === t) })).filter((g) => g.ships.length > 0);
   const upkeep: Record<string, number> = {};
-  for (const s of fleet.ships) for (const [r, n] of Object.entries(SHIP_TYPES[s.type].upkeepPerDay)) upkeep[r] = (upkeep[r] ?? 0) + n;
+  for (const s of fleet.ships) for (const [r, n] of Object.entries(upkeepNow(SHIP_TYPES[s.type].upkeepPerDay, fleetIdle(fleet)))) upkeep[r] = (upkeep[r] ?? 0) + (n ?? 0);
 
   // Porti amici più vicini in linea d'aria (la rotta vera può essere più lunga).
   const ports = mine

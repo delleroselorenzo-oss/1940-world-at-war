@@ -69,3 +69,11 @@ export const TRADE = {
   /** Massimo che si può chiedere in un contratto, al giorno. */
   maxContractPerDay: 100_000,
 };
+
+/**
+ * Mantenimento di navi in porto e aerei a terra (6/12/2026, per la mappa del mondo): il carburante si consuma in mare e
+ * in volo, così uscire con la flotta o far decollare gli aerei è una scelta. Frazione del mantenimento pieno per risorsa
+ * (le altre risorse restano piene).
+ */
+export const IDLE_UPKEEP: Partial<Record<ResourceId, number>> = { money: 0.5, oil: 0.25 };
+
