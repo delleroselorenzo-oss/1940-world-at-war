@@ -67,7 +67,17 @@ semplice e regole automatiche**.
    prendono il nome della loro città principale; frammenti staccati alla confinante. Risultato: circa 1.540 province,
    73 nazioni. Gli abitanti usati per il peso sono quelli di oggi (Natural Earth): con quelli del 1933 (fase 2) Cina,
    India e Africa avranno meno tagli.
-2. **Città ed economia.**
+2. **Città ed economia.** **Fatto il 6/12/2026** (`config.json`: `economy`, `cityRenames`, `modernTowns`): per ogni
+   territorio abitanti del 1933, quota urbana e PIL pro capite di fine anni '30 (stime vicine a Maddison; le metropoli
+   europee come nella mappa europea, l'Unione Sovietica e la Turchia per intero). Dentro il territorio la parte urbana
+   segue le città di oggi di Natural Earth, quella rurale la superficie, più fitta dove ci sono più città e meno a nord;
+   questi abitanti decidono anche fusioni e tagli. Città per territorio: round(√milioni di abitanti), al massimo 22, nessuna
+   sotto 1 milione (la capitale sempre), mai due a meno di 60 km; la provincia prende il nome della città (nomi del 1933:
+   Leningrado, Saigon, Batavia, Keijō…; le città fondate dopo, come Abuja o Islamabad, non contano). Risorse come in
+   Europa; petrolio dai 44 giacimenti veri del 1938. Risultato: circa 1.480 province, 337 città (Regno Unito 51 con
+   l'impero, Francia 36, Cina 22, Stati Uniti 16, Giappone 15, Unione Sovietica 13, Germania 8, Italia 7).
+   **Da decidere**: le città delle colonie valgono come quelle della madrepatria (oggi sì: l'impero britannico ha il 15%
+   dei punti vittoria).
 3. **Rete**: linee tra le province, grandi fiumi e ponti, ferrovie.
 4. **Mare**: zone, stretti, approdi, rete del mare, porte e convogli (nel mondo il "resto del mondo" del mercato estero
    è in gran parte sulla mappa: da rivedere quali porte restano).

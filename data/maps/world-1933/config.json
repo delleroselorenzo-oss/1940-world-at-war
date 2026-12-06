@@ -579,5 +579,1432 @@
     "MAC"
    ]
   }
- ]
+ ],
+ "economy": {
+  "_note": "Dati storici approssimati (vicini alla serie di Maddison). territories: per territorio CShapes (gwcode) o ritagliato (nome in overrides): [abitanti nel 1933 in milioni, quota urbana, PIL pro capite di fine anni '30 in dollari internazionali del 1990]; le metropoli europee come nella mappa europea. Le terre scoperte prendono lo sviluppo del padrone e 1 abitante per km². oilFields: giacimenti con la produzione del 1938 (milioni di tonnellate all'anno), per punto. nations: scorte di petrolio e concessioni come nella mappa europea.",
+  "territories": {
+   "2": [
+    125.6,
+    0.56,
+    6130
+   ],
+   "3": [
+    0.06,
+    0.3,
+    5000
+   ],
+   "4": [
+    0.38,
+    0.4,
+    4500
+   ],
+   "6": [
+    1.7,
+    0.25,
+    1200
+   ],
+   "20": [
+    10.6,
+    0.52,
+    4800
+   ],
+   "21": [
+    0.29,
+    0.3,
+    2500
+   ],
+   "31": [
+    0.06,
+    0.3,
+    1500
+   ],
+   "40": [
+    4.1,
+    0.45,
+    1700
+   ],
+   "41": [
+    2.6,
+    0.1,
+    800
+   ],
+   "42": [
+    1.4,
+    0.15,
+    900
+   ],
+   "51": [
+    1.1,
+    0.2,
+    1000
+   ],
+   "52": [
+    0.43,
+    0.3,
+    2000
+   ],
+   "53": [
+    0.19,
+    0.3,
+    1500
+   ],
+   "65": [
+    0.3,
+    0.25,
+    1000
+   ],
+   "66": [
+    0.24,
+    0.25,
+    1000
+   ],
+   "70": [
+    18.5,
+    0.33,
+    1800
+   ],
+   "80": [
+    0.055,
+    0.3,
+    1500
+   ],
+   "90": [
+    2.1,
+    0.2,
+    2200
+   ],
+   "91": [
+    0.95,
+    0.15,
+    1200
+   ],
+   "92": [
+    1.5,
+    0.2,
+    1100
+   ],
+   "93": [
+    0.8,
+    0.2,
+    1300
+   ],
+   "94": [
+    0.55,
+    0.25,
+    1700
+   ],
+   "95": [
+    0.5,
+    0.35,
+    1800
+   ],
+   "100": [
+    8.3,
+    0.25,
+    1900
+   ],
+   "101": [
+    3.3,
+    0.3,
+    3000
+   ],
+   "110": [
+    0.33,
+    0.2,
+    1500
+   ],
+   "115": [
+    0.16,
+    0.3,
+    1500
+   ],
+   "120": [
+    0.03,
+    0.4,
+    1500
+   ],
+   "130": [
+    2.4,
+    0.2,
+    1300
+   ],
+   "135": [
+    6.3,
+    0.25,
+    1800
+   ],
+   "140": [
+    37.0,
+    0.25,
+    1200
+   ],
+   "145": [
+    2.9,
+    0.2,
+    1100
+   ],
+   "150": [
+    0.95,
+    0.25,
+    1200
+   ],
+   "155": [
+    4.6,
+    0.5,
+    3100
+   ],
+   "160": [
+    12.4,
+    0.6,
+    4000
+   ],
+   "165": [
+    2.0,
+    0.6,
+    4200
+   ],
+   "200": [
+    46.1,
+    0.8,
+    5980
+   ],
+   "205": [
+    2.96,
+    0.38,
+    2800
+   ],
+   "210": [
+    8.2,
+    0.55,
+    5250
+   ],
+   "211": [
+    8.2,
+    0.55,
+    4730
+   ],
+   "212": [
+    0.3,
+    0.4,
+    5500
+   ],
+   "220": [
+    41.8,
+    0.5,
+    4470
+   ],
+   "225": [
+    4.1,
+    0.4,
+    6390
+   ],
+   "230": [
+    24.0,
+    0.4,
+    2300
+   ],
+   "235": [
+    6.9,
+    0.25,
+    1700
+   ],
+   "255": [
+    66.0,
+    0.55,
+    4990
+   ],
+   "290": [
+    33.0,
+    0.27,
+    1900
+   ],
+   "291": [
+    0.41,
+    0.65,
+    3500
+   ],
+   "305": [
+    6.76,
+    0.45,
+    3560
+   ],
+   "310": [
+    8.7,
+    0.35,
+    2650
+   ],
+   "315": [
+    14.7,
+    0.4,
+    2880
+   ],
+   "325": [
+    42.0,
+    0.45,
+    3320
+   ],
+   "338": [
+    0.25,
+    0.6,
+    1500
+   ],
+   "339": [
+    1.0,
+    0.15,
+    900
+   ],
+   "345": [
+    14.5,
+    0.15,
+    1360
+   ],
+   "350": [
+    6.6,
+    0.33,
+    2680
+   ],
+   "352": [
+    0.36,
+    0.2,
+    1200
+   ],
+   "355": [
+    6.0,
+    0.21,
+    1600
+   ],
+   "360": [
+    18.4,
+    0.2,
+    1240
+   ],
+   "365": [
+    165.0,
+    0.24,
+    2150
+   ],
+   "366": [
+    1.13,
+    0.3,
+    3000
+   ],
+   "367": [
+    1.95,
+    0.35,
+    3300
+   ],
+   "368": [
+    2.4,
+    0.2,
+    2000
+   ],
+   "375": [
+    3.7,
+    0.22,
+    3590
+   ],
+   "380": [
+    6.2,
+    0.35,
+    4730
+   ],
+   "385": [
+    2.85,
+    0.3,
+    4340
+   ],
+   "390": [
+    3.6,
+    0.45,
+    5760
+   ],
+   "395": [
+    0.11,
+    0.5,
+    3500
+   ],
+   "402": [
+    0.15,
+    0.1,
+    500
+   ],
+   "404": [
+    0.38,
+    0.05,
+    500
+   ],
+   "411": [
+    0.15,
+    0.1,
+    700
+   ],
+   "420": [
+    0.2,
+    0.1,
+    600
+   ],
+   "432": [
+    3.2,
+    0.05,
+    500
+   ],
+   "433": [
+    1.6,
+    0.15,
+    700
+   ],
+   "434": [
+    1.2,
+    0.1,
+    600
+   ],
+   "435": [
+    0.4,
+    0.05,
+    500
+   ],
+   "436": [
+    1.6,
+    0.05,
+    450
+   ],
+   "437": [
+    3.9,
+    0.08,
+    700
+   ],
+   "438": [
+    2.0,
+    0.05,
+    550
+   ],
+   "450": [
+    1.6,
+    0.05,
+    600
+   ],
+   "451": [
+    1.8,
+    0.08,
+    600
+   ],
+   "452": [
+    3.5,
+    0.15,
+    1100
+   ],
+   "461": [
+    0.75,
+    0.08,
+    600
+   ],
+   "462": [
+    0.35,
+    0.05,
+    600
+   ],
+   "471": [
+    2.3,
+    0.05,
+    600
+   ],
+   "472": [
+    0.8,
+    0.05,
+    600
+   ],
+   "475": [
+    20.0,
+    0.1,
+    700
+   ],
+   "481": [
+    0.4,
+    0.1,
+    700
+   ],
+   "482": [
+    1.0,
+    0.03,
+    450
+   ],
+   "483": [
+    1.4,
+    0.03,
+    450
+   ],
+   "484": [
+    0.7,
+    0.1,
+    600
+   ],
+   "490": [
+    10.0,
+    0.08,
+    600
+   ],
+   "500": [
+    3.6,
+    0.03,
+    600
+   ],
+   "501": [
+    3.2,
+    0.05,
+    650
+   ],
+   "510": [
+    5.1,
+    0.04,
+    550
+   ],
+   "511": [
+    0.24,
+    0.2,
+    700
+   ],
+   "515": [
+    3.4,
+    0.02,
+    450
+   ],
+   "521": [
+    0.35,
+    0.05,
+    450
+   ],
+   "522": [
+    0.07,
+    0.5,
+    700
+   ],
+   "530": [
+    11.0,
+    0.05,
+    500
+   ],
+   "531": [
+    0.6,
+    0.1,
+    700
+   ],
+   "540": [
+    3.1,
+    0.05,
+    700
+   ],
+   "541": [
+    4.0,
+    0.05,
+    600
+   ],
+   "551": [
+    1.4,
+    0.08,
+    800
+   ],
+   "552": [
+    1.3,
+    0.15,
+    900
+   ],
+   "553": [
+    1.6,
+    0.03,
+    450
+   ],
+   "560": [
+    9.6,
+    0.32,
+    2300
+   ],
+   "565": [
+    0.36,
+    0.15,
+    1200
+   ],
+   "570": [
+    0.56,
+    0.02,
+    500
+   ],
+   "571": [
+    0.27,
+    0.02,
+    500
+   ],
+   "572": [
+    0.15,
+    0.02,
+    500
+   ],
+   "580": [
+    3.8,
+    0.08,
+    700
+   ],
+   "585": [
+    0.2,
+    0.25,
+    900
+   ],
+   "590": [
+    0.4,
+    0.3,
+    1100
+   ],
+   "600": [
+    5.5,
+    0.2,
+    1000
+   ],
+   "602": [
+    0.8,
+    0.2,
+    800
+   ],
+   "610": [
+    0.05,
+    0.1,
+    600
+   ],
+   "615": [
+    6.6,
+    0.2,
+    1200
+   ],
+   "616": [
+    2.4,
+    0.2,
+    1100
+   ],
+   "620": [
+    0.8,
+    0.25,
+    1000
+   ],
+   "625": [
+    5.7,
+    0.1,
+    650
+   ],
+   "630": [
+    14.0,
+    0.2,
+    1200
+   ],
+   "640": [
+    16.2,
+    0.24,
+    1860
+   ],
+   "645": [
+    3.5,
+    0.25,
+    1100
+   ],
+   "651": [
+    15.5,
+    0.25,
+    1000
+   ],
+   "652": [
+    2.6,
+    0.3,
+    1300
+   ],
+   "660": [
+    0.8,
+    0.45,
+    1700
+   ],
+   "663": [
+    0.3,
+    0.2,
+    900
+   ],
+   "665": [
+    1.1,
+    0.35,
+    2000
+   ],
+   "670": [
+    2.8,
+    0.1,
+    900
+   ],
+   "678": [
+    3.5,
+    0.05,
+    600
+   ],
+   "694": [
+    0.03,
+    0.2,
+    600
+   ],
+   "696": [
+    0.08,
+    0.2,
+    600
+   ],
+   "698": [
+    0.5,
+    0.1,
+    600
+   ],
+   "700": [
+    7.0,
+    0.08,
+    700
+   ],
+   "710": [
+    470.0,
+    0.1,
+    550
+   ],
+   "711": [
+    1.2,
+    0.05,
+    450
+   ],
+   "712": [
+    0.75,
+    0.1,
+    600
+   ],
+   "713": [
+    5.2,
+    0.15,
+    1300
+   ],
+   "730": [
+    21.0,
+    0.1,
+    1300
+   ],
+   "740": [
+    67.0,
+    0.38,
+    2450
+   ],
+   "750": [
+    350.0,
+    0.11,
+    700
+   ],
+   "760": [
+    0.3,
+    0.02,
+    500
+   ],
+   "780": [
+    5.5,
+    0.15,
+    1200
+   ],
+   "781": [
+    0.08,
+    0.1,
+    600
+   ],
+   "790": [
+    5.6,
+    0.03,
+    500
+   ],
+   "800": [
+    13.0,
+    0.1,
+    830
+   ],
+   "811": [
+    3.0,
+    0.08,
+    700
+   ],
+   "812": [
+    1.0,
+    0.03,
+    600
+   ],
+   "815": [
+    19.0,
+    0.08,
+    900
+   ],
+   "821": [
+    1.7,
+    0.25,
+    1600
+   ],
+   "822": [
+    1.5,
+    0.1,
+    1200
+   ],
+   "823": [
+    0.28,
+    0.1,
+    1000
+   ],
+   "824": [
+    0.45,
+    0.1,
+    1000
+   ],
+   "827": [
+    1.1,
+    0.7,
+    2200
+   ],
+   "835": [
+    0.03,
+    0.2,
+    1500
+   ],
+   "840": [
+    14.5,
+    0.15,
+    1500
+   ],
+   "850": [
+    62.0,
+    0.08,
+    1100
+   ],
+   "860": [
+    0.45,
+    0.03,
+    500
+   ],
+   "900": [
+    6.6,
+    0.6,
+    5600
+   ],
+   "911": [
+    0.3,
+    0.01,
+    500
+   ],
+   "912": [
+    0.4,
+    0.01,
+    500
+   ],
+   "920": [
+    1.55,
+    0.55,
+    6000
+   ],
+   "930": [
+    0.05,
+    0.2,
+    1200
+   ],
+   "940": [
+    0.09,
+    0.01,
+    500
+   ],
+   "950": [
+    0.2,
+    0.1,
+    1200
+   ],
+   "960": [
+    0.04,
+    0.2,
+    1200
+   ],
+   "1201": [
+    0.005,
+    0.0,
+    1000
+   ],
+   "5200": [
+    1.0,
+    0.08,
+    500
+   ],
+   "7351": [
+    0.3,
+    0.2,
+    1500
+   ]
+  },
+  "overrideTerritories": {
+   "Manciukuò": [
+    34.0,
+    0.12,
+    900
+   ],
+   "Hong Kong": [
+    0.9,
+    0.9,
+    2000
+   ],
+   "Macao": [
+    0.15,
+    0.9,
+    1500
+   ]
+  },
+  "nations": {
+   "GBR": {
+    "oilReserve": 40000,
+    "oilConcessionPerDay": 8000
+   },
+   "IRL": {
+    "oilReserve": 3000
+   },
+   "NLD": {
+    "oilReserve": 10000,
+    "oilConcessionPerDay": 3000
+   },
+   "BEL": {
+    "oilReserve": 6000
+   },
+   "LUX": {
+    "oilReserve": 1000
+   },
+   "FRA": {
+    "oilReserve": 30000,
+    "oilConcessionPerDay": 2500
+   },
+   "CHE": {
+    "oilReserve": 5000
+   },
+   "ESP": {
+    "oilReserve": 8000
+   },
+   "PRT": {
+    "oilReserve": 4000
+   },
+   "GER": {
+    "oilReserve": 30000
+   },
+   "POL": {
+    "oilReserve": 8000
+   },
+   "DAN": {
+    "oilReserve": 1000
+   },
+   "AUT": {
+    "oilReserve": 4000
+   },
+   "HUN": {
+    "oilReserve": 4000
+   },
+   "CZE": {
+    "oilReserve": 6000
+   },
+   "ITA": {
+    "oilReserve": 20000
+   },
+   "YUG": {
+    "oilReserve": 4000
+   },
+   "GRC": {
+    "oilReserve": 4000
+   },
+   "BGR": {
+    "oilReserve": 3000
+   },
+   "EST": {
+    "oilReserve": 2000
+   },
+   "LVA": {
+    "oilReserve": 2000
+   },
+   "LTU": {
+    "oilReserve": 2000
+   },
+   "FIN": {
+    "oilReserve": 4000
+   },
+   "SWE": {
+    "oilReserve": 8000
+   },
+   "NOR": {
+    "oilReserve": 4000
+   },
+   "DNK": {
+    "oilReserve": 4000
+   },
+   "TUR": {
+    "oilReserve": 5000
+   }
+  },
+  "oilFields": [
+   {
+    "name": "Texas orientale",
+    "at": [
+     -94.9,
+     32.4
+    ],
+    "mt": 25
+   },
+   {
+    "name": "Bacino Permiano",
+    "at": [
+     -102.4,
+     31.9
+    ],
+    "mt": 20
+   },
+   {
+    "name": "Costa del Golfo (Texas)",
+    "at": [
+     -95.4,
+     29.8
+    ],
+    "mt": 25
+   },
+   {
+    "name": "Oklahoma",
+    "at": [
+     -96.7,
+     35.2
+    ],
+    "mt": 25
+   },
+   {
+    "name": "Los Angeles",
+    "at": [
+     -118.2,
+     33.8
+    ],
+    "mt": 18
+   },
+   {
+    "name": "Kern",
+    "at": [
+     -119.2,
+     35.4
+    ],
+    "mt": 17
+   },
+   {
+    "name": "Kansas",
+    "at": [
+     -98.0,
+     38.0
+    ],
+    "mt": 8
+   },
+   {
+    "name": "Louisiana",
+    "at": [
+     -92.5,
+     30.2
+    ],
+    "mt": 13
+   },
+   {
+    "name": "Illinois",
+    "at": [
+     -88.5,
+     38.6
+    ],
+    "mt": 3
+   },
+   {
+    "name": "Wyoming",
+    "at": [
+     -106.3,
+     43.2
+    ],
+    "mt": 2
+   },
+   {
+    "name": "Nuovo Messico",
+    "at": [
+     -103.3,
+     32.7
+    ],
+    "mt": 4
+   },
+   {
+    "name": "Turner Valley",
+    "at": [
+     -114.3,
+     50.7
+    ],
+    "mt": 1
+   },
+   {
+    "name": "Tampico",
+    "at": [
+     -97.9,
+     22.2
+    ],
+    "mt": 5.5
+   },
+   {
+    "name": "Maracaibo",
+    "at": [
+     -71.6,
+     10.3
+    ],
+    "mt": 25
+   },
+   {
+    "name": "Venezuela orientale",
+    "at": [
+     -63.5,
+     9.3
+    ],
+    "mt": 3
+   },
+   {
+    "name": "Barrancabermeja",
+    "at": [
+     -73.9,
+     7.0
+    ],
+    "mt": 3
+   },
+   {
+    "name": "Trinidad",
+    "at": [
+     -61.4,
+     10.2
+    ],
+    "mt": 2.6
+   },
+   {
+    "name": "Talara",
+    "at": [
+     -81.3,
+     -4.6
+    ],
+    "mt": 2.2
+   },
+   {
+    "name": "Santa Elena",
+    "at": [
+     -80.9,
+     -2.2
+    ],
+    "mt": 0.3
+   },
+   {
+    "name": "Comodoro Rivadavia",
+    "at": [
+     -67.5,
+     -45.9
+    ],
+    "mt": 1.8
+   },
+   {
+    "name": "Mendoza",
+    "at": [
+     -68.8,
+     -33.0
+    ],
+    "mt": 0.6
+   },
+   {
+    "name": "Baku",
+    "at": [
+     48.25,
+     40.52
+    ],
+    "mt": 22
+   },
+   {
+    "name": "Daghestan e Grozny",
+    "at": [
+     47.06,
+     42.46
+    ],
+    "mt": 2.6
+   },
+   {
+    "name": "Majkop",
+    "at": [
+     39.55,
+     45.95
+    ],
+    "mt": 2.3
+   },
+   {
+    "name": "Baschiria",
+    "at": [
+     57.48,
+     52.95
+    ],
+    "mt": 1.0
+   },
+   {
+    "name": "Emba",
+    "at": [
+     53.5,
+     47.0
+    ],
+    "mt": 0.5
+   },
+   {
+    "name": "Sachalin settentrionale",
+    "at": [
+     142.9,
+     53.5
+    ],
+    "mt": 0.4
+   },
+   {
+    "name": "Ploiești",
+    "at": [
+     26.02,
+     44.94
+    ],
+    "mt": 4.5
+   },
+   {
+    "name": "Argeș",
+    "at": [
+     24.18,
+     45.18
+    ],
+    "mt": 2.1
+   },
+   {
+    "name": "Galizia orientale",
+    "at": [
+     23.5,
+     49.35
+    ],
+    "mt": 0.5
+   },
+   {
+    "name": "Bassa Sassonia",
+    "at": [
+     9.96,
+     52.57
+    ],
+    "mt": 0.55
+   },
+   {
+    "name": "Devoli",
+    "at": [
+     20.09,
+     40.18
+    ],
+    "mt": 0.13
+   },
+   {
+    "name": "Masjed Soleyman",
+    "at": [
+     49.3,
+     31.9
+    ],
+    "mt": 10.4
+   },
+   {
+    "name": "Kirkuk",
+    "at": [
+     44.4,
+     35.5
+    ],
+    "mt": 4.3
+   },
+   {
+    "name": "Hurghada",
+    "at": [
+     33.6,
+     27.6
+    ],
+    "mt": 0.2
+   },
+   {
+    "name": "Palembang",
+    "at": [
+     104.0,
+     -3.0
+    ],
+    "mt": 4
+   },
+   {
+    "name": "Sumatra settentrionale",
+    "at": [
+     98.0,
+     4.3
+    ],
+    "mt": 1
+   },
+   {
+    "name": "Balikpapan",
+    "at": [
+     116.8,
+     -1.2
+    ],
+    "mt": 1.5
+   },
+   {
+    "name": "Tarakan",
+    "at": [
+     117.6,
+     3.3
+    ],
+    "mt": 0.8
+   },
+   {
+    "name": "Giava",
+    "at": [
+     111.9,
+     -7.1
+    ],
+    "mt": 0.6
+   },
+   {
+    "name": "Miri",
+    "at": [
+     114.0,
+     4.4
+    ],
+    "mt": 0.9
+   },
+   {
+    "name": "Yenangyaung",
+    "at": [
+     94.9,
+     20.5
+    ],
+    "mt": 1.1
+   },
+   {
+    "name": "Digboi",
+    "at": [
+     95.6,
+     27.4
+    ],
+    "mt": 0.3
+   },
+   {
+    "name": "Akita",
+    "at": [
+     140.1,
+     39.7
+    ],
+    "mt": 0.35
+   }
+  ],
+  "cities": {
+   "_note": "Città per territorio: round(perSqrtMillion × radice degli abitanti in milioni), al massimo max; un territorio sotto minMillion abitanti non ne ha (la capitale di ogni nazione è sempre una città). Le città sono le province con le città più grandi.",
+   "perSqrtMillion": 1.0,
+   "max": 22,
+   "minMillion": 1.0
+  }
+ },
+ "resources": {
+  "_note": "Le città di una nazione hanno risorse principali diverse tra loro (cityOrder). Le province rurali ne hanno una con probabilità ruralShare, scelta con i pesi ruralWeights. overrides fissa la risorsa di una provincia (per id) con riferimenti storici. Il petrolio non si assegna qui: c'è solo nei giacimenti veri (economy.oilFields).",
+  "cityOrder": [
+   "goods",
+   "food",
+   "metal"
+  ],
+  "ruralShare": 0.35,
+  "ruralWeights": {
+   "food": 4,
+   "goods": 2,
+   "metal": 2
+  },
+  "overrides": {}
+ },
+ "cityRenames": {
+  "_note": "Nomi delle città nel 1933 al posto di quelli di oggi (Natural Earth).",
+  "Ho Chi Minh": "Saigon",
+  "Ekaterinburg": "Sverdlovsk",
+  "Nižnij Novgorod": "Gor'kij",
+  "Samara": "Kujbyšev",
+  "San Pietroburgo": "Leningrado",
+  "Almaty": "Alma-Ata",
+  "Volgograd": "Stalingrado",
+  "Donec'k": "Stalino",
+  "Donetsk": "Stalino",
+  "Dnipro": "Dnipropetrovs'k",
+  "Kaliningrad": "Königsberg",
+  "Danzica": "Danzica",
+  "Breslavia": "Breslavia",
+  "Bishkek": "Frunze",
+  "Dušanbe": "Stalinabad",
+  "Dushanbe": "Stalinabad",
+  "Chennai": "Madras",
+  "Mumbai": "Bombay",
+  "Kolkata": "Calcutta",
+  "Giacarta": "Batavia",
+  "Jakarta": "Batavia",
+  "Harare": "Salisbury",
+  "Kinshasa": "Léopoldville",
+  "Maputo": "Lourenço Marques",
+  "N’Djamena": "Fort-Lamy",
+  "N'Djamena": "Fort-Lamy",
+  "Yangon": "Rangoon",
+  "Quezon City": "Manila",
+  "Bangui": "Bangui",
+  "Ouagadougou": "Ouagadougou",
+  "Lubumbashi": "Élisabethville",
+  "Kisangani": "Stanleyville",
+  "Mbandaka": "Coquilhatville",
+  "Toliara": "Tuléar",
+  "Antsiranana": "Diego Suarez",
+  "Kozhikode": "Calicut",
+  "Pune": "Poona",
+  "Bengaluru": "Bangalore",
+  "Thiruvananthapuram": "Trivandrum",
+  "Varanasi": "Benares",
+  "Vadodara": "Baroda",
+  "Kanpur": "Cawnpore",
+  "Chattogram": "Chittagong",
+  "Pechino": "Pechino",
+  "Seul": "Keijō",
+  "Ulan Bator": "Ulan Bator",
+  "Ulaanbaatar": "Ulan Bator",
+  "Ashgabat": "Ashgabat",
+  "Tallinn": "Tallinn",
+  "Tirane": "Tirana",
+  "Tirana": "Tirana",
+  "Faisalabad": "Lyallpur",
+  "Dacca": "Dacca",
+  "Abidjan": "Abidjan",
+  "Lusaka": "Livingstone",
+  "Kigali": "Usumbura",
+  "Bujumbura": "Usumbura",
+  "Queanbeyan": "Canberra",
+  "Changchun": "Hsinking",
+  "Shenyang": "Mukden",
+  "Taipei": "Taihoku",
+  "Pyongyang": "Heijō",
+  "Busan": "Fusan",
+  "Dalian": "Dairen"
+ },
+ "modernTowns": {
+  "_note": "Città fondate dopo il 1933 (capitali nuove): non contano né per gli abitanti né per le città.",
+  "names": [
+   "Abuja",
+   "Amaravati",
+   "Islamabad",
+   "Brasília",
+   "Brasilia",
+   "Dodoma",
+   "Gaborone",
+   "Lilongwe",
+   "Nouakchott",
+   "Astana",
+   "Nur-Sultan",
+   "Naypyidaw",
+   "Nay Pyi Taw",
+   "Yamoussoukro",
+   "Putrajaya",
+   "Belmopan",
+   "Navi Mumbai",
+   "Chandigarh",
+   "Bhubaneswar",
+   "Gandhinagar",
+   "Shenzhen",
+   "Tema"
+  ]
+ }
 }
