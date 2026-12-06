@@ -89,7 +89,7 @@ export function useLocalGame(map: LoadedMap): LocalGame {
 
   const start = useCallback(
     (nation: NationId, options: { victoryPercent?: number; playable?: NationId[]; mode?: "historic" | "fiction" } = {}) => {
-      const game = createGame(map.data, { playerNation: nation, realNowMs: Date.now(), ...options });
+      const game = createGame(map.data, { playerNation: nation, realNowMs: Date.now(), nav: map.nav, ...options });
       saveGame(game);
       setState(game);
       setNow(0);

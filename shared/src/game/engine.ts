@@ -75,6 +75,8 @@ export interface NewGameOptions {
   playable?: NationId[];
   /** Tipo di partita: storica (di partenza) o fiction, con le nazioni giocabili alla pari (`game/fiction.ts`). */
   mode?: "historic" | "fiction";
+  /** Rete di movimento: serve allo scenario per mettere le flotte nell'approdo del loro porto. */
+  nav?: NavData;
 }
 
 export function createGame(map: MapData, options: NewGameOptions, economy: EconomyConfig = ECONOMY): GameState {
@@ -127,7 +129,7 @@ export function createGame(map: MapData, options: NewGameOptions, economy: Econo
       for (let i = 0; i < count; i++) army.units.push(newUnit(state, type));
   }
   // Partita storica su una mappa con lo scenario (il mondo al 1° giugno 1939): le condizioni vere di quel giorno.
-  if (options.mode !== "fiction" && map.scenario) applyScenario(state, map, map.scenario);
+  if (options.mode !== "fiction" && map.scenario) applyScenario(state, map, map.scenario, options.nav);
   return state;
 }
 

@@ -4,7 +4,7 @@ import type { MapData } from "../map/types.js";
 import { atWar, relationOf } from "./diplomacy.js";
 import { advance, createGame } from "./engine.js";
 import type { Scenario } from "./scenario.js";
-import { selectProvinces } from "./scenario.js";
+import { scaledCount, selectProvinces } from "./scenario.js";
 import { cell, testWorld } from "./testMaps.js";
 
 // Scenario di partenza della partita storica (6/12/2026): le condizioni vere di una data sopra la mappa.
@@ -82,5 +82,50 @@ describe("scenario di partenza", () => {
     const w = world();
     const s = advance(createGame(w.map, options), w, 1440 * 2);
     expect(s.provinces.A3!.owner).toBe("BBB");
+  });
+
+  it("flotte e squadriglie con i mezzi veri, ridotti dalla scala", () => {
+    const w = world();
+    const map: MapData = {
+      ...w.map,
+      scenario: {
+        ...scenario,
+        scale: { ships: { destroyer: 4 }, aircraft: 40 },
+        fleets: [{ nation: "AAA", at: "A1", ships: { battleship: 2, destroyer: 9 } }],
+        squadrons: [{ nation: "AAA", at: "A2", aircraft: { fighter: 120, recon: 10 } }],
+      },
+    };
+    const s = createGame(map, { ...options, nav: w.nav });
+    const fleets = Object.values(s.fleets).filter((f) => f.owner === "AAA");
+    expect(fleets).toHaveLength(1);
+    expect(fleets[0]!.port).toBe("A1");
+    expect(fleets[0]!.ships.map((x) => x.type).sort()).toEqual(["battleship", "battleship", "destroyer", "destroyer"]);
+    const sq = Object.values(s.squadrons).filter((q) => q.owner === "AAA");
+    expect(sq[0]!.base).toBe("A2");
+    expect(sq[0]!.aircraft.map((a) => a.type).sort()).toEqual(["fighter", "fighter", "fighter", "recon"]);
+    // La base riceve l'aeroporto.
+    expect(s.buildings.A2?.airfield).toBe(1);
+    expect(scaledCount(0, 4)).toBe(0);
+    expect(scaledCount(1, 4)).toBe(1);
+    expect(scaledCount(10, 4)).toBe(3);
+  });
+
+  it("niente truppe in casa d'altri senza un accordo", () => {
+    const w = world();
+    const bad: MapData = { ...w.map, scenario: { ...scenario, armies: [{ nation: "AAA", at: "B1", units: { infantry: 1 } }] } };
+    expect(() => createGame(bad, options)).toThrow(/senza alleanza/);
+    const ok: MapData = { ...w.map, scenario: { ...scenario, relations: [{ a: "AAA", b: "BBB", alliance: true }], armies: [{ nation: "AAA", at: "B1", units: { infantry: 1 } }] } };
+    expect(Object.values(createGame(ok, options).armies).some((a) => a.owner === "AAA")).toBe(true);
+  });
+
+  it("le nazioni senza armate nello scenario hanno un presidio che possono pagare", () => {
+    const w = world();
+    const map: MapData = { ...w.map, scenario: { ...scenario, garrisons: { moneyShare: 0.3, max: 6 } } };
+    const s = createGame(map, options);
+    const bbb = Object.values(s.armies).filter((a) => a.owner === "BBB");
+    expect(bbb).toHaveLength(1);
+    expect(bbb[0]!.position).toEqual(w.map.provinces.find((p) => p.id === "B1")!.center);
+    expect(bbb[0]!.units.length).toBeGreaterThanOrEqual(1);
+    expect(bbb[0]!.units.length).toBeLessThanOrEqual(6);
   });
 });

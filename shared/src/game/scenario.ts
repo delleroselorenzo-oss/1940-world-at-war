@@ -1,8 +1,13 @@
+import { AIRCRAFT_TYPES, type AircraftTypeId } from "../data/air.js";
 import type { BuildingId } from "../data/buildings.js";
+import { SHIP_TYPES, type ShipTypeId } from "../data/naval.js";
 import { UNIT_TYPES, type UnitTypeId } from "../data/units.js";
+import { nationProductionPerDay } from "./economy.js";
 import type { LngLat, MapData, NationId, Province } from "../map/types.js";
-import { pairKey } from "./diplomacy.js";
-import type { Army, GameState, Relation, ResourceAmounts } from "./state.js";
+import type { NavData } from "../nav/types.js";
+import { pairKey, relationOf } from "./diplomacy.js";
+import { harborPoint } from "./navy.js";
+import type { Army, Fleet, GameState, Relation, ResourceAmounts, Squadron } from "./state.js";
 
 // Scenario di partenza della partita storica (6/12/2026, docs/mappa-mondo.md, "Condizioni di partenza"): le condizioni
 // vere di una data (il 1° giugno 1939) sopra la mappa. La mappa dice di chi è ogni provincia d'origine; lo scenario chi
@@ -48,9 +53,30 @@ export interface ScenarioBuildings extends ProvinceSelector {
 /** Un'armata di partenza (scala del 6/12/2026: un'unità di fanteria = una divisione vera). */
 export interface ScenarioArmy {
   nation: NationId;
-  /** Dove: id, nome o città della provincia (il suo centro), oppure un punto. */
-  at: string | LngLat;
+  /** Dove: id, nome o città della provincia (il suo centro), oppure un punto; assente = la capitale. */
+  at?: string | LngLat;
   units: Partial<Record<UnitTypeId, number>>;
+}
+
+/** Una flotta di partenza, con le navi vere (`Scenario.scale` dice quante navi vere fa una nave del gioco). */
+export interface ScenarioFleet {
+  nation: NationId;
+  /** Il porto: id, nome o città di una provincia sul mare. */
+  at: string;
+  ships: Partial<Record<ShipTypeId, number>>;
+}
+
+/** Una squadriglia di partenza, con gli aerei veri; la base riceve l'aeroporto se non ce l'ha. */
+export interface ScenarioSquadron {
+  nation: NationId;
+  at: string;
+  aircraft: Partial<Record<AircraftTypeId, number>>;
+}
+
+/** Quanti mezzi veri fa un'unità del gioco (assente = uno a uno). */
+export interface ScenarioScale {
+  ships?: Partial<Record<ShipTypeId, number>>;
+  aircraft?: number;
 }
 
 export interface Scenario {
@@ -65,6 +91,15 @@ export interface Scenario {
   buildings?: ScenarioBuildings[];
   /** Armate di partenza: una nazione che ne ha qui perde quelle di regola (capitale e città). */
   armies?: ScenarioArmy[];
+  /**
+   * Le nazioni senza armate qui: al posto di quelle di regola un presidio nella capitale, tante fanterie quante ne paga
+   * `moneyShare` del denaro prodotto (da 1 a `max`), così le piccole nazioni non partono con un esercito che non possono
+   * mantenere.
+   */
+  garrisons?: { moneyShare: number; max: number };
+  fleets?: ScenarioFleet[];
+  squadrons?: ScenarioSquadron[];
+  scale?: ScenarioScale;
   /** Scorte di partenza per nazione (sostituiscono quelle di regola, risorsa per risorsa). */
   stocks?: Record<NationId, Partial<ResourceAmounts>>;
 }
@@ -86,12 +121,39 @@ export function selectProvinces(map: MapData, sel: ProvinceSelector): Province[]
   return [...out];
 }
 
+/** Per id, poi per città (Bari la città prima della regione somala che si chiama anche lei Bari), poi per nome. */
 export function findProvince(map: MapData, key: string): Province | undefined {
-  return map.provinces.find((p) => p.id === key) ?? map.provinces.find((p) => p.name === key || p.city === key);
+  return map.provinces.find((p) => p.id === key) ?? map.provinces.find((p) => p.city === key) ?? map.provinces.find((p) => p.name === key);
 }
 
-/** Applica lo scenario a una partita appena creata (`createGame`). */
-export function applyScenario(state: GameState, map: MapData, scenario: Scenario): void {
+/** Quante unità del gioco fanno `real` mezzi veri a `per` per unità: almeno una se ce n'è almeno uno. */
+export function scaledCount(real: number, per = 1): number {
+  return real <= 0 ? 0 : Math.max(1, Math.round(real / per));
+}
+
+/**
+ * La provincia dove mettere le forze di una nazione: prima tra quelle che tiene il primo giorno (due province possono
+ * chiamarsi uguali, come Odessa sovietica e rumena), poi tra tutte; deve essere sua o di un alleato o di chi le dà il
+ * passaggio, altrimenti le truppe dichiarerebbero guerra appena entrano in partita.
+ */
+function placeOf(state: GameState, map: MapData, nation: NationId, key: string | undefined): Province {
+  if (key === undefined) {
+    const id = map.nations.find((n) => n.id === nation)?.capitalProvince;
+    const capital = id ? map.provinces.find((p) => p.id === id) : undefined;
+    if (!capital) throw new Error(`Scenario: ${nation} non ha una capitale`);
+    return capital;
+  }
+  const own = map.provinces.filter((p) => state.provinces[p.id]?.owner === nation);
+  const p = findProvince({ ...map, provinces: own }, key) ?? findProvince(map, key);
+  if (!p) throw new Error(`Scenario: provincia sconosciuta "${key}"`);
+  const owner = state.provinces[p.id]!.owner;
+  if (owner !== nation && !relationOf(state, owner, nation).passage)
+    throw new Error(`Scenario: ${nation} non può stare in "${key}" (di ${owner}) senza alleanza o passaggio`);
+  return p;
+}
+
+/** Applica lo scenario a una partita appena creata (`createGame`); con la rete le flotte stanno nell'approdo. */
+export function applyScenario(state: GameState, map: MapData, scenario: Scenario, nav?: NavData): void {
   state.startDate = scenario.date;
   for (const m of scenario.morale ?? []) for (const p of selectProvinces(map, m)) state.provinces[p.id]!.morale = m.morale;
   for (const o of scenario.occupations ?? []) {
@@ -114,16 +176,51 @@ export function applyScenario(state: GameState, map: MapData, scenario: Scenario
     const replaced = new Set(scenario.armies.map((a) => a.nation));
     for (const [id, a] of Object.entries(state.armies)) if (replaced.has(a.owner)) delete state.armies[id];
     for (const spec of scenario.armies) {
-      let at: LngLat;
-      if (typeof spec.at === "string") {
-        const p = findProvince(map, spec.at);
-        if (!p) throw new Error(`Scenario: provincia sconosciuta "${spec.at}"`);
-        at = p.center;
-      } else at = spec.at;
+      const at: LngLat = Array.isArray(spec.at) ? spec.at : placeOf(state, map, spec.nation, spec.at).center;
       const army: Army = { id: `a${state.nextId++}`, owner: spec.nation, units: [], position: at, move: null, attacking: false, halted: null, assault: false, useRail: false, departure: null, task: null };
       for (const [type, count] of Object.entries(spec.units) as [UnitTypeId, number][])
         for (let i = 0; i < count; i++) army.units.push({ id: `u${state.nextId++}`, type, hp: UNIT_TYPES[type].hp });
       state.armies[army.id] = army;
+    }
+  }
+  if (scenario.garrisons) {
+    const listed = new Set((scenario.armies ?? []).map((a) => a.nation));
+    const perInfantry = UNIT_TYPES.infantry.upkeepPerDay.money ?? 60;
+    for (const n of map.nations) {
+      if (listed.has(n.id) || !n.capitalProvince || state.provinces[n.capitalProvince]?.owner !== n.id) continue;
+      for (const [id, a] of Object.entries(state.armies)) if (a.owner === n.id) delete state.armies[id];
+      const money = nationProductionPerDay(map, state, n.id).money;
+      const count = Math.min(scenario.garrisons.max, Math.max(1, Math.floor((scenario.garrisons.moneyShare * money) / perInfantry)));
+      const capital = map.provinces.find((p) => p.id === n.capitalProvince)!;
+      const army: Army = { id: `a${state.nextId++}`, owner: n.id, units: [], position: capital.center, move: null, attacking: false, halted: null, assault: false, useRail: false, departure: null, task: null };
+      for (let i = 0; i < count; i++) army.units.push({ id: `u${state.nextId++}`, type: "infantry", hp: UNIT_TYPES.infantry.hp });
+      state.armies[army.id] = army;
+    }
+  }
+  const scale = scenario.scale ?? {};
+  if (scenario.fleets?.length) {
+    const replaced = new Set(scenario.fleets.map((f) => f.nation));
+    for (const [id, f] of Object.entries(state.fleets)) if (replaced.has(f.owner)) delete state.fleets[id];
+    for (const spec of scenario.fleets) {
+      const port = placeOf(state, map, spec.nation, spec.at);
+      if (!port.coastal) throw new Error(`Scenario: "${spec.at}" non è sul mare`);
+      const fleet: Fleet = { id: `f${state.nextId++}`, owner: spec.nation, ships: [], position: harborPoint(map, nav, port.id), voyage: null, port: port.id };
+      for (const [type, real] of Object.entries(spec.ships) as [ShipTypeId, number][])
+        for (let i = 0; i < scaledCount(real, scale.ships?.[type]); i++) fleet.ships.push({ id: `u${state.nextId++}`, type, hp: SHIP_TYPES[type].hp });
+      if (fleet.ships.length) state.fleets[fleet.id] = fleet;
+    }
+  }
+  if (scenario.squadrons?.length) {
+    const replaced = new Set(scenario.squadrons.map((q) => q.nation));
+    for (const [id, q] of Object.entries(state.squadrons)) if (replaced.has(q.owner)) delete state.squadrons[id];
+    for (const spec of scenario.squadrons) {
+      const base = placeOf(state, map, spec.nation, spec.at);
+      const b = (state.buildings[base.id] ??= {});
+      if (!b.airfield && !b.aircraftFactory) b.airfield = 1;
+      const sq: Squadron = { id: `s${state.nextId++}`, owner: spec.nation, aircraft: [], base: base.id, flight: null, readyAt: state.time, mission: null };
+      for (const [type, real] of Object.entries(spec.aircraft) as [AircraftTypeId, number][])
+        for (let i = 0; i < scaledCount(real, scale.aircraft); i++) sq.aircraft.push({ id: `u${state.nextId++}`, type, hp: AIRCRAFT_TYPES[type].hp });
+      if (sq.aircraft.length) state.squadrons[sq.id] = sq;
     }
   }
   for (const [nation, stock] of Object.entries(scenario.stocks ?? {})) {

@@ -3,31 +3,2926 @@
  "date": "1939-06-01",
  "note": "Condizioni di partenza della partita storica (docs/mappa-mondo.md, punto 7; formato in shared/src/game/scenario.ts). Terre prese prima del 1939: irrequiete = occupate (restano della nazione d'origine, la rivolta gliele restituisce), tranquille = di casa (già nella mappa). Province scelte per nome, per nazione d'origine o con un'area [lng, lat] che ne contiene il centro. Da fare: armate (un'unità di fanteria = una divisione), flotte, aviazioni, edifici, scorte.",
  "occupations": [
-  { "_note": "Protettorato di Boemia e Moravia (15/3/1939)", "by": "GER", "nations": ["CZE"], "morale": 45 },
-  { "_note": "Albania, unione con l'Italia (7/4/1939)", "by": "ITA", "nations": ["ALB"], "morale": 55 },
-  { "_note": "Etiopia, Africa Orientale Italiana (1936), guerriglia degli arbegnuoc", "by": "ITA", "nations": ["ETH"], "morale": 30 },
+  {
+   "_note": "Protettorato di Boemia e Moravia (15/3/1939)",
+   "by": "GER",
+   "nations": [
+    "CZE"
+   ],
+   "morale": 45
+  },
+  {
+   "_note": "Albania, unione con l'Italia (7/4/1939)",
+   "by": "ITA",
+   "nations": [
+    "ALB"
+   ],
+   "morale": 55
+  },
+  {
+   "_note": "Etiopia, Africa Orientale Italiana (1936), guerriglia degli arbegnuoc",
+   "by": "ITA",
+   "nations": [
+    "ETH"
+   ],
+   "morale": 30
+  },
   {
    "_note": "Cina occupata dal Giappone a metà 1939: Mengjiang, Hebei, Shanxi, Shandong, Henan del nord, Jiangsu, Anhui, Zhejiang del nord, Wuhan, Nanchang",
    "by": "JPN",
-   "nations": ["CHN"],
+   "nations": [
+    "CHN"
+   ],
    "morale": 35,
-   "area": [[108.5, 41.8], [117.5, 42.8], [119.8, 40.0], [122.8, 37.5], [122.2, 31.0], [121.2, 29.8], [119.5, 29.8], [116.5, 28.3], [114.8, 29.6], [113.4, 30.3], [113.0, 31.5], [114.3, 32.6], [114.6, 33.8], [114.3, 34.9], [113.2, 35.3], [111.0, 35.4], [110.4, 37.5], [110.0, 40.0]]
+   "area": [
+    [
+     108.5,
+     41.8
+    ],
+    [
+     117.5,
+     42.8
+    ],
+    [
+     119.8,
+     40
+    ],
+    [
+     122.8,
+     37.5
+    ],
+    [
+     122.2,
+     31
+    ],
+    [
+     121.2,
+     29.8
+    ],
+    [
+     119.5,
+     29.8
+    ],
+    [
+     116.5,
+     28.3
+    ],
+    [
+     114.8,
+     29.6
+    ],
+    [
+     113.4,
+     30.3
+    ],
+    [
+     113,
+     31.5
+    ],
+    [
+     114.3,
+     32.6
+    ],
+    [
+     114.6,
+     33.8
+    ],
+    [
+     114.3,
+     34.9
+    ],
+    [
+     113.2,
+     35.3
+    ],
+    [
+     111,
+     35.4
+    ],
+    [
+     110.4,
+     37.5
+    ],
+    [
+     110,
+     40
+    ]
+   ]
   },
-  { "_note": "Canton (ottobre 1938)", "by": "JPN", "nations": ["CHN"], "morale": 35, "area": [[112.4, 24.2], [114.8, 24.2], [114.8, 22.2], [112.4, 22.2]] },
-  { "_note": "Hainan (febbraio 1939)", "by": "JPN", "nations": ["CHN"], "morale": 35, "area": [[108.4, 20.3], [111.3, 20.3], [111.3, 18.0], [108.4, 18.0]] }
+  {
+   "_note": "Canton (ottobre 1938)",
+   "by": "JPN",
+   "nations": [
+    "CHN"
+   ],
+   "morale": 35,
+   "area": [
+    [
+     112.4,
+     24.2
+    ],
+    [
+     114.8,
+     24.2
+    ],
+    [
+     114.8,
+     22.2
+    ],
+    [
+     112.4,
+     22.2
+    ]
+   ]
+  },
+  {
+   "_note": "Hainan (febbraio 1939)",
+   "by": "JPN",
+   "nations": [
+    "CHN"
+   ],
+   "morale": 35,
+   "area": [
+    [
+     108.4,
+     20.3
+    ],
+    [
+     111.3,
+     20.3
+    ],
+    [
+     111.3,
+     18
+    ],
+    [
+     108.4,
+     18
+    ]
+   ]
+  }
  ],
  "morale": [
-  { "_note": "Spagna, appena uscita dalla guerra civile (1/4/1939)", "nations": ["ESP"], "morale": 70 },
-  { "_note": "Palestina, rivolta araba (1936-1939)", "nations": ["GBR"], "area": [[34.0, 29.4], [35.9, 29.4], [35.9, 33.4], [34.0, 33.4]], "morale": 50 },
-  { "_note": "Rutenia subcarpatica, presa dall'Ungheria (marzo 1939)", "nations": ["HUN"], "area": [[22.0, 47.8], [24.8, 47.8], [24.8, 49.1], [22.0, 49.1]], "morale": 50 }
+  {
+   "_note": "Spagna, appena uscita dalla guerra civile (1/4/1939)",
+   "nations": [
+    "ESP"
+   ],
+   "morale": 70
+  },
+  {
+   "_note": "Palestina, rivolta araba (1936-1939)",
+   "nations": [
+    "GBR"
+   ],
+   "area": [
+    [
+     34,
+     29.4
+    ],
+    [
+     35.9,
+     29.4
+    ],
+    [
+     35.9,
+     33.4
+    ],
+    [
+     34,
+     33.4
+    ]
+   ],
+   "morale": 50
+  },
+  {
+   "_note": "Rutenia subcarpatica, presa dall'Ungheria (marzo 1939)",
+   "nations": [
+    "HUN"
+   ],
+   "area": [
+    [
+     22,
+     47.8
+    ],
+    [
+     24.8,
+     47.8
+    ],
+    [
+     24.8,
+     49.1
+    ],
+    [
+     22,
+     49.1
+    ]
+   ],
+   "morale": 50
+  }
  ],
  "relations": [
-  { "_note": "Seconda guerra sino-giapponese (dal 7/7/1937)", "a": "JPN", "b": "CHN", "war": true },
-  { "_note": "Manciukuò, stato fantoccio", "a": "JPN", "b": "MAN", "alliance": true },
-  { "_note": "Patto d'acciaio (22/5/1939)", "a": "GER", "b": "ITA", "alliance": true },
-  { "_note": "Trattato di protezione (23/3/1939)", "a": "GER", "b": "SVK", "alliance": true },
-  { "_note": "Intesa franco-britannica", "a": "GBR", "b": "FRA", "alliance": true },
-  { "_note": "Alleanza franco-polacca (1921)", "a": "FRA", "b": "POL", "alliance": true },
-  { "_note": "Mutua assistenza (1936)", "a": "SOV", "b": "MNG", "alliance": true }
- ]
+  {
+   "_note": "Seconda guerra sino-giapponese (dal 7/7/1937)",
+   "a": "JPN",
+   "b": "CHN",
+   "war": true
+  },
+  {
+   "_note": "Manciukuò, stato fantoccio",
+   "a": "JPN",
+   "b": "MAN",
+   "alliance": true
+  },
+  {
+   "_note": "Patto d'acciaio (22/5/1939)",
+   "a": "GER",
+   "b": "ITA",
+   "alliance": true
+  },
+  {
+   "_note": "Trattato di protezione (23/3/1939)",
+   "a": "GER",
+   "b": "SVK",
+   "alliance": true
+  },
+  {
+   "_note": "Intesa franco-britannica",
+   "a": "GBR",
+   "b": "FRA",
+   "alliance": true
+  },
+  {
+   "_note": "Alleanza franco-polacca (1921)",
+   "a": "FRA",
+   "b": "POL",
+   "alliance": true
+  },
+  {
+   "_note": "Mutua assistenza (1936)",
+   "a": "SOV",
+   "b": "MNG",
+   "alliance": true
+  },
+  {
+   "_note": "Trattato anglo-egiziano (1936)",
+   "a": "GBR",
+   "b": "EGY",
+   "alliance": true
+  },
+  {
+   "_note": "Trattato anglo-iracheno (1930)",
+   "a": "GBR",
+   "b": "IRQ",
+   "alliance": true
+  }
+ ],
+ "armies": [
+  {
+   "nation": "GER",
+   "at": "Berlino",
+   "units": {
+    "infantry": 4,
+    "lightTank": 1,
+    "motorized": 1,
+    "artillery": 2,
+    "antiAircraft": 2,
+    "engineer": 1,
+    "medic": 1
+   }
+  },
+  {
+   "nation": "GER",
+   "at": "Stettino",
+   "units": {
+    "infantry": 4,
+    "motorized": 1,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "GER",
+   "at": "Königsberg",
+   "units": {
+    "infantry": 4,
+    "artillery": 1,
+    "engineer": 1
+   }
+  },
+  {
+   "nation": "GER",
+   "at": "Breslavia",
+   "units": {
+    "infantry": 4,
+    "armoredCar": 1,
+    "motorized": 1,
+    "artillery": 2
+   }
+  },
+  {
+   "nation": "GER",
+   "at": "Vienna",
+   "units": {
+    "infantry": 3,
+    "lightTank": 1,
+    "motorized": 1,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "GER",
+   "at": "Salisburghese e Tirolo",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "GER",
+   "at": "Monaco di Baviera",
+   "units": {
+    "infantry": 3,
+    "artillery": 1,
+    "antiAircraft": 1
+   }
+  },
+  {
+   "nation": "GER",
+   "at": "Lipsia",
+   "units": {
+    "infantry": 2,
+    "lightTank": 1,
+    "motorized": 2,
+    "armoredCar": 1,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "GER",
+   "at": "Hannover",
+   "units": {
+    "infantry": 2,
+    "motorized": 2,
+    "armoredCar": 1
+   }
+  },
+  {
+   "nation": "GER",
+   "at": "Colonia",
+   "units": {
+    "infantry": 3,
+    "artillery": 1,
+    "antiTank": 1,
+    "engineer": 1
+   }
+  },
+  {
+   "nation": "GER",
+   "at": "Saarland e Renania-Palatinato",
+   "units": {
+    "infantry": 3,
+    "artillery": 2,
+    "antiTank": 1,
+    "antiAircraft": 1
+   }
+  },
+  {
+   "nation": "GER",
+   "at": "Stoccarda",
+   "units": {
+    "infantry": 2,
+    "motorized": 1,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "GER",
+   "at": "Francoforte",
+   "units": {
+    "infantry": 1,
+    "lightTank": 1,
+    "motorized": 1
+   }
+  },
+  {
+   "nation": "GER",
+   "at": "Praga",
+   "units": {
+    "infantry": 1,
+    "armoredCar": 1,
+    "motorized": 1,
+    "medic": 1
+   }
+  },
+  {
+   "nation": "GER",
+   "at": "Amburgo",
+   "units": {
+    "infantry": 1,
+    "lightTank": 1,
+    "motorized": 1,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Torino",
+   "units": {
+    "infantry": 6,
+    "artillery": 2,
+    "engineer": 1
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Torino e Aosta (nord-ovest)",
+   "units": {
+    "infantry": 3
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Milano",
+   "units": {
+    "infantry": 5,
+    "lightTank": 1,
+    "motorized": 2,
+    "artillery": 2
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Como",
+   "units": {
+    "infantry": 4,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Venezia",
+   "units": {
+    "infantry": 6,
+    "lightTank": 1,
+    "motorized": 1,
+    "armoredCar": 1,
+    "artillery": 2
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Bologna",
+   "units": {
+    "infantry": 5,
+    "motorized": 1,
+    "armoredCar": 1,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Firenze",
+   "units": {
+    "infantry": 4,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Roma",
+   "units": {
+    "infantry": 5,
+    "armoredCar": 1,
+    "artillery": 1,
+    "antiAircraft": 1,
+    "medic": 1
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Napoli",
+   "units": {
+    "infantry": 4,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Bari",
+   "units": {
+    "infantry": 3,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Palermo",
+   "units": {
+    "infantry": 3,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Cagliari",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Tripoli",
+   "units": {
+    "infantry": 6,
+    "artillery": 2,
+    "engineer": 1,
+    "medic": 1
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Bengasi",
+   "units": {
+    "infantry": 3,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Tobruch",
+   "units": {
+    "infantry": 1,
+    "antiAircraft": 1
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Tirana",
+   "units": {
+    "infantry": 4,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Addis Abeba",
+   "units": {
+    "infantry": 4,
+    "artillery": 1,
+    "medic": 1
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Asmara",
+   "units": {
+    "infantry": 3
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Harar",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Gondar",
+   "units": {
+    "infantry": 1
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Mogadiscio",
+   "units": {
+    "infantry": 1
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Parigi",
+   "units": {
+    "infantry": 4,
+    "motorized": 3,
+    "lightTank": 1,
+    "heavyTank": 1,
+    "artillery": 2,
+    "antiAircraft": 1,
+    "medic": 1
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Lilla",
+   "units": {
+    "infantry": 5,
+    "motorized": 3,
+    "lightTank": 1,
+    "armoredCar": 1,
+    "artillery": 2
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Reims",
+   "units": {
+    "infantry": 4,
+    "armoredCar": 2,
+    "artillery": 1,
+    "heavyTank": 1
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Strasburgo",
+   "units": {
+    "infantry": 6,
+    "artillery": 3,
+    "antiTank": 1,
+    "engineer": 1
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Alto Reno",
+   "units": {
+    "infantry": 4,
+    "artillery": 1,
+    "antiTank": 1
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Melun",
+   "units": {
+    "infantry": 3,
+    "motorized": 2,
+    "armoredCar": 1,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Lione",
+   "units": {
+    "infantry": 4,
+    "armoredCar": 1,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Grenoble",
+   "units": {
+    "infantry": 3
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Marsiglia",
+   "units": {
+    "infantry": 3,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Tolosa",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Algeri",
+   "units": {
+    "infantry": 3,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Costantina",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Tunisi",
+   "units": {
+    "infantry": 3,
+    "armoredCar": 1,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Casablanca",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Damasco",
+   "units": {
+    "infantry": 2,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Beirut",
+   "units": {
+    "infantry": 1
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Hanoi",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Saigon",
+   "units": {
+    "infantry": 1
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Dakar",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Antananarivo",
+   "units": {
+    "infantry": 1
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Gibuti",
+   "units": {
+    "infantry": 1
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Londra",
+   "units": {
+    "infantry": 4,
+    "lightTank": 1,
+    "motorized": 1,
+    "artillery": 2,
+    "antiAircraft": 2,
+    "engineer": 1,
+    "medic": 1
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Portsmouth",
+   "units": {
+    "infantry": 2,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Birmingham",
+   "units": {
+    "infantry": 3
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Manchester",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Leeds",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Newcastle upon Tyne",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Glasgow",
+   "units": {
+    "infantry": 2,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Belfast",
+   "units": {
+    "infantry": 1
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Alessandria d'Egitto",
+   "units": {
+    "lightTank": 1,
+    "motorized": 1,
+    "infantry": 1,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Il Cairo",
+   "units": {
+    "infantry": 1,
+    "medic": 1
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Haifa",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Delhi",
+   "units": {
+    "infantry": 3,
+    "armoredCar": 1,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Rawalpindi",
+   "units": {
+    "infantry": 3,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Lahore",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Bombay",
+   "units": {
+    "infantry": 1
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Madras",
+   "units": {
+    "infantry": 1
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Calcutta",
+   "units": {
+    "infantry": 1
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Karachi",
+   "units": {
+    "infantry": 1
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Rangoon",
+   "units": {
+    "infantry": 1
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Singapore",
+   "units": {
+    "infantry": 1,
+    "artillery": 1,
+    "antiAircraft": 1
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Kuala Lumpur",
+   "units": {
+    "infantry": 1
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Hong Kong",
+   "units": {
+    "infantry": 1
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "La Valletta",
+   "units": {
+    "infantry": 1,
+    "antiAircraft": 1
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Nairobi",
+   "units": {
+    "infantry": 1
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Lagos",
+   "units": {
+    "infantry": 1
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Khartum",
+   "units": {
+    "infantry": 1
+   }
+  },
+  {
+   "nation": "CAN",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "AUS",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "NZL",
+   "units": {
+    "infantry": 1
+   }
+  },
+  {
+   "nation": "ZAF",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Leningrado",
+   "units": {
+    "infantry": 10,
+    "lightTank": 2,
+    "motorized": 1,
+    "artillery": 4,
+    "engineer": 1
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Carelia",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Vicebsk e Pskov",
+   "units": {
+    "infantry": 6,
+    "lightTank": 1,
+    "artillery": 2
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Minsk",
+   "units": {
+    "infantry": 10,
+    "lightTank": 2,
+    "motorized": 1,
+    "heavyTank": 1,
+    "artillery": 4,
+    "medic": 1
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Homel'",
+   "units": {
+    "infantry": 4,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Kiev",
+   "units": {
+    "infantry": 12,
+    "lightTank": 2,
+    "motorized": 1,
+    "heavyTank": 1,
+    "artillery": 4,
+    "engineer": 1
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Chmel'nyc'kyj e Žytomyr",
+   "units": {
+    "infantry": 10,
+    "lightTank": 2,
+    "artillery": 3
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Odessa",
+   "units": {
+    "infantry": 6,
+    "lightTank": 1,
+    "artillery": 2
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Charkiv",
+   "units": {
+    "infantry": 6,
+    "artillery": 2
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Mosca",
+   "units": {
+    "infantry": 10,
+    "lightTank": 2,
+    "motorized": 1,
+    "artillery": 3,
+    "antiAircraft": 2,
+    "medic": 1
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Smolensk",
+   "units": {
+    "infantry": 4,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Rostov sul Don",
+   "units": {
+    "infantry": 4
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Tbilisi",
+   "units": {
+    "infantry": 6,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Tashkent",
+   "units": {
+    "infantry": 4
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Sverdlovsk",
+   "units": {
+    "infantry": 3
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Novosibirsk",
+   "units": {
+    "infantry": 3
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Territorio della Transbajkalia",
+   "units": {
+    "infantry": 6,
+    "lightTank": 1,
+    "artillery": 2
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Chabarovsk",
+   "units": {
+    "infantry": 10,
+    "lightTank": 1,
+    "artillery": 3
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Territorio del Litorale",
+   "units": {
+    "infantry": 8,
+    "artillery": 2
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Mongolia Interna e Dornod",
+   "units": {
+    "infantry": 2,
+    "lightTank": 1,
+    "motorized": 1,
+    "armoredCar": 1
+   }
+  },
+  {
+   "nation": "MNG",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "JPN",
+   "at": "Pechino",
+   "units": {
+    "infantry": 5,
+    "lightTank": 1,
+    "artillery": 2
+   }
+  },
+  {
+   "nation": "JPN",
+   "at": "Taiyuan",
+   "units": {
+    "infantry": 3,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "JPN",
+   "at": "Jinan",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "JPN",
+   "at": "Tientsin",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "JPN",
+   "at": "Wuhan",
+   "units": {
+    "infantry": 7,
+    "lightTank": 1,
+    "artillery": 2,
+    "engineer": 1,
+    "medic": 1
+   }
+  },
+  {
+   "nation": "JPN",
+   "at": "Nanchino",
+   "units": {
+    "infantry": 2,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "JPN",
+   "at": "Shanghai",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "JPN",
+   "at": "Canton",
+   "units": {
+    "infantry": 3,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "JPN",
+   "at": "Hailar",
+   "units": {
+    "infantry": 2,
+    "lightTank": 1,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "JPN",
+   "at": "Mudanjiang",
+   "units": {
+    "infantry": 3,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "JPN",
+   "at": "Harbin",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "JPN",
+   "at": "Mukden",
+   "units": {
+    "infantry": 2,
+    "lightTank": 1,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "JPN",
+   "at": "Keijō",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "JPN",
+   "at": "Tokyo",
+   "units": {
+    "infantry": 3,
+    "artillery": 1,
+    "antiAircraft": 1,
+    "medic": 1
+   }
+  },
+  {
+   "nation": "JPN",
+   "at": "Osaka",
+   "units": {
+    "infantry": 1
+   }
+  },
+  {
+   "nation": "JPN",
+   "at": "Hiroshima",
+   "units": {
+    "infantry": 1
+   }
+  },
+  {
+   "nation": "MAN",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "MAN",
+   "at": "Harbin",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "CHN",
+   "at": "Chungking",
+   "units": {
+    "infantry": 8,
+    "artillery": 1,
+    "medic": 1
+   }
+  },
+  {
+   "nation": "CHN",
+   "at": "Changsha",
+   "units": {
+    "infantry": 15,
+    "artillery": 1,
+    "engineer": 1
+   }
+  },
+  {
+   "nation": "CHN",
+   "at": "Shangrao",
+   "units": {
+    "infantry": 8
+   }
+  },
+  {
+   "nation": "CHN",
+   "at": "Yichang",
+   "units": {
+    "infantry": 10,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "CHN",
+   "at": "Xiangyang",
+   "units": {
+    "infantry": 10
+   }
+  },
+  {
+   "nation": "CHN",
+   "at": "Luoyang",
+   "units": {
+    "infantry": 10,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "CHN",
+   "at": "Zhengzhou",
+   "units": {
+    "infantry": 6
+   }
+  },
+  {
+   "nation": "CHN",
+   "at": "Xi'an",
+   "units": {
+    "infantry": 8
+   }
+  },
+  {
+   "nation": "CHN",
+   "at": "Shaanxi (nord-ovest)",
+   "units": {
+    "infantry": 6
+   }
+  },
+  {
+   "nation": "CHN",
+   "at": "Guilin",
+   "units": {
+    "infantry": 8
+   }
+  },
+  {
+   "nation": "CHN",
+   "at": "Shaoguan",
+   "units": {
+    "infantry": 8,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "CHN",
+   "at": "Lanzhou",
+   "units": {
+    "infantry": 4
+   }
+  },
+  {
+   "nation": "CHN",
+   "at": "Fuzhou",
+   "units": {
+    "infantry": 4
+   }
+  },
+  {
+   "nation": "CHN",
+   "at": "Kunming",
+   "units": {
+    "infantry": 4
+   }
+  },
+  {
+   "nation": "CHN",
+   "at": "Chengdu",
+   "units": {
+    "infantry": 6
+   }
+  },
+  {
+   "nation": "POL",
+   "at": "Varsavia",
+   "units": {
+    "infantry": 5,
+    "artillery": 2,
+    "antiAircraft": 1,
+    "medic": 1
+   }
+  },
+  {
+   "nation": "POL",
+   "at": "Poznań",
+   "units": {
+    "infantry": 6,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "POL",
+   "at": "voivodato della Cuiavia-Pomerania e voivodato della Pomerania",
+   "units": {
+    "infantry": 5,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "POL",
+   "at": "Łódź",
+   "units": {
+    "infantry": 5,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "POL",
+   "at": "Cracovia",
+   "units": {
+    "infantry": 5,
+    "lightTank": 1,
+    "motorized": 1,
+    "artillery": 1,
+    "engineer": 1
+   }
+  },
+  {
+   "nation": "POL",
+   "at": "Katowice",
+   "units": {
+    "infantry": 3,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "POL",
+   "at": "Białystok",
+   "units": {
+    "infantry": 3
+   }
+  },
+  {
+   "nation": "POL",
+   "at": "Leopoli",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "POL",
+   "at": "Vilnius",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "ROU",
+   "units": {
+    "infantry": 6,
+    "artillery": 2
+   }
+  },
+  {
+   "nation": "ROU",
+   "at": "Chișinău",
+   "units": {
+    "infantry": 6,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "ROU",
+   "at": "Cluj-Napoca",
+   "units": {
+    "infantry": 6,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "ROU",
+   "at": "Iași",
+   "units": {
+    "infantry": 4
+   }
+  },
+  {
+   "nation": "YUG",
+   "units": {
+    "infantry": 6,
+    "artillery": 2
+   }
+  },
+  {
+   "nation": "YUG",
+   "at": "Zagabria",
+   "units": {
+    "infantry": 5,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "YUG",
+   "at": "Skopje",
+   "units": {
+    "infantry": 4,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "HUN",
+   "units": {
+    "infantry": 4,
+    "motorized": 1,
+    "artillery": 2
+   }
+  },
+  {
+   "nation": "HUN",
+   "at": "Debrecen",
+   "units": {
+    "infantry": 3
+   }
+  },
+  {
+   "nation": "HUN",
+   "at": "Rutenia subcarpatica",
+   "units": {
+    "infantry": 1
+   }
+  },
+  {
+   "nation": "SVK",
+   "units": {
+    "infantry": 3
+   }
+  },
+  {
+   "nation": "BGR",
+   "units": {
+    "infantry": 6,
+    "artillery": 2
+   }
+  },
+  {
+   "nation": "GRC",
+   "units": {
+    "infantry": 5,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "GRC",
+   "at": "Salonicco",
+   "units": {
+    "infantry": 3,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "TUR",
+   "units": {
+    "infantry": 6,
+    "artillery": 2
+   }
+  },
+  {
+   "nation": "TUR",
+   "at": "Istanbul",
+   "units": {
+    "infantry": 8,
+    "artillery": 2
+   }
+  },
+  {
+   "nation": "TUR",
+   "at": "Smirne",
+   "units": {
+    "infantry": 6
+   }
+  },
+  {
+   "nation": "ESP",
+   "units": {
+    "infantry": 10,
+    "artillery": 3,
+    "lightTank": 1,
+    "motorized": 1
+   }
+  },
+  {
+   "nation": "ESP",
+   "at": "Barcellona",
+   "units": {
+    "infantry": 6,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "ESP",
+   "at": "Siviglia",
+   "units": {
+    "infantry": 4
+   }
+  },
+  {
+   "nation": "PRT",
+   "units": {
+    "infantry": 4
+   }
+  },
+  {
+   "nation": "BEL",
+   "units": {
+    "infantry": 6,
+    "artillery": 2
+   }
+  },
+  {
+   "nation": "BEL",
+   "at": "Liegi",
+   "units": {
+    "infantry": 4,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "NLD",
+   "units": {
+    "infantry": 4,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "CHE",
+   "units": {
+    "infantry": 3
+   }
+  },
+  {
+   "nation": "SWE",
+   "units": {
+    "infantry": 4,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "NOR",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "DNK",
+   "units": {
+    "infantry": 1
+   }
+  },
+  {
+   "nation": "FIN",
+   "units": {
+    "infantry": 6,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "EST",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "LVA",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "LTU",
+   "units": {
+    "infantry": 3
+   }
+  },
+  {
+   "nation": "IRL",
+   "units": {
+    "infantry": 1
+   }
+  },
+  {
+   "nation": "USA",
+   "at": "New York",
+   "units": {
+    "infantry": 1,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "USA",
+   "at": "Houston",
+   "units": {
+    "infantry": 2,
+    "lightTank": 1,
+    "motorized": 1
+   }
+  },
+  {
+   "nation": "USA",
+   "at": "Chicago",
+   "units": {
+    "infantry": 1
+   }
+  },
+  {
+   "nation": "USA",
+   "at": "Los Angeles",
+   "units": {
+    "infantry": 1
+   }
+  },
+  {
+   "nation": "USA",
+   "at": "Hawaii",
+   "units": {
+    "infantry": 1,
+    "antiAircraft": 1
+   }
+  },
+  {
+   "nation": "USA",
+   "at": "Manila",
+   "units": {
+    "infantry": 1
+   }
+  },
+  {
+   "nation": "MEX",
+   "units": {
+    "infantry": 4
+   }
+  },
+  {
+   "nation": "BRA",
+   "units": {
+    "infantry": 5,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "ARG",
+   "units": {
+    "infantry": 5,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "CHL",
+   "units": {
+    "infantry": 3
+   }
+  },
+  {
+   "nation": "PER",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "COL",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "BOL",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "PRY",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "IRN",
+   "units": {
+    "infantry": 6,
+    "artillery": 1
+   }
+  },
+  {
+   "nation": "IRQ",
+   "units": {
+    "infantry": 3
+   }
+  },
+  {
+   "nation": "EGY",
+   "units": {
+    "infantry": 2
+   }
+  },
+  {
+   "nation": "AFG",
+   "units": {
+    "infantry": 3
+   }
+  },
+  {
+   "nation": "THA",
+   "units": {
+    "infantry": 4
+   }
+  }
+ ],
+ "forces": {
+  "_note": "Fonti e conti delle forze di partenza (stime da rifinire).",
+  "GER": "51 divisioni attive: 38 di fanteria e montagna, 4 motorizzate, 5 corazzate, 4 leggere (giugno 1939, prima della mobilitazione)",
+  "ITA": "In Italia 45 divisioni di fanteria, 5 alpine, 2 corazzate, 2 motorizzate, 3 celeri; Libia 10; Albania 4; Africa Orientale 2 italiane e le brigate coloniali (circa 8 divisioni)",
+  "FRA": "Esercito di pace con la riserva della serie A: 30 di fanteria, 7 motorizzate, 2 leggere meccanizzate, 5 di cavalleria, truppe della Maginot (circa 8), Africa del Nord 10, Levante 3, Indocina 3, Africa nera 4",
+  "GBR": "In patria 5 divisioni regolari e 13 territoriali, la divisione mobile; Egitto (alleato) la divisione mobile d'Egitto e una di fanteria; Palestina 2; India circa 12 equivalenti di divisione; guarnigioni a Malta, Singapore, Hong Kong, Birmania, Africa",
+  "SOV": "Armata Rossa di pace: circa 98 divisioni di fucilieri, 24 di cavalleria, 4 corpi e una ventina di brigate corazzate (12 equivalenti di divisione), più l'Estremo Oriente; in Mongolia il 57° corpo (Khalkhin Gol)",
+  "JPN": "Circa 42 divisioni: Cina del nord 12 (con le brigate miste), Cina centrale 11, Canton 3, armata del Kwantung in Manciukuò 9, Corea 2, Giappone 5; pochi reggimenti carri",
+  "CHN": "Esercito nazionale rivoluzionario a metà 1939: circa 250 divisioni a ranghi ridotti (due divisioni cinesi = un'unità), più l'8ª armata della strada comunista nello Shaanxi; poca artiglieria",
+  "POL": "30 divisioni di fanteria, 11 brigate di cavalleria (4 divisioni), la 10ª brigata motorizzata",
+  "USA": "Esercito regolare di 190.000 uomini: 4 divisioni di fanteria a ranghi ridotti, la divisione delle Hawaii e quella delle Filippine, una di cavalleria e la brigata meccanizzata; la Guardia nazionale è di riserva"
+ },
+ "fleets": [
+  {
+   "nation": "GBR",
+   "at": "Highland",
+   "ships": {
+    "battleship": 7,
+    "carrier": 2,
+    "cruiser": 16,
+    "destroyer": 60,
+    "submarine": 12
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Portsmouth",
+   "ships": {
+    "battleship": 2,
+    "carrier": 1,
+    "cruiser": 10,
+    "destroyer": 40,
+    "submarine": 15
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "La Valletta",
+   "ships": {
+    "battleship": 3,
+    "carrier": 1,
+    "cruiser": 8,
+    "destroyer": 30,
+    "submarine": 10
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Alessandria d'Egitto",
+   "ships": {
+    "battleship": 2,
+    "carrier": 1,
+    "cruiser": 6,
+    "destroyer": 20,
+    "submarine": 6
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Singapore",
+   "ships": {
+    "battleship": 1,
+    "carrier": 1,
+    "cruiser": 6,
+    "destroyer": 15,
+    "submarine": 8
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Colombo",
+   "ships": {
+    "cruiser": 6,
+    "destroyer": 5
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Hong Kong",
+   "ships": {
+    "cruiser": 5,
+    "destroyer": 10,
+    "submarine": 6
+   }
+  },
+  {
+   "nation": "CAN",
+   "at": "Nuova Scozia",
+   "ships": {
+    "destroyer": 6
+   }
+  },
+  {
+   "nation": "AUS",
+   "at": "Canberra",
+   "ships": {
+    "cruiser": 6,
+    "destroyer": 5
+   }
+  },
+  {
+   "nation": "NZL",
+   "at": "Wellington",
+   "ships": {
+    "cruiser": 2
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Brest",
+   "ships": {
+    "battleship": 4,
+    "carrier": 1,
+    "cruiser": 6,
+    "destroyer": 30,
+    "submarine": 25
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Marsiglia",
+   "ships": {
+    "battleship": 3,
+    "cruiser": 10,
+    "destroyer": 30,
+    "submarine": 35
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Tunisi",
+   "ships": {
+    "cruiser": 1,
+    "destroyer": 6,
+    "submarine": 10
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Saigon",
+   "ships": {
+    "cruiser": 1,
+    "destroyer": 2,
+    "submarine": 4
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Dakar",
+   "ships": {
+    "destroyer": 2,
+    "submarine": 3
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Bari",
+   "ships": {
+    "battleship": 2,
+    "cruiser": 8,
+    "destroyer": 20,
+    "submarine": 25
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Napoli",
+   "ships": {
+    "battleship": 2,
+    "cruiser": 6,
+    "destroyer": 15,
+    "submarine": 20
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Genova",
+   "ships": {
+    "cruiser": 4,
+    "destroyer": 12,
+    "submarine": 20
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Tripoli",
+   "ships": {
+    "destroyer": 4,
+    "submarine": 10
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Rodi",
+   "ships": {
+    "cruiser": 1,
+    "destroyer": 4,
+    "submarine": 10
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Asmara",
+   "ships": {
+    "cruiser": 1,
+    "destroyer": 4,
+    "submarine": 8
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Venezia",
+   "ships": {
+    "cruiser": 1,
+    "submarine": 7
+   }
+  },
+  {
+   "nation": "GER",
+   "at": "Brema",
+   "ships": {
+    "battleship": 2,
+    "cruiser": 5,
+    "destroyer": 12,
+    "submarine": 25
+   }
+  },
+  {
+   "nation": "GER",
+   "at": "Amburgo",
+   "ships": {
+    "battleship": 2,
+    "cruiser": 5,
+    "destroyer": 10,
+    "submarine": 25
+   }
+  },
+  {
+   "nation": "JPN",
+   "at": "Hiroshima",
+   "ships": {
+    "battleship": 6,
+    "carrier": 3,
+    "cruiser": 14,
+    "destroyer": 50,
+    "submarine": 30
+   }
+  },
+  {
+   "nation": "JPN",
+   "at": "Yokohama",
+   "ships": {
+    "battleship": 4,
+    "carrier": 3,
+    "cruiser": 12,
+    "destroyer": 40,
+    "submarine": 20
+   }
+  },
+  {
+   "nation": "JPN",
+   "at": "Shanghai",
+   "ships": {
+    "cruiser": 8,
+    "destroyer": 14,
+    "submarine": 4
+   }
+  },
+  {
+   "nation": "JPN",
+   "at": "Taihoku",
+   "ships": {
+    "cruiser": 4,
+    "destroyer": 8,
+    "submarine": 5
+   }
+  },
+  {
+   "nation": "USA",
+   "at": "Los Angeles",
+   "ships": {
+    "battleship": 12,
+    "carrier": 3,
+    "cruiser": 18,
+    "destroyer": 80,
+    "submarine": 30
+   }
+  },
+  {
+   "nation": "USA",
+   "at": "Hawaii",
+   "ships": {
+    "cruiser": 4,
+    "destroyer": 20,
+    "submarine": 20
+   }
+  },
+  {
+   "nation": "USA",
+   "at": "Filadelfia",
+   "ships": {
+    "battleship": 3,
+    "carrier": 2,
+    "cruiser": 10,
+    "destroyer": 60,
+    "submarine": 25
+   }
+  },
+  {
+   "nation": "USA",
+   "at": "Manila",
+   "ships": {
+    "cruiser": 4,
+    "destroyer": 13,
+    "submarine": 15
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Leningrado",
+   "ships": {
+    "battleship": 2,
+    "cruiser": 2,
+    "destroyer": 12,
+    "submarine": 60
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Repubblica autonoma di Crimea",
+   "ships": {
+    "battleship": 1,
+    "cruiser": 4,
+    "destroyer": 12,
+    "submarine": 45
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Territorio del Litorale",
+   "ships": {
+    "cruiser": 1,
+    "destroyer": 4,
+    "submarine": 50
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Murmansk",
+   "ships": {
+    "destroyer": 4,
+    "submarine": 12
+   }
+  },
+  {
+   "nation": "NLD",
+   "at": "Amsterdam",
+   "ships": {
+    "cruiser": 1,
+    "destroyer": 4,
+    "submarine": 8
+   }
+  },
+  {
+   "nation": "NLD",
+   "at": "Batavia",
+   "ships": {
+    "cruiser": 3,
+    "destroyer": 4,
+    "submarine": 12
+   }
+  },
+  {
+   "nation": "ESP",
+   "at": "Murcia",
+   "ships": {
+    "cruiser": 4,
+    "destroyer": 10,
+    "submarine": 6
+   }
+  },
+  {
+   "nation": "ESP",
+   "at": "Coruña e Ourense",
+   "ships": {
+    "cruiser": 2,
+    "destroyer": 4
+   }
+  },
+  {
+   "nation": "TUR",
+   "at": "Istanbul",
+   "ships": {
+    "battleship": 1,
+    "cruiser": 2,
+    "destroyer": 8,
+    "submarine": 9
+   }
+  },
+  {
+   "nation": "GRC",
+   "at": "Atene",
+   "ships": {
+    "cruiser": 1,
+    "destroyer": 10,
+    "submarine": 6
+   }
+  },
+  {
+   "nation": "YUG",
+   "at": "Spalato",
+   "ships": {
+    "cruiser": 1,
+    "destroyer": 4,
+    "submarine": 4
+   }
+  },
+  {
+   "nation": "ROU",
+   "at": "Costanza",
+   "ships": {
+    "destroyer": 4,
+    "submarine": 1
+   }
+  },
+  {
+   "nation": "POL",
+   "at": "voivodato della Cuiavia-Pomerania e voivodato della Pomerania",
+   "ships": {
+    "destroyer": 4,
+    "submarine": 5
+   }
+  },
+  {
+   "nation": "SWE",
+   "at": "Stoccolma",
+   "ships": {
+    "cruiser": 8,
+    "destroyer": 15,
+    "submarine": 16
+   }
+  },
+  {
+   "nation": "NOR",
+   "at": "Oslo",
+   "ships": {
+    "cruiser": 4,
+    "destroyer": 7,
+    "submarine": 9
+   }
+  },
+  {
+   "nation": "DNK",
+   "at": "Copenaghen",
+   "ships": {
+    "cruiser": 2,
+    "destroyer": 6,
+    "submarine": 9
+   }
+  },
+  {
+   "nation": "FIN",
+   "at": "Helsinki",
+   "ships": {
+    "cruiser": 2,
+    "submarine": 5
+   }
+  },
+  {
+   "nation": "PRT",
+   "at": "Lisbona",
+   "ships": {
+    "destroyer": 5,
+    "submarine": 3
+   }
+  },
+  {
+   "nation": "ARG",
+   "at": "Buenos Aires",
+   "ships": {
+    "battleship": 2,
+    "cruiser": 3,
+    "destroyer": 16,
+    "submarine": 3
+   }
+  },
+  {
+   "nation": "BRA",
+   "at": "Rio de Janeiro",
+   "ships": {
+    "battleship": 2,
+    "cruiser": 2,
+    "destroyer": 10,
+    "submarine": 4
+   }
+  },
+  {
+   "nation": "CHL",
+   "at": "Santiago del Cile",
+   "ships": {
+    "battleship": 1,
+    "cruiser": 3,
+    "destroyer": 8,
+    "submarine": 9
+   }
+  },
+  {
+   "nation": "THA",
+   "at": "Bangkok",
+   "ships": {
+    "cruiser": 2,
+    "destroyer": 4,
+    "submarine": 4
+   }
+  }
+ ],
+ "squadrons": [
+  {
+   "nation": "GER",
+   "at": "Berlino",
+   "aircraft": {
+    "fighter": 300,
+    "tacticalBomber": 300,
+    "recon": 100
+   }
+  },
+  {
+   "nation": "GER",
+   "at": "Colonia",
+   "aircraft": {
+    "fighter": 250,
+    "tacticalBomber": 250,
+    "recon": 100
+   }
+  },
+  {
+   "nation": "GER",
+   "at": "Breslavia",
+   "aircraft": {
+    "fighter": 200,
+    "tacticalBomber": 300,
+    "recon": 100
+   }
+  },
+  {
+   "nation": "GER",
+   "at": "Monaco di Baviera",
+   "aircraft": {
+    "fighter": 150,
+    "tacticalBomber": 250,
+    "recon": 100
+   }
+  },
+  {
+   "nation": "GER",
+   "at": "Vienna",
+   "aircraft": {
+    "fighter": 100,
+    "tacticalBomber": 200,
+    "recon": 100
+   }
+  },
+  {
+   "nation": "GER",
+   "at": "Königsberg",
+   "aircraft": {
+    "fighter": 80,
+    "tacticalBomber": 150,
+    "recon": 50
+   }
+  },
+  {
+   "nation": "GER",
+   "at": "Amburgo",
+   "aircraft": {
+    "fighter": 100,
+    "tacticalBomber": 100,
+    "recon": 50
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Londra",
+   "aircraft": {
+    "fighter": 350,
+    "tacticalBomber": 150,
+    "strategicBomber": 200,
+    "recon": 50
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Leeds",
+   "aircraft": {
+    "fighter": 150,
+    "tacticalBomber": 150,
+    "strategicBomber": 300,
+    "recon": 50
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Portsmouth",
+   "aircraft": {
+    "fighter": 100,
+    "tacticalBomber": 100,
+    "torpedoBomber": 100,
+    "recon": 150
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Alessandria d'Egitto",
+   "aircraft": {
+    "fighter": 80,
+    "tacticalBomber": 100,
+    "torpedoBomber": 40,
+    "recon": 30
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Delhi",
+   "aircraft": {
+    "fighter": 40,
+    "tacticalBomber": 80,
+    "recon": 50
+   }
+  },
+  {
+   "nation": "GBR",
+   "at": "Singapore",
+   "aircraft": {
+    "fighter": 30,
+    "tacticalBomber": 20,
+    "torpedoBomber": 30,
+    "recon": 20
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Parigi",
+   "aircraft": {
+    "fighter": 250,
+    "tacticalBomber": 150,
+    "recon": 150
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Reims",
+   "aircraft": {
+    "fighter": 200,
+    "tacticalBomber": 150,
+    "recon": 150
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Lione",
+   "aircraft": {
+    "fighter": 100,
+    "tacticalBomber": 60,
+    "recon": 60
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Marsiglia",
+   "aircraft": {
+    "fighter": 50,
+    "tacticalBomber": 40,
+    "torpedoBomber": 50,
+    "recon": 40
+   }
+  },
+  {
+   "nation": "FRA",
+   "at": "Algeri",
+   "aircraft": {
+    "tacticalBomber": 40,
+    "recon": 40
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Milano",
+   "aircraft": {
+    "fighter": 150,
+    "tacticalBomber": 150,
+    "strategicBomber": 50,
+    "recon": 60
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Roma",
+   "aircraft": {
+    "fighter": 150,
+    "tacticalBomber": 200,
+    "strategicBomber": 100,
+    "recon": 80
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Palermo",
+   "aircraft": {
+    "fighter": 80,
+    "tacticalBomber": 120,
+    "strategicBomber": 50,
+    "recon": 60
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Tripoli",
+   "aircraft": {
+    "fighter": 60,
+    "tacticalBomber": 80,
+    "recon": 50
+   }
+  },
+  {
+   "nation": "ITA",
+   "at": "Addis Abeba",
+   "aircraft": {
+    "fighter": 40,
+    "tacticalBomber": 50,
+    "recon": 50
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Leningrado",
+   "aircraft": {
+    "fighter": 700,
+    "tacticalBomber": 400,
+    "strategicBomber": 150,
+    "torpedoBomber": 100,
+    "recon": 300
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Minsk",
+   "aircraft": {
+    "fighter": 900,
+    "tacticalBomber": 600,
+    "strategicBomber": 200,
+    "recon": 300
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Kiev",
+   "aircraft": {
+    "fighter": 900,
+    "tacticalBomber": 700,
+    "strategicBomber": 200,
+    "recon": 300
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Mosca",
+   "aircraft": {
+    "fighter": 700,
+    "tacticalBomber": 400,
+    "strategicBomber": 300,
+    "recon": 200
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Territorio del Litorale",
+   "aircraft": {
+    "fighter": 500,
+    "tacticalBomber": 300,
+    "strategicBomber": 150,
+    "torpedoBomber": 100,
+    "recon": 200
+   }
+  },
+  {
+   "nation": "SOV",
+   "at": "Mongolia Interna e Dornod",
+   "aircraft": {
+    "fighter": 300,
+    "tacticalBomber": 100,
+    "recon": 100
+   }
+  },
+  {
+   "nation": "JPN",
+   "at": "Tokyo",
+   "aircraft": {
+    "fighter": 200,
+    "tacticalBomber": 100,
+    "strategicBomber": 150,
+    "torpedoBomber": 100,
+    "recon": 60
+   }
+  },
+  {
+   "nation": "JPN",
+   "at": "Hiroshima",
+   "aircraft": {
+    "fighter": 150,
+    "tacticalBomber": 50,
+    "strategicBomber": 100,
+    "torpedoBomber": 200,
+    "recon": 60
+   }
+  },
+  {
+   "nation": "JPN",
+   "at": "Wuhan",
+   "aircraft": {
+    "fighter": 200,
+    "tacticalBomber": 200,
+    "strategicBomber": 150,
+    "recon": 60
+   }
+  },
+  {
+   "nation": "JPN",
+   "at": "Hailar",
+   "aircraft": {
+    "fighter": 200,
+    "tacticalBomber": 150,
+    "recon": 60
+   }
+  },
+  {
+   "nation": "JPN",
+   "at": "Mukden",
+   "aircraft": {
+    "fighter": 150,
+    "tacticalBomber": 100,
+    "strategicBomber": 100,
+    "recon": 60
+   }
+  },
+  {
+   "nation": "USA",
+   "at": "Washington",
+   "aircraft": {
+    "fighter": 150,
+    "tacticalBomber": 150,
+    "strategicBomber": 50,
+    "recon": 100
+   }
+  },
+  {
+   "nation": "USA",
+   "at": "Los Angeles",
+   "aircraft": {
+    "fighter": 200,
+    "tacticalBomber": 150,
+    "strategicBomber": 50,
+    "torpedoBomber": 120,
+    "recon": 150
+   }
+  },
+  {
+   "nation": "USA",
+   "at": "Hawaii",
+   "aircraft": {
+    "fighter": 100,
+    "tacticalBomber": 50,
+    "torpedoBomber": 80,
+    "recon": 100
+   }
+  },
+  {
+   "nation": "USA",
+   "at": "Manila",
+   "aircraft": {
+    "fighter": 50,
+    "tacticalBomber": 30,
+    "recon": 40
+   }
+  },
+  {
+   "nation": "POL",
+   "at": "Varsavia",
+   "aircraft": {
+    "fighter": 100,
+    "tacticalBomber": 80,
+    "recon": 50
+   }
+  },
+  {
+   "nation": "POL",
+   "at": "Cracovia",
+   "aircraft": {
+    "fighter": 60,
+    "tacticalBomber": 70,
+    "recon": 50
+   }
+  },
+  {
+   "nation": "CHN",
+   "at": "Chungking",
+   "aircraft": {
+    "fighter": 100,
+    "tacticalBomber": 40
+   }
+  },
+  {
+   "nation": "CHN",
+   "at": "Changsha",
+   "aircraft": {
+    "fighter": 50,
+    "tacticalBomber": 20
+   }
+  },
+  {
+   "nation": "NLD",
+   "aircraft": {
+    "fighter": 60,
+    "tacticalBomber": 30,
+    "recon": 30
+   }
+  },
+  {
+   "nation": "BEL",
+   "aircraft": {
+    "fighter": 90,
+    "tacticalBomber": 40,
+    "recon": 50
+   }
+  },
+  {
+   "nation": "ROU",
+   "aircraft": {
+    "fighter": 120,
+    "tacticalBomber": 80,
+    "recon": 80
+   }
+  },
+  {
+   "nation": "YUG",
+   "aircraft": {
+    "fighter": 120,
+    "tacticalBomber": 100,
+    "recon": 80
+   }
+  },
+  {
+   "nation": "HUN",
+   "aircraft": {
+    "fighter": 100,
+    "tacticalBomber": 80,
+    "recon": 70
+   }
+  },
+  {
+   "nation": "ESP",
+   "aircraft": {
+    "fighter": 150,
+    "tacticalBomber": 100,
+    "recon": 50
+   }
+  },
+  {
+   "nation": "TUR",
+   "aircraft": {
+    "fighter": 80,
+    "tacticalBomber": 60,
+    "recon": 60
+   }
+  },
+  {
+   "nation": "GRC",
+   "aircraft": {
+    "fighter": 50,
+    "tacticalBomber": 30,
+    "recon": 40
+   }
+  },
+  {
+   "nation": "SWE",
+   "aircraft": {
+    "fighter": 80,
+    "tacticalBomber": 60,
+    "recon": 60
+   }
+  },
+  {
+   "nation": "FIN",
+   "aircraft": {
+    "fighter": 40,
+    "tacticalBomber": 20,
+    "recon": 30
+   }
+  },
+  {
+   "nation": "AUS",
+   "at": "Canberra",
+   "aircraft": {
+    "fighter": 30,
+    "tacticalBomber": 40,
+    "recon": 30
+   }
+  },
+  {
+   "nation": "CAN",
+   "aircraft": {
+    "fighter": 20,
+    "tacticalBomber": 20,
+    "recon": 20
+   }
+  },
+  {
+   "nation": "ARG",
+   "aircraft": {
+    "fighter": 50,
+    "tacticalBomber": 50,
+    "recon": 50
+   }
+  },
+  {
+   "nation": "BRA",
+   "aircraft": {
+    "fighter": 40,
+    "tacticalBomber": 40,
+    "recon": 30
+   }
+  },
+  {
+   "nation": "MAN",
+   "aircraft": {
+    "fighter": 30,
+    "tacticalBomber": 20
+   }
+  }
+ ],
+ "scale": {
+  "_note": "Provvisoria (6/12/2026): quante navi e aerei veri fa un'unità del gioco.",
+  "ships": {
+   "battleship": 2,
+   "carrier": 2,
+   "cruiser": 5,
+   "destroyer": 12,
+   "submarine": 8
+  },
+  "aircraft": 60
+ },
+ "garrisons": {
+  "_note": "Nazioni senza armate nello scenario: presidio nella capitale pagato con il 30% del denaro.",
+  "moneyShare": 0.3,
+  "max": 6
+ }
 }

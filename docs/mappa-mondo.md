@@ -120,7 +120,14 @@ semplice e regole automatiche**.
    ha per ora occupazioni (Boemia-Moravia, Albania, Etiopia, 60 province cinesi al Giappone: Pechino, Shanghai,
    Nanchino, Wuhan, Canton, Hainan), morale (Spagna, Palestina, Rutenia) e rapporti (guerra Cina–Giappone, Patto
    d'acciaio, Germania–Slovacchia, Giappone–Manciukuò, Francia–Regno Unito, Francia–Polonia, Unione Sovietica–Mongolia).
-   **Da fare**: armate, flotte, aviazioni, edifici, scorte; capi delle nazioni fuori dall'Europa (fase 6).
+   **Forze del 6/12/2026** (`scenario.json`: `armies`, `fleets`, `squadrons`, `scale`, `garrisons`, note in `forces`):
+   armate di terra di tutte le nazioni principali (Germania 51 divisioni di pace, Italia, Francia, impero britannico,
+   Unione Sovietica, Giappone, Cina a due divisioni per unità, Polonia, Stati Uniti, l'Europa minore), flotte e
+   aviazioni con le navi e gli aerei veri, ridotti da una scala provvisoria (corazzate e portaerei 2:1, incrociatori
+   5:1, cacciatorpediniere 12:1, sommergibili 8:1, aerei 60:1); le nazioni non elencate hanno un presidio nella capitale
+   pagato col 30% del denaro. **Problema aperto**: con i mantenimenti di oggi marina e aviazione costano troppo (Italia
+   120% del denaro, Unione Sovietica 102%, Giappone 92%) e il petrolio delle flotte finisce in pochi giorni (scorte di
+   30.000 o meno). **Da fare**: decidere come renderle sostenibili, edifici, scorte; capi fuori dall'Europa (fase 6).
 8. **Storia**: eventi e scenari (§13 del game design), dopo.
 
 Dopo la fase 1 la mappa è già guardabile; dopo la 3 è giocabile via terra.
