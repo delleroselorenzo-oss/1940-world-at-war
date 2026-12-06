@@ -1,0 +1,583 @@
+{
+ "id": "world-1933",
+ "name": "Mondo 1933",
+ "date": "1933-06-01",
+ "_note": "Mappa del mondo per la partita storica (docs/mappa-mondo.md). units: codice CShapes (gwcode) -> nazione padrona nel 1933 (colonie, mandati e protettorati alla madrepatria). adm0Fallback: terre che CShapes non copre, per codice del paese di Natural Earth. nations.<id>.home: il territorio della madrepatria (la sua capitale è la capitale della nazione). overrides: territori ritagliati dalle regioni di Natural Earth (per nome, o a est di una longitudine; o per paese), con un padrone diverso da CShapes (Manciukuò, Hong Kong, Macao). nations.<id>.capital: capitale diversa da CShapes (Nanchino) o di una nazione senza territorio CShapes (Manciukuò).",
+ "nations": {
+  "GBR": {
+   "name": "Regno Unito",
+   "color": "#c0504a",
+   "home": 200
+  },
+  "IRL": {
+   "name": "Irlanda",
+   "color": "#4f9b52",
+   "home": 205
+  },
+  "NLD": {
+   "name": "Paesi Bassi",
+   "color": "#e2862e",
+   "home": 210
+  },
+  "BEL": {
+   "name": "Belgio",
+   "color": "#d6b23a",
+   "home": 211
+  },
+  "LUX": {
+   "name": "Lussemburgo",
+   "color": "#5f8fb8",
+   "home": 212
+  },
+  "FRA": {
+   "name": "Francia",
+   "color": "#4a6fc0",
+   "home": 220
+  },
+  "CHE": {
+   "name": "Svizzera",
+   "color": "#c95a6c",
+   "home": 225
+  },
+  "ESP": {
+   "name": "Spagna",
+   "color": "#d8a23c",
+   "home": 230
+  },
+  "PRT": {
+   "name": "Portogallo",
+   "color": "#3f9563",
+   "home": 235
+  },
+  "GER": {
+   "name": "Germania",
+   "color": "#5f6770",
+   "home": 255
+  },
+  "POL": {
+   "name": "Polonia",
+   "color": "#c8507a",
+   "home": 290
+  },
+  "DAN": {
+   "name": "Città Libera di Danzica",
+   "color": "#b88a50",
+   "home": 291
+  },
+  "AUT": {
+   "name": "Austria",
+   "color": "#cdb06a",
+   "home": 305
+  },
+  "HUN": {
+   "name": "Ungheria",
+   "color": "#86a84c",
+   "home": 310
+  },
+  "CZE": {
+   "name": "Cecoslovacchia",
+   "color": "#4b98a8",
+   "home": 315
+  },
+  "ITA": {
+   "name": "Italia",
+   "color": "#4b9a44",
+   "home": 325
+  },
+  "ALB": {
+   "name": "Albania",
+   "color": "#a4583a",
+   "home": 339
+  },
+  "YUG": {
+   "name": "Jugoslavia",
+   "color": "#8667bd",
+   "home": 345
+  },
+  "GRC": {
+   "name": "Grecia",
+   "color": "#45a0d0",
+   "home": 350
+  },
+  "BGR": {
+   "name": "Bulgaria",
+   "color": "#63a865",
+   "home": 355
+  },
+  "ROU": {
+   "name": "Romania",
+   "color": "#dcbc34",
+   "home": 360
+  },
+  "SOV": {
+   "name": "Unione Sovietica",
+   "color": "#a83a3a",
+   "home": 365
+  },
+  "EST": {
+   "name": "Estonia",
+   "color": "#4a78bc",
+   "home": 366
+  },
+  "LVA": {
+   "name": "Lettonia",
+   "color": "#9a4652",
+   "home": 367
+  },
+  "LTU": {
+   "name": "Lituania",
+   "color": "#c0ad36",
+   "home": 368
+  },
+  "FIN": {
+   "name": "Finlandia",
+   "color": "#dfe4ec",
+   "home": 375
+  },
+  "SWE": {
+   "name": "Svezia",
+   "color": "#3a80c4",
+   "home": 380
+  },
+  "NOR": {
+   "name": "Norvegia",
+   "color": "#c2643a",
+   "home": 385
+  },
+  "DNK": {
+   "name": "Danimarca",
+   "color": "#d2554f",
+   "home": 390
+  },
+  "TUR": {
+   "name": "Turchia",
+   "color": "#c4934a",
+   "home": 640
+  },
+  "ISL": {
+   "name": "Islanda",
+   "home": 395
+  },
+  "USA": {
+   "name": "Stati Uniti",
+   "home": 2
+  },
+  "CAN": {
+   "name": "Canada",
+   "home": 20
+  },
+  "MEX": {
+   "name": "Messico",
+   "home": 70
+  },
+  "GTM": {
+   "name": "Guatemala",
+   "home": 90
+  },
+  "HND": {
+   "name": "Honduras",
+   "home": 91
+  },
+  "SLV": {
+   "name": "El Salvador",
+   "home": 92
+  },
+  "NIC": {
+   "name": "Nicaragua",
+   "home": 93
+  },
+  "CRI": {
+   "name": "Costa Rica",
+   "home": 94
+  },
+  "PAN": {
+   "name": "Panamá",
+   "home": 95
+  },
+  "CUB": {
+   "name": "Cuba",
+   "home": 40
+  },
+  "HTI": {
+   "name": "Haiti",
+   "home": 41
+  },
+  "DOM": {
+   "name": "Repubblica Dominicana",
+   "home": 42
+  },
+  "COL": {
+   "name": "Colombia",
+   "home": 100
+  },
+  "VEN": {
+   "name": "Venezuela",
+   "home": 101
+  },
+  "ECU": {
+   "name": "Ecuador",
+   "home": 130
+  },
+  "PER": {
+   "name": "Perù",
+   "home": 135
+  },
+  "BOL": {
+   "name": "Bolivia",
+   "home": 145
+  },
+  "BRA": {
+   "name": "Brasile",
+   "home": 140
+  },
+  "PRY": {
+   "name": "Paraguay",
+   "home": 150
+  },
+  "URY": {
+   "name": "Uruguay",
+   "home": 165
+  },
+  "ARG": {
+   "name": "Argentina",
+   "home": 160
+  },
+  "CHL": {
+   "name": "Cile",
+   "home": 155
+  },
+  "EGY": {
+   "name": "Egitto",
+   "home": 651
+  },
+  "ETH": {
+   "name": "Etiopia",
+   "home": 530
+  },
+  "LBR": {
+   "name": "Liberia",
+   "home": 450
+  },
+  "ZAF": {
+   "name": "Sudafrica",
+   "home": 560
+  },
+  "IRN": {
+   "name": "Persia",
+   "home": 630
+  },
+  "IRQ": {
+   "name": "Iraq",
+   "home": 645
+  },
+  "SAU": {
+   "name": "Arabia Saudita",
+   "home": 670
+  },
+  "YEM": {
+   "name": "Yemen",
+   "home": 678
+  },
+  "OMN": {
+   "name": "Mascate e Oman",
+   "home": 698
+  },
+  "AFG": {
+   "name": "Afghanistan",
+   "home": 700
+  },
+  "NPL": {
+   "name": "Nepal",
+   "home": 790
+  },
+  "BTN": {
+   "name": "Bhutan",
+   "home": 760
+  },
+  "THA": {
+   "name": "Siam",
+   "home": 800
+  },
+  "CHN": {
+   "name": "Cina",
+   "home": 710,
+   "capital": {
+    "name": "Nanchino",
+    "at": [
+     118.78,
+     32.06
+    ]
+   }
+  },
+  "MNG": {
+   "name": "Mongolia",
+   "home": 712
+  },
+  "TIB": {
+   "name": "Tibet",
+   "home": 711
+  },
+  "JPN": {
+   "name": "Giappone",
+   "home": 740
+  },
+  "AUS": {
+   "name": "Australia",
+   "home": 900
+  },
+  "NZL": {
+   "name": "Nuova Zelanda",
+   "home": 920
+  },
+  "MAN": {
+   "name": "Manciukuò",
+   "capital": {
+    "name": "Hsinking",
+    "at": [
+     125.32,
+     43.88
+    ]
+   }
+  }
+ },
+ "units": {
+  "2": "USA",
+  "20": "CAN",
+  "70": "MEX",
+  "90": "GTM",
+  "91": "HND",
+  "92": "SLV",
+  "93": "NIC",
+  "94": "CRI",
+  "95": "PAN",
+  "40": "CUB",
+  "41": "HTI",
+  "42": "DOM",
+  "100": "COL",
+  "101": "VEN",
+  "130": "ECU",
+  "135": "PER",
+  "140": "BRA",
+  "145": "BOL",
+  "150": "PRY",
+  "155": "CHL",
+  "160": "ARG",
+  "165": "URY",
+  "200": "GBR",
+  "205": "IRL",
+  "210": "NLD",
+  "211": "BEL",
+  "212": "LUX",
+  "220": "FRA",
+  "225": "CHE",
+  "230": "ESP",
+  "235": "PRT",
+  "255": "GER",
+  "290": "POL",
+  "291": "DAN",
+  "305": "AUT",
+  "310": "HUN",
+  "315": "CZE",
+  "325": "ITA",
+  "339": "ALB",
+  "345": "YUG",
+  "350": "GRC",
+  "355": "BGR",
+  "360": "ROU",
+  "365": "SOV",
+  "366": "EST",
+  "367": "LVA",
+  "368": "LTU",
+  "375": "FIN",
+  "380": "SWE",
+  "385": "NOR",
+  "390": "DNK",
+  "395": "ISL",
+  "640": "TUR",
+  "651": "EGY",
+  "530": "ETH",
+  "450": "LBR",
+  "560": "ZAF",
+  "630": "IRN",
+  "645": "IRQ",
+  "670": "SAU",
+  "678": "YEM",
+  "698": "OMN",
+  "700": "AFG",
+  "790": "NPL",
+  "760": "BTN",
+  "800": "THA",
+  "710": "CHN",
+  "712": "MNG",
+  "711": "TIB",
+  "740": "JPN",
+  "900": "AUS",
+  "920": "NZL",
+  "21": "GBR",
+  "31": "GBR",
+  "53": "GBR",
+  "80": "GBR",
+  "472": "GBR",
+  "521": "GBR",
+  "462": "GBR",
+  "835": "GBR",
+  "352": "GBR",
+  "821": "GBR",
+  "950": "GBR",
+  "420": "GBR",
+  "452": "GBR",
+  "110": "GBR",
+  "750": "GBR",
+  "51": "GBR",
+  "663": "GBR",
+  "501": "GBR",
+  "570": "GBR",
+  "571": "GBR",
+  "553": "GBR",
+  "338": "GBR",
+  "590": "GBR",
+  "781": "GBR",
+  "475": "GBR",
+  "665": "GBR",
+  "694": "GBR",
+  "823": "GBR",
+  "824": "GBR",
+  "451": "GBR",
+  "940": "GBR",
+  "780": "GBR",
+  "827": "GBR",
+  "625": "GBR",
+  "510": "GBR",
+  "52": "GBR",
+  "500": "GBR",
+  "696": "GBR",
+  "822": "GBR",
+  "551": "GBR",
+  "511": "GBR",
+  "552": "GBR",
+  "615": "FRA",
+  "434": "FRA",
+  "471": "FRA",
+  "482": "FRA",
+  "483": "FRA",
+  "484": "FRA",
+  "437": "FRA",
+  "522": "FRA",
+  "120": "FRA",
+  "1201": "FRA",
+  "960": "FRA",
+  "481": "FRA",
+  "65": "FRA",
+  "438": "FRA",
+  "660": "FRA",
+  "580": "FRA",
+  "432": "FRA",
+  "66": "FRA",
+  "435": "FRA",
+  "600": "FRA",
+  "930": "FRA",
+  "436": "FRA",
+  "585": "FRA",
+  "433": "FRA",
+  "652": "FRA",
+  "461": "FRA",
+  "616": "FRA",
+  "815": "FRA",
+  "812": "FRA",
+  "811": "FRA",
+  "531": "ITA",
+  "5200": "ITA",
+  "620": "ITA",
+  "602": "ESP",
+  "610": "ESP",
+  "411": "ESP",
+  "540": "PRT",
+  "541": "PRT",
+  "404": "PRT",
+  "402": "PRT",
+  "860": "PRT",
+  "490": "BEL",
+  "515": "BEL",
+  "850": "NLD",
+  "115": "NLD",
+  "3": "USA",
+  "4": "USA",
+  "6": "USA",
+  "840": "USA",
+  "730": "JPN",
+  "713": "JPN",
+  "7351": "JPN",
+  "911": "AUS",
+  "912": "AUS",
+  "565": "ZAF",
+  "572": "GBR"
+ },
+ "adm0Fallback": {
+  "GRL": "DNK",
+  "KWT": "GBR",
+  "BHR": "GBR",
+  "ESH": "ESP",
+  "HKG": "GBR",
+  "MAC": "PRT",
+  "SJM": "NOR",
+  "FRO": "DNK",
+  "PSE": "GBR",
+  "ISR": "GBR",
+  "SAH": "ESP",
+  "RUS": "SOV",
+  "NOR": "NOR",
+  "YEM": "GBR",
+  "CAN": "CAN",
+  "USA": "USA",
+  "IDN": "NLD",
+  "FLK": "GBR",
+  "AUS": "AUS",
+  "CHL": "CHL",
+  "VUT": "GBR",
+  "PHL": "USA",
+  "JPN": "JPN",
+  "ATF": "FRA",
+  "CHN": "CHN",
+  "BRA": "BRA",
+  "MEX": "MEX",
+  "SWE": "SWE",
+  "GRC": "GRC",
+  "SGS": "GBR",
+  "GBR": "GBR",
+  "PNG": "AUS",
+  "NCL": "FRA",
+  "NZL": "NZL",
+  "NLD": "NLD",
+  "TUR": "TUR",
+  "VNM": "FRA",
+  "ARG": "ARG"
+ },
+ "overrides": [
+  {
+   "owner": "MAN",
+   "name": "Manciukuò",
+   "regions": [
+    "Heilongjiang",
+    "Jilin",
+    "Liaoning"
+   ],
+   "regionsEastOf": {
+    "Inner Mongol": 117.5
+   }
+  },
+  {
+   "owner": "GBR",
+   "name": "Hong Kong",
+   "adm0": [
+    "HKG"
+   ]
+  },
+  {
+   "owner": "PRT",
+   "name": "Macao",
+   "adm0": [
+    "MAC"
+   ]
+  }
+ ]
+}

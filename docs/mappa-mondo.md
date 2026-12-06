@@ -59,6 +59,14 @@ semplice e regole automatiche**.
 1. **Province e confini.** Stati del 1933 con le colonie da CShapes 2.0 (la fonte che usiamo già, copre il mondo);
    regioni fuse al budget; semplificazione che tiene i lati in comune (`lib/topology.ts`), così due province
    confinanti restano attaccate; isole piccole tolte.
+   **Fatto il 6/12/2026** (`build-world-1933.ts`, tabella in `data/maps/world-1933/config.json`): 170 territori CShapes
+   assegnati al padrone del 1933 (`units`), terre scoperte per paese di Natural Earth (`adm0Fallback`), territori
+   ritagliati (`overrides`: Manciukuò, Hong Kong, Macao), capitali del 1933 (Nanchino); le regioni si fondono dentro il
+   loro territorio fino a peso 1 (superficie / 50.000 km² + abitanti / 2 milioni; sotto 12.000 km² sempre), quelle
+   pesanti per la gente si tagliano a metà del peso (al massimo 3 tagli, mai una parte sotto un terzo) e le parti
+   prendono il nome della loro città principale; frammenti staccati alla confinante. Risultato: circa 1.540 province,
+   73 nazioni. Gli abitanti usati per il peso sono quelli di oggi (Natural Earth): con quelli del 1933 (fase 2) Cina,
+   India e Africa avranno meno tagli.
 2. **Città ed economia.**
 3. **Rete**: linee tra le province, grandi fiumi e ponti, ferrovie.
 4. **Mare**: zone, stretti, approdi, rete del mare, porte e convogli (nel mondo il "resto del mondo" del mercato estero
