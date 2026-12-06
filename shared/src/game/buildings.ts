@@ -1,3 +1,4 @@
+import { productionHoursAt } from "../data/units.js";
 import { BUILDING_IDS, BUILDING_TYPES, BUILDINGS, type BuildingId } from "../data/buildings.js";
 import { productionType, type ProducibleId } from "../data/air.js";
 import type { NationId, Province, ProvinceId, ResourceId } from "../map/types.js";
@@ -148,12 +149,12 @@ export function lineBusy(state: Pick<GameState, "production">, provinceId: Provi
 }
 
 /** Minuti per arruolare l'unità nella provincia: ogni livello dell'edificio oltre il primo accorcia i tempi. */
-export function recruitMinutes(state: GameState, provinceId: ProvinceId, unitType: ProducibleId): number {
+export function recruitMinutes(state: GameState, provinceId: ProvinceId, unitType: ProducibleId, unitLevel = 1): number {
   const type = productionType(unitType);
   const level = Math.max(1, buildingLevel(state, provinceId, type.building));
   // Un edificio danneggiato lavora più piano (a metà condizione ci mette il doppio, al massimo quattro volte tanto).
   const condition = Math.max(0.25, conditionOf(state, provinceId, type.building));
-  return Math.round((type.productionHours * 60 * (1 - BUILDINGS.productionTimeCutPerLevel * (level - 1))) / condition);
+  return Math.round((productionHoursAt(type.productionHours, unitLevel) * 60 * (1 - BUILDINGS.productionTimeCutPerLevel * (level - 1))) / condition);
 }
 
 /** Edificio che lavora l'elemento della coda di una città: ognuno ha la sua linea, un'unità alla volta. */

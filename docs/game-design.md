@@ -147,6 +147,7 @@ Valori in `shared/src/data/diplomacy.ts` (`MARKET`), regole in `shared/src/game/
 - Al massimo **due ricerche contemporanee**. Costo e durata crescono per livello.
 - Le unità già costruite **non** si aggiornano da sole: si produce la nuova versione (o si paga un aggiornamento in risorse, opzionale).
 - Un'unità al livello massimo vale circa **4–6x** in combattimento e **2–3x** in costo rispetto al livello 1.
+- **Tempi di arruolamento** (deciso il 6/12/2026): i tempi di prima (fanteria 6 h, carro pesante 20 h, corazzata 120 h) erano troppo lunghi per un'unità di livello 1, specie senza code. Ora sono quelli del **livello massimo (5)** con l'edificio al livello 1; il **livello 1 ci mette un terzo** (fanteria 2 h, anticarro 2 h 40, carro pesante 6 h 40, caccia 4 h, corazzata 40 h: l'anticarro del gioco di riferimento esce in circa 2 ore) e ogni livello dell'unità aggiunge il 50% del tempo del livello 1 (`UNIT_LEVELS` e `productionHoursAt` in `data/units.ts`, `recruitMinutes` con il livello dell'unità). I livelli dell'edificio accorciano ancora del 15% ciascuno. I costi in risorse non cambiano: a frenare l'arruolamento sono le scorte.
 
 ## 7. Unità
 
@@ -208,13 +209,13 @@ Passi, ognuno giocabile da solo:
    **Rete fissa del mare** (5/12/2026, `shared/src/nav/seaNetwork.ts`, come le strade a terra): punti fissi (gli approdi, i punti dei canali e degli stretti, le porte dei convogli e una maglia di incroci al largo ogni ~130 km, ad almeno 25 km dalla costa) e rotte dritte tra punti che si vedono per mare (al massimo 320 km). Si tiene una rotta solo se senza di lei il giro sarebbe più lungo del 20%; tra approdi entro 450 km, se il giro è più lungo del 30% del mare vero, una rotta lungo la costa. Una rotta che attraversa uno stretto ha un estremo nello stretto, così lo stretto chiuso chiude le sue rotte. Flotte, trasporti e convogli vanno **solo lungo le rotte** e si fermano anche a metà di una rotta; il punto toccato con Naviga porta al punto della rete più vicino. Sulla mappa: linee chiare tratteggiate con un pallino sugli incroci, giallo negli stretti; compaiono avvicinandosi. In media le rotte sono il 12% più lunghe del mare vero (al massimo il 37%). Correzioni a mano in `sea.config.json` (`network`). Il Caspio non è più un mare (5/12/2026): un lago senza navi, approdi, cantieri né porta dei convogli. La terra fuori gioco (Africa, Medio Oriente) si vede in un grigio sabbia piatto, così le coste sono chiare.
 2. ✅ **Navi e flotte**: si costruiscono nel cantiere navale (città costiere) ed escono in una flotta ormeggiata nel porto della città. La flotta naviga alla velocità della nave più lenta per la rotta più breve; gli stretti sono chiusi a chi è in guerra con il padrone di una delle rive. All'approdo di una provincia propria, o di chi concede il passaggio (o alleata), si ormeggia; nello stesso porto le flotte si uniscono. Ordini: **Naviga** (si tocca un punto di mare o una provincia costiera: si va al suo approdo), **Ferma**; nel pannello i porti vicini. Le flotte vedono intorno a sé come le armate e costano il mantenimento. Valori di partenza (velocità di crociera; il combattimento conterà dal passo 3):
 
-   | Nave | km/h | Vista | Punti vita | Gittata | Navi (att./dif.) | Sottomarini | Contraerea | Costa (non corazz./legg./pes.) | Tempo |
+   | Nave | km/h | Vista | Punti vita | Gittata | Navi (att./dif.) | Sottomarini | Contraerea | Costa (non corazz./legg./pes.) | Tempo (liv. 1, dal 6/12/2026) |
    |---|---|---|---|---|---|---|---|---|---|
-   | Sottomarino | 25 | 15 | 25 | — | 6 / 1 | 1 / 1 | 0,2 | — | 30 h |
-   | Cacciatorpediniere | 40 | 25 | 35 | 12 km | 3 / 3 | 6 / 5 | 2 | 1 / 0,5 / 0,25 | 30 h |
-   | Incrociatore | 35 | 30 | 60 | 20 km | 6 / 6 | 1 / 2 | 3 | 3 / 2 / 1 | 60 h |
-   | Nave da battaglia | 30 | 30 | 120 | 30 km | 12 / 12 | 0 / 1 | 3 | 6 / 4 / 3 | 120 h |
-   | Portaerei | 32 | 40 | 80 | — | 0,5 / 2 | 0 / 1 | 2 | — (i suoi aerei) | 120 h |
+   | Sottomarino | 25 | 15 | 25 | — | 6 / 1 | 1 / 1 | 0,2 | — | 10 h |
+   | Cacciatorpediniere | 40 | 25 | 35 | 12 km | 3 / 3 | 6 / 5 | 2 | 1 / 0,5 / 0,25 | 10 h |
+   | Incrociatore | 35 | 30 | 60 | 20 km | 6 / 6 | 1 / 2 | 3 | 3 / 2 / 1 | 20 h |
+   | Nave da battaglia | 30 | 30 | 120 | 30 km | 12 / 12 | 0 / 1 | 3 | 6 / 4 / 3 | 40 h |
+   | Portaerei | 32 | 40 | 80 | — | 0,5 / 2 | 0 / 1 | 2 | — (i suoi aerei) | 40 h |
 
    Costi e mantenimento in `shared/src/data/naval.ts`. Le flotte iniziali delle nazioni (la Royal Navy del 1933…) sono da decidere.
 3. ✅ **Combattimento navale** (a ogni tick di combattimento, 30 minuti, senza casualità: limite di gruppo ed efficienza per salute come a terra):

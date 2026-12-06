@@ -63,7 +63,7 @@ export const AIRCRAFT_TYPES: Record<AircraftTypeId, AircraftType> = {
     vsBuilding: 0.5,
     moraleDamage: 0.1,
     cost: { goods: 600, metal: 700, oil: 300, money: 1200, manpower: 300 },
-    productionHours: 12,
+    productionHours: 4,
     upkeepPerDay: { metal: 30, oil: 60, money: 80 },
   },
   tacticalBomber: {
@@ -85,7 +85,7 @@ export const AIRCRAFT_TYPES: Record<AircraftTypeId, AircraftType> = {
     vsBuilding: 3,
     moraleDamage: 0.3,
     cost: { goods: 700, metal: 900, oil: 400, money: 1500, manpower: 400 },
-    productionHours: 16,
+    productionHours: 16 / 3,
     upkeepPerDay: { metal: 40, oil: 80, money: 100 },
   },
   torpedoBomber: {
@@ -107,7 +107,7 @@ export const AIRCRAFT_TYPES: Record<AircraftTypeId, AircraftType> = {
     vsBuilding: 1,
     moraleDamage: 0.2,
     cost: { goods: 700, metal: 900, oil: 400, money: 1500, manpower: 400 },
-    productionHours: 16,
+    productionHours: 16 / 3,
     upkeepPerDay: { metal: 40, oil: 80, money: 100 },
   },
   strategicBomber: {
@@ -127,7 +127,7 @@ export const AIRCRAFT_TYPES: Record<AircraftTypeId, AircraftType> = {
     vsBuilding: 8,
     moraleDamage: 1,
     cost: { goods: 900, metal: 1300, oil: 600, money: 2200, manpower: 600 },
-    productionHours: 24,
+    productionHours: 8,
     upkeepPerDay: { metal: 60, oil: 120, money: 150 },
   },
   recon: {
@@ -147,7 +147,7 @@ export const AIRCRAFT_TYPES: Record<AircraftTypeId, AircraftType> = {
     vsSub: 1,
     vsBuilding: 0.25,
     cost: { goods: 500, metal: 500, oil: 300, money: 1000, manpower: 300 },
-    productionHours: 10,
+    productionHours: 10 / 3,
     upkeepPerDay: { metal: 20, oil: 50, money: 60 },
   },
 };

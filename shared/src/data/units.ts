@@ -70,7 +70,10 @@ export interface UnitType {
   realRangeKm?: number;
   realSightKm?: number;
   cost: Partial<Record<ResourceId, number>>;
-  /** Ore di gioco per arruolarla in una città. */
+  /**
+   * Ore di gioco per arruolarla in una città, al livello 1 dell'unità e dell'edificio (6/12/2026: un terzo di prima; i tempi
+   * di prima sono quelli del livello massimo, vedi `UNIT_LEVELS`).
+   */
   productionHours: number;
   /** Consumo giornaliero, scalato a ogni tick come la produzione. */
   upkeepPerDay: Partial<Record<ResourceId, number>>;
@@ -93,7 +96,7 @@ const BASE_UNIT_TYPES: Record<UnitTypeId, UnitType> = {
     vsSub: { attack: 0, defense: 0 },
     vsBuilding: 0.25,
     cost: { food: 400, goods: 300, money: 600, manpower: 1000 },
-    productionHours: 6,
+    productionHours: 2,
     upkeepPerDay: { food: 60, goods: 30, money: 60 },
   },
   motorized: {
@@ -112,7 +115,7 @@ const BASE_UNIT_TYPES: Record<UnitTypeId, UnitType> = {
     vsSub: { attack: 0, defense: 0 },
     vsBuilding: 0.25,
     cost: { food: 400, goods: 800, oil: 400, money: 1200, manpower: 1000 },
-    productionHours: 12,
+    productionHours: 4,
     upkeepPerDay: { food: 60, oil: 50, money: 80 },
   },
   armoredCar: {
@@ -131,7 +134,7 @@ const BASE_UNIT_TYPES: Record<UnitTypeId, UnitType> = {
     vsSub: { attack: 0, defense: 0 },
     vsBuilding: 0.25,
     cost: { goods: 400, metal: 500, oil: 300, money: 1000, manpower: 600 },
-    productionHours: 10,
+    productionHours: 10 / 3,
     upkeepPerDay: { metal: 30, oil: 60, money: 80 },
   },
   lightTank: {
@@ -150,7 +153,7 @@ const BASE_UNIT_TYPES: Record<UnitTypeId, UnitType> = {
     vsSub: { attack: 0, defense: 0 },
     vsBuilding: 0.5,
     cost: { goods: 300, metal: 900, oil: 500, money: 1300, manpower: 600 },
-    productionHours: 14,
+    productionHours: 14 / 3,
     upkeepPerDay: { metal: 50, oil: 80, money: 100 },
   },
   heavyTank: {
@@ -169,7 +172,7 @@ const BASE_UNIT_TYPES: Record<UnitTypeId, UnitType> = {
     vsSub: { attack: 0, defense: 0 },
     vsBuilding: 1,
     cost: { goods: 500, metal: 1500, oil: 700, money: 2000, manpower: 800 },
-    productionHours: 20,
+    productionHours: 20 / 3,
     upkeepPerDay: { metal: 80, oil: 110, money: 140 },
   },
   artillery: {
@@ -190,7 +193,7 @@ const BASE_UNIT_TYPES: Record<UnitTypeId, UnitType> = {
     moraleDamage: 0.1,
     rangeKm: 12,
     cost: { goods: 500, metal: 700, money: 1000, manpower: 800 },
-    productionHours: 12,
+    productionHours: 4,
     upkeepPerDay: { goods: 40, metal: 40, money: 80 },
   },
   antiTank: {
@@ -209,7 +212,7 @@ const BASE_UNIT_TYPES: Record<UnitTypeId, UnitType> = {
     vsSub: { attack: 0, defense: 0 },
     vsBuilding: 0.25,
     cost: { goods: 300, metal: 500, money: 800, manpower: 500 },
-    productionHours: 8,
+    productionHours: 8 / 3,
     upkeepPerDay: { goods: 30, metal: 20, money: 60 },
   },
   antiAircraft: {
@@ -228,7 +231,7 @@ const BASE_UNIT_TYPES: Record<UnitTypeId, UnitType> = {
     vsSub: { attack: 0, defense: 0 },
     vsBuilding: 0,
     cost: { goods: 400, metal: 600, money: 900, manpower: 600 },
-    productionHours: 10,
+    productionHours: 10 / 3,
     upkeepPerDay: { goods: 30, metal: 30, money: 70 },
   },
   engineer: {
@@ -248,7 +251,7 @@ const BASE_UNIT_TYPES: Record<UnitTypeId, UnitType> = {
     vsSub: { attack: 0, defense: 0 },
     vsBuilding: 1,
     cost: { goods: 400, metal: 300, money: 800, manpower: 600 },
-    productionHours: 8,
+    productionHours: 8 / 3,
     upkeepPerDay: { food: 40, goods: 30, money: 60 },
   },
   medic: {
@@ -268,7 +271,7 @@ const BASE_UNIT_TYPES: Record<UnitTypeId, UnitType> = {
     vsSub: { attack: 0, defense: 0 },
     vsBuilding: 0,
     cost: { food: 300, goods: 300, money: 700, manpower: 600 },
-    productionHours: 8,
+    productionHours: 8 / 3,
     upkeepPerDay: { food: 50, goods: 20, money: 60 },
   },
 };
@@ -291,3 +294,15 @@ export const STARTING_ARMIES: { capital: Partial<Record<UnitTypeId, number>>; ci
   capital: { infantry: 3, artillery: 1 },
   city: { infantry: 2 },
 };
+
+/**
+ * Livelli delle unità (6/12/2026, per la ricerca che verrà): ogni livello oltre il primo allunga l'arruolamento di
+ * `timePerLevel` del tempo del livello 1, così al livello `max` si torna ai tempi di prima (tre volte tanto). I livelli
+ * dell'edificio lo accorciano (`BUILDINGS.productionTimeCutPerLevel`).
+ */
+export const UNIT_LEVELS = { max: 5, timePerLevel: 0.5 } as const;
+
+/** Ore per arruolare un'unità di livello `level` con un edificio di livello 1. */
+export function productionHoursAt(baseHours: number, level = 1): number {
+  return baseHours * (1 + UNIT_LEVELS.timePerLevel * (Math.min(UNIT_LEVELS.max, Math.max(1, level)) - 1));
+}

@@ -17,7 +17,9 @@ const center = (id: string) => map.provinces.find((p) => p.id === id)!.center;
 
 function newGame(w: World = world) {
   const game = createGame(w.map, { playerNation: "AAA", realNowMs: 0 });
-  for (const n of Object.values(game.nations)) for (const r of Object.keys(n.stock)) n.stock[r as keyof typeof n.stock] = 100_000;
+  // Scorte abbondanti solo al giocatore: con le scorte piene il bot di BBB arruolerebbe di continuo e cambierebbe le battaglie.
+  const stock = game.nations.AAA!.stock;
+  for (const r of Object.keys(stock)) stock[r as keyof typeof stock] = 100_000;
   return game;
 }
 
