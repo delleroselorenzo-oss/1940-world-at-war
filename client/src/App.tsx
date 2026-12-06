@@ -130,7 +130,9 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    loadMap().then(setMap, (e: unknown) => setError(String(e)));
+    // Per le prove si può aprire un'altra mappa con ?map=<id> (6/12/2026: world-1933, la mappa del mondo grezza).
+    const mapId = new URLSearchParams(window.location.search).get("map") ?? undefined;
+    loadMap(mapId).then(setMap, (e: unknown) => setError(String(e)));
   }, []);
 
   if (error)

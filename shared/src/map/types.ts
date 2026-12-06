@@ -101,6 +101,8 @@ export interface MapData {
   name: string;
   /** Data storica dei confini (ISO, es. "1933-06-01"). */
   date: string;
+  /** Proiezione per il disegno (assente = Lambert centrata sull'Europa); la cilindrica si srotola (mappa del mondo). */
+  projection?: import("./projection.js").ProjectionSpec;
   nations: Nation[];
   provinces: Province[];
 }

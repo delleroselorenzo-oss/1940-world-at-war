@@ -32,3 +32,21 @@ describe("project", () => {
     expect(Math.hypot(x2 - x1, y2 - y1)).toBeCloseTo(haversineKm(berlin, prague), -1);
   });
 });
+
+describe("proiezione del mondo (cilindrica, si srotola)", () => {
+  it("unproject è l'inverso di project e la larghezza è il giro del mondo", async () => {
+    const { setProjection } = await import("./projection.js");
+    const world = setProjection({ kind: "miller" });
+    try {
+      for (const p of [[-122.4, 37.8], [139.7, 35.7], [151.2, -33.9], [0, 0], [179.9, 64]] as [number, number][]) {
+        const [lng, lat] = unproject(project(p));
+        expect(lng).toBeCloseTo(p[0], 9);
+        expect(lat).toBeCloseTo(p[1], 9);
+      }
+      expect(world.wrapWidthKm).toBeCloseTo(2 * Math.PI * 6371, 3);
+      expect(project([180, 10])[0] - project([-180, 10])[0]).toBeCloseTo(world.wrapWidthKm!, 6);
+    } finally {
+      setProjection(undefined);
+    }
+  });
+});

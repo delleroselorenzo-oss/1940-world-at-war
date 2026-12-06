@@ -2,7 +2,7 @@ import { Container, Graphics, Text } from "pixi.js";
 import { armyHealth, armyPosition, remainingVia, type Army, type LngLat } from "@waw/shared";
 import type { Camera } from "./camera.js";
 import type { LoadedMap } from "./loadMap.js";
-import { project } from "./projection.js";
+import { project, projectNear, projectPath } from "./projection.js";
 import { armyTagRows, COMPACT_ZOOM, CompactMarker, Figure, hitsToken, leadUnit, placeTag, tagBorder, tagIconsReady, tokenScale, tokenTexture, tokenUrl, UnitTag, unitTagIcon } from "./tokens.js";
 
 // Armate sulla mappa: una pedina dipinta (la figura dell'unità principale, con la sua stazza, voltata nel senso di marcia)
@@ -153,7 +153,7 @@ export class ArmyLayer {
       const c = this.choices[i];
       t.visible = !!c;
       if (!c) return;
-      const pts = c.points.map((p) => project(p));
+      const pts = projectPath(c.points);
       drawArrow(g, pts, px, c.color, true, 0.95);
       const mid = pts[Math.floor(pts.length / 2)]!;
       t.text = c.label;
@@ -211,9 +211,9 @@ export class ArmyLayer {
       let alpha = 1;
       if (army.move) {
         const { points, times } = army.move;
-        for (let i = 0; i < points.length; i++) if (times[i]! > now) pts.push(project(points[i]!));
+        for (let i = 0; i < points.length; i++) if (times[i]! > now) pts.push(projectNear(points[i]!, pts[pts.length - 1]![0]));
       } else if (army.halted) {
-        for (const p of army.halted.points.slice(1)) pts.push(project(p));
+        for (const p of army.halted.points.slice(1)) pts.push(projectNear(p, pts[pts.length - 1]![0]));
         alpha = 0.55;
       } else continue;
       const selected = army.id === this.selected;
@@ -344,7 +344,12 @@ export class ArmyLayer {
     if (army && this.draft.length > 0) {
       const [sx, sy] = project(armyPosition(army, now));
       g.moveTo(sx, sy);
-      for (const p of this.draft) g.lineTo(...project(p));
+      let lastX = sx;
+      for (const p of this.draft) {
+        const q = projectNear(p, lastX);
+        g.lineTo(...q);
+        lastX = q[0];
+      }
       g.stroke({ width: 2 * px, color: SELECT_COLOR, alpha: 0.6, join: "round", cap: "round" });
       this.placeStops(this.draft, px);
       return;
@@ -425,5 +430,5 @@ function headingWest(army: Army, x: number, now: number): boolean {
   if (!move) return false;
   const i = move.times.findIndex((t) => t > now);
   if (i < 0) return false;
-  return project(move.points[i]!)[0] < x - 1e-6;
+  return projectNear(move.points[i]!, x)[0] < x - 1e-6;
 }

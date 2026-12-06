@@ -50,6 +50,12 @@ semplice e regole automatiche**.
 0. **Preparazione.** Script delle mappe per più mappe (`world-1933` accanto a `europe-1933`, librerie in comune);
    la longitudine che si ripete in `shared/src/nav/` (distanze, griglia, percorsi che passano il bordo) e nel client
    (camera, disegno ripetuto, ricerca della provincia sotto il puntatore). Va fatto per primo, perché tocca tutto.
+   **Fatto il 6/12/2026**: longitudini per la via più corta (`lngDelta`, `lerpLngLat` in `shared/src/geo.ts`), griglia
+   con `wrap` (`neighborCell`, `colDelta`), proiezione scelta dalla mappa (`MapData.projection`, `projectionFor`,
+   Miller per il mondo), più mappe nel client (`loadMap(mapId)`, per le prove `?map=world-1933`), camera senza bordi
+   e disegno ripetuto nelle copie del mondo in vista (`MapRenderer.renderWrapped`), tocchi ed etichette in tutte le
+   copie, frecce e rotte senza salti al bordo (`projectPath`, `projectNear`). Banco di prova: `npm run build:world -w
+   data` (`build-world-1933.ts`: uno stato o colonia del 1933 = una provincia, file fuori da git).
 1. **Province e confini.** Stati del 1933 con le colonie da CShapes 2.0 (la fonte che usiamo già, copre il mondo);
    regioni fuse al budget; semplificazione che tiene i lati in comune (`lib/topology.ts`), così due province
    confinanti restano attaccate; isole piccole tolte.

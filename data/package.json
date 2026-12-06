@@ -6,6 +6,7 @@
   "scripts": {
     "build": "tsx scripts/build-europe-1933.ts && tsx scripts/build-terrain.ts && tsx scripts/build-nav.ts && tsx scripts/build-links.ts && tsx scripts/build-relief.ts",
     "build:nav": "tsx scripts/build-nav.ts",
+    "build:world": "tsx scripts/build-world-1933.ts",
     "build:links": "tsx scripts/build-links.ts",
     "build:relief": "tsx scripts/build-relief.ts",
     "build:textures": "tsx scripts/build-terrain-textures.ts",

@@ -2,7 +2,7 @@ import { Container, Graphics, Text } from "pixi.js";
 import { armyHealth, fleetHealth, fleetPosition, isSubmerged, type Fleet } from "@waw/shared";
 import type { Camera } from "./camera.js";
 import type { LoadedMap } from "./loadMap.js";
-import { project } from "./projection.js";
+import { project, projectNear } from "./projection.js";
 import { armyTagRows, COMPACT_ZOOM, CompactMarker, Figure, Pin, leadShip, placeTag, tagBorder, tagIconsReady, tokenScale, tokenTexture, tokenUrl, UnitTag, type TagRow } from "./tokens.js";
 
 // Flotte sulla mappa: una pedina dipinta (la nave più grande della flotta; il trasporto truppe o il convoglio
@@ -203,12 +203,13 @@ export class FleetLayer {
     while (i < v.times.length - 1 && v.times[i]! <= now) i++;
     const [x, y] = project(fleetPosition(fleet, now));
     g.moveTo(x, y);
+    let ex = x;
+    let ey = y;
     for (let k = i; k < v.points.length; k++) {
-      const [px2, py2] = project(v.points[k]!);
-      g.lineTo(px2, py2);
+      [ex, ey] = projectNear(v.points[k]!, ex);
+      g.lineTo(ex, ey);
     }
     g.stroke({ width: 2.5 * px, color: SELECT_COLOR, alpha: 0.9, cap: "round", join: "round" });
-    const [ex, ey] = project(v.points[v.points.length - 1]!);
     g.circle(ex, ey, 6 * px)
       .fill({ color: SELECT_COLOR, alpha: 0.35 })
       .stroke({ width: 2 * px, color: SELECT_COLOR });
@@ -253,5 +254,5 @@ function sailingWest(fleet: Fleet, x: number, now: number): boolean {
   if (!v) return false;
   const i = v.times.findIndex((t) => t > now);
   if (i < 0) return false;
-  return project(v.points[i]!)[0] < x - 1e-6;
+  return projectNear(v.points[i]!, x)[0] < x - 1e-6;
 }

@@ -16,3 +16,6 @@ client/src/assets/resources-local/
 client/public/terrain/
 # Città disegnate (immagini generate): si rigenerano con npm run build:cities -w data
 client/public/cities/
+
+# Mappa del mondo grezza di prova (fase 0, docs/mappa-mondo.md): si rigenera con npm run build:world -w data
+data/maps/world-1933/

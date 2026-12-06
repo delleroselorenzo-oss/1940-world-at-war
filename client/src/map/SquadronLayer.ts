@@ -2,7 +2,7 @@ import { Container, Graphics, Text } from "pixi.js";
 import { AIR, squadronAltitude, squadronHealth, squadronPosition, squadronRangeKm, type Fleet, type LngLat, type Squadron } from "@waw/shared";
 import type { Camera } from "./camera.js";
 import type { LoadedMap } from "./loadMap.js";
-import { project } from "./projection.js";
+import { project, projectNear } from "./projection.js";
 import type { ArmyLayer } from "./ArmyLayer.js";
 import { COMPACT_ZOOM, CompactMarker, Figure, leadAircraft, Pin, placeTag, tagBorder, tagIconsReady, tokenScale, tokenTexture, tokenUrl, UnitTag } from "./tokens.js";
 
@@ -170,7 +170,7 @@ export class SquadronLayer {
       badge.lift = altitude * CRUISE_PX;
       badge.body.y = -badge.lift;
       badge.fig.fadeShadow(1 - 0.45 * altitude);
-      badge.fig.setFlip(sq.flight !== null && project(sq.flight.to)[0] < project(sq.flight.from)[0]);
+      badge.fig.setFlip(sq.flight !== null && projectNear(sq.flight.to, project(sq.flight.from)[0])[0] < project(sq.flight.from)[0]);
     }
     this.drawSelected(cam, now);
   }
@@ -267,9 +267,11 @@ export class SquadronLayer {
       const next = times.findIndex((t) => t > now);
       if (next > 0) {
         g.moveTo(x, y);
+        let qx = x;
         for (const p of points.slice(next)) {
-          const [qx, qy] = project(p);
-          g.lineTo(qx, qy);
+          const q = projectNear(p, qx);
+          g.lineTo(q[0], q[1]);
+          qx = q[0];
         }
         g.stroke({ width: 2.5 * px, color: SELECT_COLOR, alpha: 0.9, cap: "round", join: "round" });
       }
@@ -278,7 +280,7 @@ export class SquadronLayer {
     // Raggio d'azione (le coordinate proiettate sono in km): dove può attaccare, misurato dalla base (o da dove ha
     // ricevuto l'ordine d'attacco); scegliendo dove volare, la portata intera.
     const full = this.aimMode === "fly";
-    const [cx, cy] = sq.mission && !full ? project(sq.mission.anchor) : [x, y];
+    const [cx, cy] = sq.mission && !full ? projectNear(sq.mission.anchor, x) : [x, y];
     const radius = squadronRangeKm(sq) / (full ? 1 : 2);
     g.circle(cx, cy, radius).fill({ color: RANGE_COLOR, alpha: 0.05 });
     g.circle(cx, cy, radius - 5 * px).stroke({ width: 10 * px, color: RANGE_COLOR, alpha: 0.22 });
@@ -290,18 +292,18 @@ export class SquadronLayer {
     const lift = badge && !badge.small ? (badge.lift + (badge.hasFigure ? badge.fig.height * 0.4 : 0)) * this.size * px : 0;
     const aiming = this.aimMode && this.aimAt;
     if (this.aimMode === "patrol" && this.aimAt) {
-      const [ax, ay] = project(this.aimAt);
+      const [ax, ay] = projectNear(this.aimAt, x);
       drawPatrolCircle(g, ax, ay, px, 0.5);
     }
     if (sq.patrol && !aiming) {
-      const [ax, ay] = project(sq.patrol.at);
+      const [ax, ay] = projectNear(sq.patrol.at, x);
       drawPatrolCircle(g, ax, ay, px, 1);
     }
     if (aiming) {
-      const [ex, ey] = project(this.aimAt!);
+      const [ex, ey] = projectNear(this.aimAt!, fx);
       drawFlightArc(g, fx, fy, lift, ex, ey, ARC_COLOR[this.aimMode!], px);
     } else if (sq.flight) {
-      const [ex, ey] = project(sq.flight.to);
+      const [ex, ey] = projectNear(sq.flight.to, fx);
       const kind: AimMode = sq.patrol ? "patrol" : sq.mission ? "strike" : "fly";
       drawFlightArc(g, fx, fy, lift, ex, ey, ARC_COLOR[kind], px);
     }

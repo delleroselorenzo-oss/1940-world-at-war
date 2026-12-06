@@ -1,6 +1,6 @@
 import { Application, Assets, Container, Graphics, Sprite, Text, type FillInput, type Texture, type TextStyleOptions } from "pixi.js";
 import type { Army, Fleet, Squadron } from "@waw/shared";
-import type { LngLat } from "@waw/shared";
+import { wrapDeg, type LngLat } from "@waw/shared";
 import { LinkLayer } from "./LinkLayer.js";
 import { ReliefTiles } from "./ReliefTiles.js";
 import { CitySprites } from "./CitySprites.js";
@@ -18,7 +18,7 @@ import { NationLabels } from "./NationLabels.js";
 import type { LoadedMap } from "./loadMap.js";
 import { isNationBorder } from "./nationBorders.js";
 import { FILL_ALPHA, moraleColor, STANDING_COLORS, type MapMode, type Standing } from "./mapModes.js";
-import { project, unproject } from "./projection.js";
+import { nearX, project, unproject, wrapWidthKm } from "./projection.js";
 
 // Disegno della mappa con PixiJS e gestione di mouse, rotella e tocco.
 // Non dipende da React: il componente MapView lo crea e gli passa i callback.
@@ -148,6 +148,8 @@ export class MapRenderer {
   private mounted = false;
   private destroyed = false;
   private readonly cleanup: (() => void)[] = [];
+  /** Mappa che si srotola (il mondo): larghezza di un giro in km proiettati; undefined sulle mappe regionali. */
+  private readonly wrapW = wrapWidthKm();
 
   constructor(
     private readonly map: LoadedMap,
@@ -160,7 +162,7 @@ export class MapRenderer {
     this.squadronLayer = new SquadronLayer(map, this.armyLayer);
     this.fleetLayer = new FleetLayer(map);
     this.terrain = new TerrainLayer(map.nav);
-    this.links = new LinkLayer(map.links);
+    this.links = new LinkLayer(map.links, wrapWidthKm());
     this.sea = new SeaLayer(map.nav);
   }
 
@@ -188,6 +190,11 @@ export class MapRenderer {
     this.world.addChild(this.cities.blocks, this.terrain.container, this.fog, this.nationBorders, this.links.container, this.overlay, this.nationLabels.container, this.markers, this.fleetLayer.path, this.squadronLayer.path, this.armyLayer.arrows, this.armyLayer.path, this.armyLayer.stops, this.fleetLayer.container, this.armyLayer.container, this.squadronLayer.container, this.ranges.container);
     this.drawMarkersAndLabels();
     this.app.stage.addChild(this.world);
+    if (this.wrapW) {
+      // Il mondo si ripete: al posto del disegno normale, uno per ogni copia del mondo in vista.
+      this.app.ticker.remove(this.app.render, this.app);
+      this.app.ticker.add(() => this.renderWrapped());
+    }
 
     this.view = { width: this.app.screen.width, height: this.app.screen.height };
     this.fit(false);
@@ -252,7 +259,48 @@ export class MapRenderer {
   /** Tappe scelte per il prossimo ordine dell'armata selezionata. */
   /** Il punto della mappa (longitudine, latitudine) sotto il punto dello schermo. */
   lngLatAt(x: number, y: number): LngLat {
-    return unproject(screenToWorld(this.cam, x, y));
+    return this.lngLatOf(screenToWorld(this.cam, x, y));
+  }
+
+  /** Punto della mappa (longitudine riportata in [-180, 180] sulla mappa che si srotola) per un punto in km proiettati. */
+  private lngLatOf(xy: [number, number]): LngLat {
+    const [lng, lat] = unproject(xy);
+    return this.wrapW ? [wrapDeg(lng), lat] : [lng, lat];
+  }
+
+  /**
+   * Copie del mondo in vista (giri interi da aggiungere a x): la copia principale (0) e, vicino al bordo, quelle accanto.
+   * Sulle mappe regionali solo la principale.
+   */
+  private copiesInView(): number[] {
+    const w = this.wrapW;
+    if (!w) return [0];
+    const x0 = -this.cam.x / this.cam.scale;
+    const x1 = x0 + this.view.width / this.cam.scale;
+    const out = [0];
+    for (const k of [-1, 1, -2, 2]) if (x1 > k * w - w / 2 && x0 < k * w + w / 2) out.push(k);
+    return out;
+  }
+
+  private renderWrapped(): void {
+    const w = this.wrapW!;
+    const x = this.world.position.x;
+    let first = true;
+    for (const k of this.copiesInView()) {
+      this.world.position.x = x + k * w * this.cam.scale;
+      this.app.renderer.render({ container: this.app.stage, clear: first });
+      first = false;
+    }
+    this.world.position.x = x;
+  }
+
+  /** Prima cosa trovata da `find` nella copia principale del mondo o in una di quelle in vista. */
+  private inCopies<T>(find: (cam: Camera) => T | null): T | null {
+    for (const k of this.copiesInView()) {
+      const found = find(k === 0 ? this.cam : { ...this.cam, x: this.cam.x + k * this.wrapW! * this.cam.scale });
+      if (found !== null) return found;
+    }
+    return null;
   }
 
   setRouteChoices(choices: RouteChoice[]): void {
@@ -335,7 +383,8 @@ export class MapRenderer {
 
   private async loadRelief(): Promise<void> {
     // Il terreno dipinto a tessere, se è stato generato (build-terrain-tiles.ts); altrimenti la mappa base del rilievo.
-    const tiles = await ReliefTiles.open(import.meta.env.BASE_URL);
+    // Le tessere di client/public/terrain/ sono dell'Europa: le altre mappe (il mondo) per ora usano solo il rilievo base.
+    const tiles = this.map.data.id === "europe-1933" ? await ReliefTiles.open(import.meta.env.BASE_URL) : null;
     if (this.destroyed) {
       tiles?.destroy();
       return;
@@ -529,7 +578,8 @@ export class MapRenderer {
         const widthPx = (l.shape.bounds.maxX - l.shape.bounds.minX) * scale;
         if (scale < RURAL_LABEL_SCALE || widthPx < w * 1.3) continue;
       }
-      const sx = l.text.x * scale + this.cam.x;
+      // Sulla mappa che si srotola l'etichetta si cerca nella copia del mondo più vicina al centro dello schermo.
+      const sx = this.wrapW ? nearX(l.text.x * scale + this.cam.x, this.view.width / 2) : l.text.x * scale + this.cam.x;
       const sy = l.text.y * scale + this.cam.y;
       if (sx < -w || sx > this.view.width + w || sy < -h || sy > this.view.height + h) continue;
       const top = sy + LABEL_GAP * h;
@@ -549,7 +599,14 @@ export class MapRenderer {
   // --- Camera -------------------------------------------------------------
 
   private setCamera(cam: Camera): void {
-    this.cam = clampToBounds(cam, this.map.bounds, this.view);
+    const w = this.wrapW;
+    if (w) {
+      // Il mondo si srotola: in orizzontale nessun limite, il centro si riporta nella copia principale.
+      const clamped = clampToBounds(cam, { ...this.map.bounds, minX: -Infinity, maxX: Infinity }, this.view);
+      const cx = (this.view.width / 2 - clamped.x) / clamped.scale;
+      cam = { ...clamped, x: clamped.x + (cx - nearX(cx, 0)) * clamped.scale };
+    } else cam = clampToBounds(cam, this.map.bounds, this.view);
+    this.cam = cam;
     this.world.position.set(this.cam.x, this.cam.y);
     this.world.scale.set(this.cam.scale);
     this.updateScaleDependent();
@@ -579,7 +636,8 @@ export class MapRenderer {
       const r = canvas.getBoundingClientRect();
       return { x: e.clientX - r.left, y: e.clientY - r.top };
     };
-    const limits = () => [this.fitScale * MIN_ZOOM, this.fitScale * MAX_ZOOM] as const;
+    // Sulla mappa che si srotola non ci si allontana oltre un giro del mondo sullo schermo.
+    const limits = () => [Math.max(this.fitScale * MIN_ZOOM, this.wrapW ? this.view.width / this.wrapW : 0), this.fitScale * MAX_ZOOM] as const;
 
     const onDown = (e: PointerEvent) => {
       canvas.setPointerCapture(e.pointerId);
@@ -631,13 +689,13 @@ export class MapRenderer {
       if (wasClick) {
         const pos = local(e);
         // Squadriglie, armate e flotte stanno sopra le province: hanno la precedenza.
-        const squadron = this.squadronLayer.squadronAt(this.cam, pos.x, pos.y);
-        const army = squadron ? null : this.armyLayer.armyAt(this.cam, pos.x, pos.y);
-        const fleet = squadron || army ? null : this.fleetLayer.fleetAt(this.cam, pos.x, pos.y);
+        const squadron = this.inCopies((cam) => this.squadronLayer.squadronAt(cam, pos.x, pos.y));
+        const army = squadron ? null : this.inCopies((cam) => this.armyLayer.armyAt(cam, pos.x, pos.y));
+        const fleet = squadron || army ? null : this.inCopies((cam) => this.fleetLayer.fleetAt(cam, pos.x, pos.y));
         if (squadron) this.callbacks.onSelectSquadron(squadron);
         else if (fleet) this.callbacks.onSelectFleet(fleet);
         else if (army) this.callbacks.onSelectArmy(army);
-        else this.callbacks.onSelect(this.provinceAt(pos.x, pos.y), unproject(screenToWorld(this.cam, pos.x, pos.y)));
+        else this.callbacks.onSelect(this.provinceAt(pos.x, pos.y), this.lngLatOf(screenToWorld(this.cam, pos.x, pos.y)));
       }
     };
 
@@ -686,12 +744,12 @@ export class MapRenderer {
     const mode = this.squadronLayer.aiming;
     if (!mode) return;
     const base = mode === "fly" && province && this.highlighted.has(province) ? this.map.provinces.get(province)?.center : undefined;
-    this.squadronLayer.setAim(base ?? unproject(screenToWorld(this.cam, sx, sy)));
+    this.squadronLayer.setAim(base ?? this.lngLatOf(screenToWorld(this.cam, sx, sy)));
   }
 
   private provinceAt(sx: number, sy: number): string | null {
     const [wx, wy] = screenToWorld(this.cam, sx, sy);
-    return this.hit.find(wx, wy)?.id ?? null;
+    return this.hit.find(this.wrapW ? nearX(wx, 0) : wx, wy)?.id ?? null;
   }
 
   private setHovered(id: string | null): void {

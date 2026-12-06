@@ -1,7 +1,7 @@
 import { Graphics } from "pixi.js";
 import type { ProvinceLink } from "@waw/shared";
 import type { Camera, Viewport } from "./camera.js";
-import { project } from "./projection.js";
+import { projectPath } from "./projection.js";
 
 // Strade della rete fissa tra le province (docs/proposta-rete-strade.md): le armate passano da una provincia all'altra
 // solo lungo questi collegamenti. Come nel gioco di riferimento: linee dritte, sottili e tratteggiate color ocra,
@@ -39,9 +39,13 @@ export class LinkLayer {
   /** Parte del mondo disegnata (km). */
   private drawn: [number, number, number, number] = [0, 0, 0, 0];
 
-  constructor(links: ProvinceLink[]) {
+  /** `wrapWidth`: sulla mappa che si srotola, la larghezza di un giro del mondo (le linee si cercano anche nelle copie). */
+  constructor(
+    links: ProvinceLink[],
+    private readonly wrapWidth?: number,
+  ) {
     this.projected = links.map((link) => {
-      const pts = link.points.map(project);
+      const pts = projectPath(link.points);
       const xs = pts.map((p) => p[0]);
       const ys = pts.map((p) => p[1]);
       return { link, pts, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
@@ -78,7 +82,9 @@ export class LinkLayer {
     const [vx0, vy0, vx1, vy1] = this.drawn;
     const px = 1 / cam.scale;
     const g = this.container.clear();
-    const visible = this.projected.filter(({ box }) => box[2] >= vx0 && box[0] <= vx1 && box[3] >= vy0 && box[1] <= vy1);
+    const w = this.wrapWidth;
+    const inX = (b: number[], k: number) => b[2]! + k >= vx0 && b[0]! + k <= vx1;
+    const visible = this.projected.filter(({ box }) => (inX(box, 0) || (w !== undefined && (inX(box, w) || inX(box, -w)))) && box[3] >= vy0 && box[1] <= vy1);
 
     // Prima un alone scuro sotto i trattini, poi i trattini: si leggono sia sui colori chiari sia su quelli scuri.
     for (const pass of ["halo", "dash"] as const) {
