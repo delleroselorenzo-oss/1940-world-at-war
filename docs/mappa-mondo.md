@@ -106,6 +106,12 @@ semplice e regole automatiche**.
    fortificazioni come Maginot e Vallo occidentale, basi navali, industria), rapporti (guerra Cina–Giappone, Patto
    d'acciaio, garanzia anglo-francese alla Polonia), calendario e capi del 1939. Il mantenimento dell'esercito di
    partenza deve stare dentro l'economia del 1938, come la spesa militare vera.
+   **Regola delle terre prese prima del 1939** (decisione del 6/12/2026): si simulano le condizioni vere, zona
+   irrequieta = occupata, zona tranquilla = di casa. Austria, Sudeti, Memel e Ungheria meridionale di casa;
+   Boemia-Moravia, Albania, Etiopia e Cina orientale occupate (morale basso, la rivolta le restituisce alla nazione
+   d'origine). Dove non c'è una nazione a cui tornare (colonie: Palestina, Rutenia subcarpatica) l'irrequietezza è solo
+   morale di partenza basso. Fortificazioni ed economie si fanno con gli edifici che ci sono già (fortificazioni,
+   industria, fabbriche, cantieri, porti, aeroporti), messi dallo scenario provincia per provincia.
 8. **Storia**: eventi e scenari (§13 del game design), dopo.
 
 Dopo la fase 1 la mappa è già guardabile; dopo la 3 è giocabile via terra.
