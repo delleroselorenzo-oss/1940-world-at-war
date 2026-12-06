@@ -228,6 +228,200 @@ export const LEADER_TERMS: Record<string, LeaderTerm[]> = {
     t("1923-10-29", "Mustafa Kemal Atatürk", "Presidente", "tur-mustafa-kemal-ataturk"),
     t("1938-11-11", "İsmet İnönü", "Presidente", "tur-ismet-inonu"),
   ],
+  // Mappa del mondo (6/12/2026): le nazioni fuori dall'Europa e le nuove del 1939, dal giugno 1939 in poi.
+  // Giappone: l'imperatore per semplicità (decisione del 6/12/2026), i primi ministri cambiavano spesso.
+  ISL: [
+    t("1934-07-28", "Hermann Jónasson", PM, "isl-hermann-jonasson"),
+    t("1942-05-16", "Ólafur Thors", PM, "isl-olafur-thors"),
+    t("1942-12-16", "Björn Þórðarson", PM, "isl-bjorn-thordarson"),
+    t("1944-10-21", "Ólafur Thors", PM, "isl-olafur-thors"),
+  ],
+  USA: [
+    t("1933-03-04", "Franklin D. Roosevelt", "Presidente", "usa-franklin-d-roosevelt"),
+    t("1945-04-12", "Harry S. Truman", "Presidente", "usa-harry-s-truman"),
+  ],
+  CAN: [
+    t("1935-10-23", "William Lyon Mackenzie King", PM, "can-william-lyon-mackenzie-king"),
+  ],
+  MEX: [
+    t("1934-12-01", "Lázaro Cárdenas", "Presidente", "mex-lazaro-cardenas"),
+    t("1940-12-01", "Manuel Ávila Camacho", "Presidente", "mex-manuel-avila-camacho"),
+  ],
+  GTM: [
+    t("1931-02-14", "Jorge Ubico", "Presidente", "gtm-jorge-ubico"),
+    t("1944-07-04", "Federico Ponce Vaides", "Presidente", "gtm-federico-ponce-vaides"),
+    t("1945-03-15", "Juan José Arévalo", "Presidente", "gtm-juan-jose-arevalo"),
+  ],
+  HND: [
+    t("1933-02-01", "Tiburcio Carías Andino", "Presidente", "hnd-tiburcio-carias-andino"),
+  ],
+  SLV: [
+    t("1935-03-01", "Maximiliano Hernández Martínez", "Presidente", "slv-maximiliano-hernandez-martinez"),
+    t("1944-05-09", "Andrés Ignacio Menéndez", "Presidente", "slv-andres-ignacio-menendez"),
+    t("1944-10-21", "Osmín Aguirre y Salinas", "Presidente", "slv-osmin-aguirre-y-salinas"),
+    t("1945-03-01", "Salvador Castaneda Castro", "Presidente", "slv-salvador-castaneda-castro"),
+  ],
+  NIC: [
+    t("1937-01-01", "Anastasio Somoza García", "Presidente", "nic-anastasio-somoza-garcia"),
+  ],
+  CRI: [
+    t("1936-05-08", "León Cortés Castro", "Presidente", "cri-leon-cortes-castro"),
+    t("1940-05-08", "Rafael Ángel Calderón Guardia", "Presidente", "cri-rafael-angel-calderon-guardia"),
+    t("1944-05-08", "Teodoro Picado Michalski", "Presidente", "cri-teodoro-picado-michalski"),
+  ],
+  PAN: [
+    t("1936-10-01", "Juan Demóstenes Arosemena", "Presidente", "pan-juan-demostenes-arosemena"),
+    t("1939-12-18", "Augusto Samuel Boyd", "Presidente", "pan-augusto-samuel-boyd"),
+    t("1940-10-01", "Arnulfo Arias", "Presidente", "pan-arnulfo-arias"),
+    t("1941-10-09", "Ricardo Adolfo de la Guardia", "Presidente", "pan-ricardo-adolfo-de-la-guardia"),
+    t("1945-06-15", "Enrique Adolfo Jiménez", "Presidente", "pan-enrique-adolfo-jimenez"),
+  ],
+  CUB: [
+    t("1934-01-15", "Fulgencio Batista", "Capo dell'esercito", "cub-fulgencio-batista"),
+    t("1940-10-10", "Fulgencio Batista", "Presidente", "cub-fulgencio-batista"),
+    t("1944-10-10", "Ramón Grau San Martín", "Presidente", "cub-ramon-grau-san-martin"),
+  ],
+  HTI: [
+    t("1930-11-18", "Sténio Vincent", "Presidente", "hti-stenio-vincent"),
+    t("1941-05-15", "Élie Lescot", "Presidente", "hti-elie-lescot"),
+  ],
+  DOM: [
+    t("1930-08-16", "Rafael Trujillo", "Generalissimo", "dom-rafael-trujillo"),
+  ],
+  COL: [
+    t("1938-08-07", "Eduardo Santos", "Presidente", "col-eduardo-santos"),
+    t("1942-08-07", "Alfonso López Pumarejo", "Presidente", "col-alfonso-lopez-pumarejo"),
+    t("1945-08-07", "Alberto Lleras Camargo", "Presidente", "col-alberto-lleras-camargo"),
+  ],
+  VEN: [
+    t("1935-12-18", "Eleazar López Contreras", "Presidente", "ven-eleazar-lopez-contreras"),
+    t("1941-05-05", "Isaías Medina Angarita", "Presidente", "ven-isaias-medina-angarita"),
+    t("1945-10-19", "Rómulo Betancourt", "Presidente", "ven-romulo-betancourt"),
+  ],
+  ECU: [
+    t("1938-12-02", "Aurelio Mosquera Narváez", "Presidente", "ecu-aurelio-mosquera-narvaez"),
+    t("1939-12-11", "Andrés F. Córdova", "Presidente", "ecu-andres-f-cordova"),
+    t("1940-09-01", "Carlos Alberto Arroyo del Río", "Presidente", "ecu-carlos-alberto-arroyo-del-rio"),
+    t("1944-05-31", "José María Velasco Ibarra", "Presidente", "ecu-jose-maria-velasco-ibarra"),
+  ],
+  PER: [
+    t("1933-04-30", "Óscar R. Benavides", "Presidente", "per-oscar-r-benavides"),
+    t("1939-12-08", "Manuel Prado Ugarteche", "Presidente", "per-manuel-prado-ugarteche"),
+    t("1945-07-28", "José Luis Bustamante y Rivero", "Presidente", "per-jose-luis-bustamante-y-rivero"),
+  ],
+  BOL: [
+    t("1937-07-13", "Germán Busch", "Presidente", "bol-german-busch"),
+    t("1939-08-23", "Carlos Quintanilla", "Presidente", "bol-carlos-quintanilla"),
+    t("1940-04-15", "Enrique Peñaranda", "Presidente", "bol-enrique-penaranda"),
+    t("1943-12-20", "Gualberto Villarroel", "Presidente", "bol-gualberto-villarroel"),
+  ],
+  BRA: [
+    t("1930-11-03", "Getúlio Vargas", "Presidente", "bra-getulio-vargas"),
+    t("1945-10-29", "José Linhares", "Presidente", "bra-jose-linhares"),
+  ],
+  PRY: [
+    t("1937-08-15", "Félix Paiva", "Presidente", "pry-felix-paiva"),
+    t("1939-08-15", "José Félix Estigarribia", "Presidente", "pry-jose-felix-estigarribia"),
+    t("1940-09-07", "Higinio Morínigo", "Presidente", "pry-higinio-morinigo"),
+  ],
+  URY: [
+    t("1938-06-19", "Alfredo Baldomir", "Presidente", "ury-alfredo-baldomir"),
+    t("1943-03-01", "Juan José de Amézaga", "Presidente", "ury-juan-jose-de-amezaga"),
+  ],
+  ARG: [
+    t("1938-02-20", "Roberto M. Ortiz", "Presidente", "arg-roberto-m-ortiz"),
+    t("1940-07-03", "Ramón Castillo", "Presidente", "arg-ramon-castillo"),
+    t("1943-06-07", "Pedro Pablo Ramírez", "Presidente", "arg-pedro-pablo-ramirez"),
+    t("1944-02-25", "Edelmiro Farrell", "Presidente", "arg-edelmiro-farrell"),
+  ],
+  CHL: [
+    t("1938-12-24", "Pedro Aguirre Cerda", "Presidente", "chl-pedro-aguirre-cerda"),
+    t("1941-11-10", "Jerónimo Méndez", "Presidente", "chl-jeronimo-mendez"),
+    t("1942-04-02", "Juan Antonio Ríos", "Presidente", "chl-juan-antonio-rios"),
+  ],
+  EGY: [
+    t("1936-04-28", "Faruq", "Re", "egy-faruq"),
+  ],
+  ETH: [
+    t("1930-11-02", "Hailé Selassié", "Imperatore", "eth-haile-selassie"),
+    t("1936-05-02", "Hailé Selassié", "Imperatore in esilio", "eth-haile-selassie"),
+    t("1941-05-05", "Hailé Selassié", "Imperatore", "eth-haile-selassie"),
+  ],
+  LBR: [
+    t("1930-12-03", "Edwin Barclay", "Presidente", "lbr-edwin-barclay"),
+    t("1944-01-03", "William Tubman", "Presidente", "lbr-william-tubman"),
+  ],
+  ZAF: [
+    t("1924-06-30", "J. B. M. Hertzog", PM, "zaf-j-b-m-hertzog"),
+    t("1939-09-05", "Jan Smuts", PM, "zaf-jan-smuts"),
+  ],
+  IRN: [
+    t("1925-12-15", "Reza Shah", "Scià", "irn-reza-shah"),
+    t("1941-09-16", "Mohammad Reza Pahlavi", "Scià", "irn-mohammad-reza-pahlavi"),
+  ],
+  IRQ: [
+    t("1938-12-25", "Nuri al-Said", PM, "irq-nuri-al-said"),
+    t("1940-03-31", "Rashid Ali al-Gaylani", PM, "irq-rashid-ali-al-gaylani"),
+    t("1941-06-02", "Jamil al-Midfai", PM, "irq-jamil-al-midfai"),
+    t("1941-10-09", "Nuri al-Said", PM, "irq-nuri-al-said"),
+    t("1944-06-04", "Hamdi al-Pachachi", PM, "irq-hamdi-al-pachachi"),
+  ],
+  SAU: [
+    t("1932-09-23", "Ibn Saud", "Re", "sau-ibn-saud"),
+  ],
+  YEM: [
+    t("1918-10-30", "Yahya Muhammad Hamid ed-Din", "Imam e re", "yem-yahya-muhammad-hamid-ed-din"),
+  ],
+  OMN: [
+    t("1932-02-10", "Said bin Taimur", "Sultano", "omn-said-bin-taimur"),
+  ],
+  AFG: [
+    t("1929-11-01", "Mohammad Hashim Khan", PM, "afg-mohammad-hashim-khan"),
+  ],
+  NPL: [
+    t("1932-09-01", "Juddha Shumsher Rana", PM, "npl-juddha-shumsher-rana"),
+    t("1945-11-29", "Padma Shumsher Rana", PM, "npl-padma-shumsher-rana"),
+  ],
+  BTN: [
+    t("1926-08-21", "Jigme Wangchuck", "Re", "btn-jigme-wangchuck"),
+  ],
+  THA: [
+    t("1938-12-16", "Plaek Phibunsongkhram", PM, "tha-plaek-phibunsongkhram"),
+    t("1944-08-01", "Khuang Aphaiwong", PM, "tha-khuang-aphaiwong"),
+    t("1945-08-31", "Thawi Bunyaket", PM, "tha-thawi-bunyaket"),
+    t("1945-09-17", "Seni Pramoj", PM, "tha-seni-pramoj"),
+  ],
+  CHN: [
+    t("1928-10-10", "Chiang Kai-shek", "Generalissimo", "chn-chiang-kai-shek"),
+  ],
+  MNG: [
+    t("1939-03-24", "Khorloogiin Choibalsan", PM, "mng-khorloogiin-choibalsan"),
+  ],
+  TIB: [
+    t("1934-02-01", "Reting Rinpoche", "Reggente", "tib-reting-rinpoche"),
+    t("1941-01-01", "Taktra Rinpoche", "Reggente", "tib-taktra-rinpoche"),
+  ],
+  JPN: [
+    t("1926-12-25", "Hirohito", "Imperatore", "jpn-hirohito"),
+  ],
+  AUS: [
+    t("1939-04-26", "Robert Menzies", PM, "aus-robert-menzies"),
+    t("1941-08-29", "Arthur Fadden", PM, "aus-arthur-fadden"),
+    t("1941-10-07", "John Curtin", PM, "aus-john-curtin"),
+    t("1945-07-06", "Frank Forde", PM, "aus-frank-forde"),
+    t("1945-07-13", "Ben Chifley", PM, "aus-ben-chifley"),
+  ],
+  NZL: [
+    t("1935-12-06", "Michael Joseph Savage", PM, "nzl-michael-joseph-savage"),
+    t("1940-03-27", "Peter Fraser", PM, "nzl-peter-fraser"),
+  ],
+  MAN: [
+    t("1934-03-01", "Puyi", "Imperatore", "man-puyi"),
+  ],
+  SVK: [
+    t("1939-03-14", "Jozef Tiso", PG, "svk-jozef-tiso"),
+    t("1939-10-26", "Jozef Tiso", "Presidente", "svk-jozef-tiso"),
+  ],
 };
 
 /** Il capo in carica in una data ("AAAA-MM-GG"); prima del primo incarico vale il primo. */
