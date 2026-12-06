@@ -1,4 +1,4 @@
-import { Application, Assets, Container, Graphics, Sprite, Text, type Texture, type TextStyleOptions } from "pixi.js";
+import { Application, Assets, Container, Graphics, Sprite, Text, type FillInput, type Texture, type TextStyleOptions } from "pixi.js";
 import type { Army, Fleet, Squadron } from "@waw/shared";
 import type { LngLat } from "@waw/shared";
 import { LinkLayer } from "./LinkLayer.js";
@@ -409,7 +409,7 @@ export class MapRenderer {
     if (this.style.mode === "terrain") return;
     for (const shape of this.ordered()) {
       const color = this.fillColor(shape.id);
-      for (const rings of shape.polygons) fills.poly(rings[0]!).fill(color);
+      for (const rings of shape.polygons) fillRings(fills, rings, color);
     }
   }
 
@@ -442,7 +442,7 @@ export class MapRenderer {
     for (const shape of this.ordered()) {
       if (visible.has(shape.id)) continue;
       // Solo il contorno esterno, come i colori: un'enclave visibile dentro una provincia nella nebbia resta velata (caso raro).
-      for (const rings of shape.polygons) g.poly(rings[0]!).fill({ color: FOG_COLOR, alpha: FOG_ALPHA });
+      for (const rings of shape.polygons) fillRings(g, rings, { color: FOG_COLOR, alpha: FOG_ALPHA });
     }
   }
 
@@ -492,7 +492,7 @@ export class MapRenderer {
       const shape = this.map.shapeById.get(id);
       if (!shape) return;
       for (const rings of shape.polygons) {
-        g.poly(rings[0]!).fill({ color: fill, alpha });
+        fillRings(g, rings, { color: fill, alpha });
         if (stroke) g.poly(rings[0]!).stroke({ color: stroke.color, width: stroke.width * px, join: "round" });
       }
     };
@@ -701,4 +701,13 @@ export class MapRenderer {
     this.drawOverlay();
     this.callbacks.onHover(id);
   }
+}
+
+/**
+ * Riempie un poligono con i suoi buchi: la campagna che circonda una città ha un buco dove sta la città, e senza il taglio il
+ * colore (o il velo della nebbia) si stendeva due volte sulla città, coprendola con una patina (Roma dentro il Lazio).
+ */
+function fillRings(g: Graphics, rings: number[][], style: FillInput): void {
+  g.poly(rings[0]!).fill(style);
+  for (let i = 1; i < rings.length; i++) g.poly(rings[i]!).cut();
 }
