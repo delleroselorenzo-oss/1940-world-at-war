@@ -340,6 +340,9 @@ export class MapRenderer {
     }
     if (tiles) {
       this.reliefTiles = tiles;
+      // Le città sono dipinte nelle tessere: niente isolati disegnati sopra.
+      this.cities.enabled = false;
+      this.cities.update(this.cam.scale);
       this.relief.addChild(tiles.container);
       this.cleanup.push(() => tiles.destroy());
       tiles.update(this.cam, this.view);

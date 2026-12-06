@@ -15,6 +15,7 @@
 // Lavora in parallelo (un worker per core). Opzioni:
 //   --area lngW,latS,lngE,latN  solo i pezzi che toccano questo riquadro (prove veloci; i livelli più bassi restano parziali)
 //   --resume                   salta i pezzi già fatti (data/raw/terrain-tiles.progress.json)
+//   --repaint                  con --area: ridipinge solo quel riquadro, tiene il resto, rifà i livelli ridotti che lo toccano
 //
 // Formato delle tessere: AVIF (circa metà del JPG a parità di aspetto). Per le prove: TERRAIN_FORMAT=png|jpg|avif,
 // TERRAIN_QUALITY (qualità AVIF), TERRAIN_OUT (cartella al posto di client/public/terrain).
@@ -28,7 +29,7 @@ import { fileURLToPath } from "node:url";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import type { FeatureCollection, MultiPolygon, Polygon } from "geojson";
 import sharp from "sharp";
-import { mapProject, mapUnproject } from "@waw/shared";
+import { mapProject, mapUnproject, TERRAIN_RULES, type MapData } from "@waw/shared";
 import { fbm } from "./lib/noise.js";
 import { decodePng } from "./lib/png.js";
 import { Raster } from "./lib/raster.js";
@@ -100,7 +101,8 @@ interface Chunk {
 async function main() {
   const args = process.argv.slice(2);
   const areaArg = args.includes("--area") ? args[args.indexOf("--area") + 1]!.split(",").map(Number) : null;
-  const resume = args.includes("--resume");
+  const repaint = args.includes("--repaint") && areaArg !== null;
+  const resume = args.includes("--resume") || repaint;
   const config = JSON.parse(readFileSync(join(MAP, "config.json"), "utf8")) as { bbox: [number, number, number, number] };
   const extent = JSON.parse(readFileSync(join(MAP, "relief.json"), "utf8")) as Shared["extent"];
   const bbox = config.bbox;
@@ -152,7 +154,6 @@ async function main() {
   const chunks: Chunk[] = [];
   for (let cj = 0; cj < ny; cj++)
     for (let ci = 0; ci < nx; ci++) {
-      if (done.has(`${ci}_${cj}`)) continue;
       const x0 = extent.x + ci * CHUNK_KM;
       const y0 = extent.y + cj * CHUNK_KM;
       if (area) {
@@ -162,6 +163,7 @@ async function main() {
         const maxY = Math.max(...area.map((p) => p[1]));
         if (x0 + CHUNK_KM < minX || x0 > maxX || y0 + CHUNK_KM < minY || y0 > maxY) continue;
       }
+      if (done.has(`${ci}_${cj}`) && !repaint) continue;
       let province = false;
       let any = false;
       for (let y = -3; y <= CHUNK_KM + 3 && !province; y += 1.5)
@@ -183,6 +185,8 @@ async function main() {
   const workers = Math.max(1, Math.min(cpus().length - 1, 9));
   console.log(`· Pittura con ${workers} worker`);
   const started = Date.now();
+  /** Tessere del livello 0 rifatte in questo giro: solo i livelli ridotti che le contengono si rifanno. */
+  let changed = new Set<string>();
   let next = 0;
   let finished = 0;
   // Prima i pezzi con le province (i più lenti), così alla fine non resta un pezzo lungo da solo.
@@ -200,6 +204,7 @@ async function main() {
         };
         w.on("message", (msg: { ci: number; cj: number; tiles: [number, number][] }) => {
           done.set(`${msg.ci}_${msg.cj}`, msg.tiles);
+          for (const [i, j] of msg.tiles) changed.add(`${i}_${j}`);
           finished++;
           if (finished % 20 === 0 || finished === chunks.length) {
             writeFileSync(PROGRESS, JSON.stringify(Object.fromEntries(done)));
@@ -225,7 +230,10 @@ async function main() {
     }
     mkdirSync(join(OUT, String(level)), { recursive: true });
     const have = new Set(levels[level - 1]);
+    const rebuilt = new Set<string>();
     for (const [key, [pi, pj]] of parents) {
+      if (![0, 1, 2, 3].some((q) => changed.has(`${pi * 2 + (q & 1)}_${pj * 2 + (q >> 1)}`))) continue;
+      rebuilt.add(key);
       const rgba = new Uint8Array(TILE_PX * TILE_PX * 4);
       for (let p = 0; p < TILE_PX * TILE_PX; p++) rgba.set([...SEA, 255], p * 4);
       for (let q = 0; q < 4; q++) {
@@ -244,7 +252,8 @@ async function main() {
       await writeTile(join(OUT, String(level), key), rgba);
     }
     levels.push([...parents.keys()].sort());
-    console.log(`  livello ${level}: ${parents.size} tessere`);
+    changed = rebuilt;
+    console.log(`  livello ${level}: ${parents.size} tessere (${rebuilt.size} rifatte)`);
   }
   writeFileSync(
     join(OUT, "manifest.json"),
@@ -262,6 +271,7 @@ async function worker() {
   const coarse = new Uint8Array(shared.coarse);
   const cover = new Uint8Array(shared.cover);
   const textures = CLASSES.map((k) => loadTexture(TEXTURES, k, PIXEL_KM));
+  const city = loadCities();
   const shapes = (JSON.parse(readFileSync(join(MAP, "provinces.geojson"), "utf8")) as FeatureCollection<Polygon | MultiPolygon>).features.map((f) => ({ geometry: f.geometry, box: boxOf(f.geometry) }));
   const dem10 = new Dem(10, 300);
   const dem7 = new Dem(7, 200);
@@ -272,7 +282,7 @@ async function worker() {
     busy = true;
     while (queue.length) {
       const chunk = queue.shift()!;
-      const tiles = await paintChunk(chunk, shared, coarse, cover, textures, shapes, chunk.province ? dem10 : dem7);
+      const tiles = await paintChunk(chunk, shared, coarse, cover, textures, city, shapes, chunk.province ? dem10 : dem7);
       parentPort!.postMessage({ ci: chunk.ci, cj: chunk.cj, tiles });
     }
     busy = false;
@@ -289,6 +299,7 @@ async function paintChunk(
   coarse: Uint8Array,
   cover: Uint8Array,
   textures: Texture[],
+  city: ReturnType<typeof loadCities>,
   shapes: { geometry: Polygon | MultiPolygon; box: [number, number, number, number] }[],
   dem: Dem,
 ): Promise<[number, number][]> {
@@ -368,6 +379,8 @@ async function paintChunk(
     return (nx * L[0] + ny * L[1] + L[2]) / Math.hypot(nx, ny, 1) / L[2];
   };
 
+  // Città che arrivano in questo pezzo.
+  const near = city.towns.filter((t) => t.x + t.r * 1.4 >= ox && t.x - t.r * 1.4 <= ox + E * PIXEL_KM && t.y + t.r * 1.4 >= oy && t.y - t.r * 1.4 <= oy + E * PIXEL_KM);
   const w = new Float64Array(K);
   const vw = new Float64Array(3);
   const tiles: [number, number][] = [];
@@ -410,6 +423,7 @@ async function paintChunk(
             const warm = 5 * fbm(X / 45, Y / 45, 2, 0, 73);
             const shade = clampTo(1 + (shadeAt(hs, i, 1.7) - 1) * 0.85, 0.42, 1.3) * clampTo(1 + (shadeAt(hBig, i, 5) - 1) * 0.3, 0.75, 1.12);
             p = [(p[0] * tone + warm) * shade, p[1] * tone * shade, (p[2] * tone - warm) * shade];
+            if (near.length) p = paintTown(p, city, near, X, Y, extent.x, extent.y, lng, lat, slope, shade);
             // Laghi (dalla copertura): stesso colore del mare.
             p = mix(p, SEA, smoothstep(0.45, 0.6, water + 0.15 * fbm(X / 2, Y / 2, 2, 0, 75)));
             c = mix(c, p, prov[i]!);
@@ -552,6 +566,74 @@ class Dem {
     const b = this.value(ix, iy + 1) + (this.value(ix + 1, iy + 1) - this.value(ix, iy + 1)) * fx;
     return a + (b - a) * fy;
   }
+}
+
+/** Raggio dell'abitato (km) dalla popolazione della provincia (migliaia di abitanti), come gli isolati di prima (CityLayer). */
+function townRadius(population: number): number {
+  return Math.min(22, TERRAIN_RULES.cityRadiusKm + 4 * Math.sqrt(population / 1000));
+}
+
+/** Città da dipingere (province urbane e capitali) e le texture dei tetti per regione (build-terrain-textures.ts). */
+function loadCities() {
+  const data = JSON.parse(readFileSync(join(MAP, "map.json"), "utf8")) as MapData;
+  const towns = data.provinces
+    .filter((p) => p.type === "urban" || p.isCapital)
+    .map((p) => {
+      const [x, y] = mapProject(p.center);
+      let h = 2166136261;
+      for (let k = 0; k < p.id.length; k++) h = Math.imul(h ^ p.id.charCodeAt(k), 16777619);
+      // Ogni città prende un pezzo diverso della pianta (spostamento in pixel interi: si legge pixel per pixel).
+      return { x, y, r: townRadius(p.population), core: p.isCapital ? 0.4 : 0.3, ox: (h >>> 0) % 512, oy: ((h >>> 9) >>> 0) % 512 };
+    });
+  const tex = (["med", "north", "east"] as const).map((name) => {
+    const img = decodePng(readFileSync(join(TEXTURES, `city_${name}.png`)));
+    if (img.width !== img.height) throw new Error(`city_${name}.png deve essere quadrata`);
+    return img;
+  });
+  return { towns, tex };
+}
+
+/**
+ * Città dipinte (6/12/2026): densità piena nel centro, che cala fino al bordo dell'abitato con un contorno irregolare e
+ * non sale sui pendii ripidi; ogni isolato della pianta c'è se la densità supera il suo rango (canale alfa), così verso la
+ * periferia le case si diradano tra i campi. Tetti per regione: mediterranei al sud, nord, est. Stessa luce del terreno.
+ */
+function paintTown(p: RGB, city: ReturnType<typeof loadCities>, near: ReturnType<typeof loadCities>["towns"], X: number, Y: number, x0: number, y0: number, lng: number, lat: number, slope: number, shade: number): RGB {
+  let density = 0;
+  let core = 0;
+  let town = near[0]!;
+  const wobble = fbm(X / 6, Y / 6, 2, 0, 300);
+  for (const t of near) {
+    const d = Math.hypot(X - t.x, Y - t.y) + 0.3 * t.r * wobble;
+    const v = 1 - smoothstep(0.45 * t.r, t.r, d);
+    if (v > density) {
+      density = v;
+      core = 1 - smoothstep(0, t.core * t.r, d);
+      town = t;
+    }
+  }
+  density *= 1 - smoothstep(0.15, 0.35, slope);
+  if (density <= 0.01) return p;
+  const med = 1 - smoothstep(45.5, 47.5, lat);
+  const east = smoothstep(19, 24, lng) * (1 - med);
+  const weights = [med, 1 - med - east, east];
+  const size = city.tex[0]!.width;
+  // La pianta si piega un po' (spostamenti di pixel interi): le vie non sono righe dritte da un capo all'altro.
+  const wx = Math.round(2.5 * fbm(X / 2, Y / 2, 2, 0, 310));
+  const wy = Math.round(2.5 * fbm(X / 2, Y / 2, 2, 0, 311));
+  const ix = (((Math.floor((X - x0) / PIXEL_KM) + town.ox + wx) % size) + size) % size;
+  const iy = (((Math.floor((Y - y0) / PIXEL_KM) + town.oy + wy) % size) + size) % size;
+  const o = (iy * size + ix) * 4;
+  const c: RGB = [0, 0, 0];
+  for (let k = 0; k < 3; k++) {
+    if (weights[k]! <= 0) continue;
+    const img = city.tex[k]!;
+    for (let ch = 0; ch < 3; ch++) c[ch]! += img.data[o + ch]! * weights[k]!;
+  }
+  const rank = city.tex[0]!.data[o + 3]! / 255;
+  const built = smoothstep(rank - 0.03, rank + 0.03, density);
+  const k = shade * (1 - 0.12 * core);
+  return mix(p, [c[0] * k, c[1] * k, c[2] * k], built);
 }
 
 /** Scrive una tessera (RGBA, TILE_PX di lato) nel formato scelto; `file` senza estensione. */
