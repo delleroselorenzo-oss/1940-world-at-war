@@ -85,6 +85,8 @@ export interface Scenario {
   /** Primo giorno della partita, "AAAA-MM-GG" (calendario e capi). */
   date: string;
   note?: string;
+  /** Nazioni giocabili di partenza (le altre si possono spuntare nella Nuova partita). */
+  playable?: NationId[];
   occupations?: ScenarioOccupation[];
   /** Morale di partenza (in ordine: l'ultimo che tocca una provincia vince; le occupazioni col loro morale dopo). */
   morale?: ScenarioMorale[];

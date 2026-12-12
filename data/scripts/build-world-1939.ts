@@ -24,6 +24,7 @@ import polylabel from "polylabel";
 import sharp from "sharp";
 import type { FeatureCollection, MultiPolygon, Point, Polygon } from "geojson";
 import {
+  cellAt,
   encodeNav,
   flatKm,
   haversineKm,
@@ -534,6 +535,8 @@ function main() {
       makeCity(p, town);
     }
   }
+  // Alle città basta un tratto di mare corto per avere il porto (Tokyo sulla sua baia).
+  for (const p of provinces) if ((p.type === "urban" || p.isCapital) && (coast.get(p.id) ?? 0) >= 5) p.coastal = true;
   for (const key of Object.keys(lists)) if (!listed.has(key)) console.log(`  ! lista di città per un territorio che non c'è: ${key}`);
   // Rapporto per scrivere le liste a mano (cities-report.json, fuori da git): per territorio le città scelte e le più
   // grandi di ogni provincia.
@@ -592,6 +595,7 @@ function main() {
   // 6. Rete di movimento, collegamenti, rilievo provvisorio.
   provinces.sort((a, b) => a.id.localeCompare(b.id));
   const nav = buildNav(shapeRaster, provinces, idOf);
+  centersInTheirCells(nav, provinces);
   const links: ProvinceLink[] = [];
   for (const p of provinces)
     for (const nb of p.neighbors) {
@@ -1154,6 +1158,59 @@ function buildNav(raster: Raster, provinces: Province[], idOf: Map<number, strin
     rivers: [],
     sea: { zone, strait: new Uint8Array(width * height), zones: [{ id: "ocean", name: "Oceano", label: [-150, 0] }], straits: [], harbor, borders: [] },
   } as NavData;
+}
+
+/**
+ * Il centro di ogni provincia (il nodo della rete, dove si conquista) deve stare in una cella della provincia: con celle
+ * di 0,25° il centro di una città sulla costa cade spesso in una cella di mare, e quello di una città vicina al confine
+ * in una cella della provincia accanto (Pechino in quella di Zhuozhou). Per il gioco la provincia diventava
+ * irraggiungibile via terra. La cella del centro passa alla provincia (una cella di mare resta navigabile: è costa);
+ * se due centri cadono nella stessa cella, il secondo va al centro della cella della sua provincia più vicina.
+ */
+function centersInTheirCells(nav: NavData, provinces: Province[]) {
+  const { width, height, step, bbox } = nav.grid;
+  const cellOf = (p: LngLat) => cellAt(nav, p);
+  const claimed = new Map<number, string>();
+  // Prima chi è già nella sua cella, così non la perde.
+  const order = provinces.map((p, i) => ({ p, i, cell: cellOf(p.center) }));
+  order.sort((a, b) => Number(nav.grid.province[b.cell] === b.i + 1) - Number(nav.grid.province[a.cell] === a.i + 1));
+  let stamped = 0;
+  let moved = 0;
+  for (const { p, i, cell } of order) {
+    if (cell < 0) continue;
+    if (nav.grid.province[cell] === i + 1 && !claimed.has(cell)) {
+      claimed.set(cell, p.id);
+      continue;
+    }
+    if (!claimed.has(cell)) {
+      nav.grid.province[cell] = i + 1;
+      claimed.set(cell, p.id);
+      stamped++;
+      continue;
+    }
+    // Cella già presa dal centro di un'altra provincia: il centro della cella più vicina della provincia.
+    const r0 = Math.floor(cell / width);
+    const c0 = cell % width;
+    let best = -1;
+    let bestD = Infinity;
+    for (let dr = -8; dr <= 8; dr++)
+      for (let dc = -8; dc <= 8; dc++) {
+        const r = r0 + dr;
+        if (r < 0 || r >= height) continue;
+        const k = r * width + ((c0 + dc + width) % width);
+        if (nav.grid.province[k] !== i + 1 || claimed.has(k)) continue;
+        const d = dr * dr + dc * dc;
+        if (d < bestD) [bestD, best] = [d, k];
+      }
+    if (best < 0) {
+      console.log(`  ${p.name}: nessuna cella libera per il centro`);
+      continue;
+    }
+    p.center = round2([bbox[0] + ((best % width) + 0.5) * step, bbox[3] - (Math.floor(best / width) + 0.5) * step]);
+    claimed.set(best, p.id);
+    moved++;
+  }
+  console.log(`  centri: ${stamped} celle passate alla provincia del centro, ${moved} centri spostati in una cella della loro provincia`);
 }
 
 // --- Varie ---------------------------------------------------------------------------------------------------------

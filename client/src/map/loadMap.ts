@@ -38,23 +38,19 @@ const SCENARIOS = import.meta.glob<Scenario>("../../../data/maps/*/scenario.json
 
 export const DEFAULT_MAP_ID = "europe-1933";
 
-/** Nomi delle mappe nella Nuova partita (6/12/2026): l'Europa per la fiction, il mondo per la storica. */
-const MAP_LABELS: Record<string, string> = { "europe-1933": "Europa 1933", "world-1939": "Mondo 1939" };
-
 /** Mappe disponibili (cartelle con `map.json`: il mondo c'è solo dopo `npm run build:world -w data`). */
-export function availableMaps(): { id: string; label: string }[] {
+export function availableMaps(): string[] {
   return Object.keys(FILES)
     .filter((k) => k.endsWith("/map.json"))
     .map((k) => k.split("/").at(-2)!)
-    .sort((a, b) => (a === DEFAULT_MAP_ID ? -1 : b === DEFAULT_MAP_ID ? 1 : a.localeCompare(b)))
-    .map((id) => ({ id, label: MAP_LABELS[id] ?? id }));
+    .sort((a, b) => (a === DEFAULT_MAP_ID ? -1 : b === DEFAULT_MAP_ID ? 1 : a.localeCompare(b)));
 }
 
 const LAST_MAP_KEY = "waw.last-map";
 
 /** La mappa con cui aprire il gioco: quella dell'indirizzo (?map=…), altrimenti l'ultima scelta, altrimenti l'Europa. */
 export function initialMapId(): string {
-  const ids = availableMaps().map((m) => m.id);
+  const ids = availableMaps();
   const fromUrl = new URLSearchParams(window.location.search).get("map");
   if (fromUrl && ids.includes(fromUrl)) return fromUrl;
   let last: string | null = null;

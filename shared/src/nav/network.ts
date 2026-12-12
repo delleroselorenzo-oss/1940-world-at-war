@@ -6,6 +6,7 @@ import type { LngLat } from "../map/types.js";
 import { cellAt, flatKm } from "./grid.js";
 import { MinHeap } from "./heap.js";
 import { findRoute, joinRoutes, type Route } from "./route.js";
+import { isNavigable } from "./sea.js";
 import type { NavData } from "./types.js";
 
 // Marcia sulla rete fissa tra le province (`nav.links`, passo 2 di docs/proposta-rete-strade.md).
@@ -22,7 +23,8 @@ import type { NavData } from "./types.js";
 //    e si sbarca) e finisce in mare; non porta a un'altra provincia (`b` = 0).
 //  - Le linee sono dritte ma i tempi sono quelli della strada vera: `stretch` allunga i tratti a terra.
 //  - Il treno si prende sui collegamenti con la ferrovia, alla velocità più bassa tra le due province; salire e
-//    scendere si fa nei centri delle province.
+//    scendere si fa nei centri delle province, o nel punto del collegamento dove la marcia parte o finisce (chi va a metà
+//    di una strada con la ferrovia scende lì, invece di arrivare al centro dopo e tornare indietro a piedi).
 //
 // Il grafo è piccolo (un nodo per provincia, ~850 collegamenti): Dijkstra sul tempo di viaggio, con ogni nodo
 // "a piedi" e "in treno" come in `findRoute`.
@@ -223,6 +225,21 @@ function nearestLink(net: Net, p: LngLat, maxKm: number, landOnly = false): { li
   return best;
 }
 
+/**
+ * Il collegamento `l` è una strada della provincia `index` e dal suo centro fino a `along` resta dentro la provincia
+ * (o sull'acqua)? Una linea dritta verso un vicino può uscire e rientrare lungo un confine frastagliato.
+ */
+function insideFromNode(nav: NavData, l: NetLink, index: number, along: number): boolean {
+  if (l.a !== index && l.b !== index) return false;
+  const start = l.a === index ? 0 : l.cum[l.cum.length - 1]!;
+  const n = Math.max(1, Math.ceil(Math.abs(along - start) / (SAMPLE_KM / 2)));
+  for (let k = 0; k <= n; k++) {
+    const p = provinceAt(nav, pointAlong(l, start + ((along - start) * k) / n));
+    if (p !== 0 && p !== index) return false;
+  }
+  return true;
+}
+
 /** Tocco sulla mappa vicino alla rete: entro questa distanza da un centro si va al centro… */
 const SNAP_NODE_KM = 8;
 /** …entro questa da un collegamento si va su quel punto della strada. */
@@ -238,11 +255,18 @@ export function snapToNetwork(nav: NavData, from: LngLat, at: LngLat): LngLat {
   const index = provinceAt(nav, at);
   const node = net.node.get(index) ?? null;
   if (node && flatKm(node, at) <= SNAP_NODE_KM) return node;
-  // In mare davanti a una città costiera (il centro della provincia a volte cade in acqua): il centro più vicino.
-  if (index === 0)
+  if (index === 0) {
+    // In mare: il punto stesso (10/12/2026, come nel gioco di riferimento): l'armata si imbarca e ci va col trasporto,
+    // e lì resta in attesa di ordini. Non il punto di strada più vicino, che può essere un ponte sull'acqua.
+    const cell = cellAt(nav, at);
+    if (nav.sea && cell >= 0 && isNavigable(nav, cell)) return at;
+    // Acqua non navigabile (un lago) davanti a una città: il centro più vicino.
     for (const n of net.node.values()) if (flatKm(n, at) <= SNAP_NODE_KM) return n;
+  }
+  // Solo un punto di una strada della provincia toccata, e dentro la provincia: vicino al confine la strada più vicina
+  // può essere quella tra due vicini, o un collegamento verso il vicino nel tratto di là dal confine (Hedmark–Värmland).
   const near = nearestLink(net, at, SNAP_LINK_KM, true);
-  if (near) {
+  if (near && provinceAt(nav, near.at) === index && insideFromNode(nav, net.links[near.link]!, index, near.along)) {
     const l = net.links[near.link]!;
     const total = l.cum[l.cum.length - 1]!;
     if (near.along <= SNAP_NODE_KM) return l.points[0]!;
@@ -292,20 +316,23 @@ function splitAt(c: { points: LngLat[]; onRoad: boolean[]; seg: number[] }, l: N
   return out;
 }
 
+/** Punto del collegamento a `d` km dall'inizio. */
+function pointAlong(l: NetLink, d: number): LngLat {
+  let i = 1;
+  while (i < l.points.length - 1 && l.cum[i]! < d) i++;
+  const a = l.points[i - 1]!;
+  const b = l.points[i]!;
+  const len = l.cum[i]! - l.cum[i - 1]!;
+  const t = len === 0 ? 0 : Math.max(0, Math.min(1, (d - l.cum[i - 1]!) / len));
+  return lerpLngLat(a, b, t);
+}
+
 /** Pezzo di collegamento tra due distanze dall'inizio (al contrario se `from` > `to`). */
 function cut(l: NetLink, from: number, to: number): { points: LngLat[]; onRoad: boolean[]; seg: number[] } {
   const reverse = from > to;
   const lo = Math.min(from, to);
   const hi = Math.max(from, to);
-  const at = (d: number): LngLat => {
-    let i = 1;
-    while (i < l.points.length - 1 && l.cum[i]! < d) i++;
-    const a = l.points[i - 1]!;
-    const b = l.points[i]!;
-    const len = l.cum[i]! - l.cum[i - 1]!;
-    const t = len === 0 ? 0 : Math.max(0, Math.min(1, (d - l.cum[i - 1]!) / len));
-    return lerpLngLat(a, b, t);
-  };
+  const at = (d: number): LngLat => pointAlong(l, d);
   const points: LngLat[] = [at(lo)];
   const seg: number[] = [];
   for (let i = 1; i < l.points.length; i++) {
@@ -383,6 +410,22 @@ export function findNetworkRoute(nav: NavData, from: LngLat, to: LngLat, options
     if (l.ferry && options.ferryOpen && !options.ferryOpen(l.ferry.strait, l.ferry.at)) return false;
     return l.bridges.every((b) => b.along < lo || b.along > hi || bridgeOpen(b));
   };
+  /**
+   * Il pezzo del collegamento tra le distanze `lo` e `hi` si può percorrere? Conta solo il territorio di quel pezzo:
+   * per arrivare a metà di una strada verso un vicino dove non si può entrare basta la parte di qua dal confine.
+   */
+  const pieceOpen = (link: number, lo: number, hi: number) => {
+    const l = net.links[link]!;
+    if (l.ferry && options.ferryOpen && !options.ferryOpen(l.ferry.strait, l.ferry.at)) return false;
+    if (!l.bridges.every((b) => b.along < lo || b.along > hi || bridgeOpen(b))) return false;
+    if (l.provinces.every((p) => options.canEnterProvince(p))) return true;
+    const n = Math.max(1, Math.ceil((hi - lo) / (SAMPLE_KM / 2)));
+    for (let k = 0; k <= n; k++) {
+      const p = provinceAt(nav, pointAlong(l, lo + ((hi - lo) * k) / n));
+      if (p > 0 && !options.canEnterProvince(p)) return false;
+    }
+    return true;
+  };
   const trainKmh = (link: number) => {
     const l = net.links[link]!;
     if (!rail || !l.rail) return 0;
@@ -439,7 +482,7 @@ export function findNetworkRoute(nav: NavData, from: LngLat, to: LngLat, options
   };
 
   /** Modi di salire sulla rete da un punto (o di scenderne, con `reverse`): nodo raggiunto, tempo e percorso. */
-  type Access = { node: number; minutes: number; route: Route };
+  type Access = { node: number; minutes: number; route: Route; train?: boolean };
   const access = (p: LngLat, reverse: boolean): Access[] => {
     const index = provinceAt(nav, p);
     const node = net.node.get(index);
@@ -454,9 +497,15 @@ export function findNetworkRoute(nav: NavData, from: LngLat, to: LngLat, options
         [l.b, total],
       ] as const) {
         if (end === 0) continue; // il mare in fondo a un approdo
-        if (!linkOpen(on.link, Math.min(on.along, d), Math.max(on.along, d))) continue;
+        if (!pieceOpen(on.link, Math.min(on.along, d), Math.max(on.along, d))) continue;
         const pc = reverse ? piece(on.link, d, on.along) : piece(on.link, on.along, d);
         out.push({ node: end, minutes: pc.minutes, route: pc.route });
+        // Sulla ferrovia si sale (o si scende) anche qui, a metà strada.
+        const kmh = trainKmh(on.link);
+        if (kmh > 0) {
+          const tc = reverse ? piece(on.link, d, on.along, kmh) : piece(on.link, on.along, d, kmh);
+          out.push({ node: end, minutes: tc.minutes + rail!.boardMinutes, route: tc.route, train: true });
+        }
       }
       return out;
     }
@@ -469,9 +518,14 @@ export function findNetworkRoute(nav: NavData, from: LngLat, to: LngLat, options
   // Sullo stesso collegamento: lungo la strada.
   const onFrom = nearestLink(net, from, ON_LINK_KM);
   const onTo = nearestLink(net, to, ON_LINK_KM);
-  if (onFrom && onTo && onFrom.link === onTo.link && linkOpen(onFrom.link, Math.min(onFrom.along, onTo.along), Math.max(onFrom.along, onTo.along))) {
+  if (onFrom && onTo && onFrom.link === onTo.link && pieceOpen(onFrom.link, Math.min(onFrom.along, onTo.along), Math.max(onFrom.along, onTo.along))) {
     const pc = piece(onFrom.link, onFrom.along, onTo.along);
     candidates.push({ minutes: pc.minutes, legs: [pc.route] });
+    const kmh = trainKmh(onFrom.link);
+    if (kmh > 0) {
+      const tc = piece(onFrom.link, onFrom.along, onTo.along, kmh);
+      candidates.push({ minutes: tc.minutes + 2 * rail!.boardMinutes, legs: [tc.route] });
+    }
   }
 
   // Dijkstra sui nodi della rete: stato = provincia * 2 (+1 in treno).
@@ -482,7 +536,7 @@ export function findNetworkRoute(nav: NavData, from: LngLat, to: LngLat, options
     const prev = new Map<number, { state: number; link: number; train: number } | { start: Access }>();
     const heap = new MinHeap();
     for (const s of starts) {
-      const id = s.node * 2;
+      const id = s.node * 2 + (s.train ? 1 : 0);
       if (s.minutes < (dist.get(id) ?? Infinity)) {
         dist.set(id, s.minutes);
         prev.set(id, { start: s });
@@ -522,11 +576,11 @@ export function findNetworkRoute(nav: NavData, from: LngLat, to: LngLat, options
       }
     }
     for (const e of ends) {
-      const reached = dist.get(e.node * 2);
+      const reached = dist.get(e.node * 2 + (e.train ? 1 : 0));
       if (reached === undefined) continue;
       // Ricostruzione all'indietro fino al tratto di partenza.
       const legs: Route[] = [e.route];
-      let state = e.node * 2;
+      let state = e.node * 2 + (e.train ? 1 : 0);
       for (;;) {
         const step = prev.get(state)!;
         if ("start" in step) {

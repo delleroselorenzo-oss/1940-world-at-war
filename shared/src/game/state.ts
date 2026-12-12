@@ -140,12 +140,18 @@ export interface SeaPlan {
   landPoint: LngLat;
   /** Meta finale, da raggiungere a piedi dopo lo sbarco. */
   target: LngLat;
+  /**
+   * La meta è un punto di mare (10/12/2026, come nel gioco di riferimento): il trasporto ci arriva e resta in mare in
+   * attesa di ordini (fase "afloat"), senza sbarcare; `landAt`, `landPoint` e `target` sono quel punto.
+   */
+  atSea?: boolean;
 }
 
 /** Armata imbarcata: il trasporto è una flotta senza navi da guerra che porta l'armata. */
 export interface Transport extends SeaPlan {
   army: Army;
-  phase: "boarding" | "sailing" | "landing";
+  /** Imbarco nel porto, navigazione, in mare in attesa di ordini (`atSea`), sbarco. */
+  phase: "boarding" | "sailing" | "afloat" | "landing";
   /** Fine dell'imbarco o dello sbarco. */
   until: number;
 }

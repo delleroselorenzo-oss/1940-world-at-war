@@ -99,14 +99,15 @@ export function opinionKey(of: NationId, toward: NationId): string {
   return `${of}>${toward}`;
 }
 
-/** Opinione di partenza: dottrine uguali o diverse. */
-export function baseOpinion(of: NationId, toward: NationId): number {
+/** Opinione di partenza: dottrine uguali o diverse; nella fiction nessuna simpatia storica. */
+export function baseOpinion(of: NationId, toward: NationId, mode?: GameState["mode"]): number {
+  if (mode === "fiction") return 0;
   return doctrineOf(of) === doctrineOf(toward) ? OPINION.sameDoctrine : OPINION.otherDoctrine;
 }
 
 /** Opinione di `of` su `toward`, da −100 a +100. */
 export function opinionOf(state: GameState, of: NationId, toward: NationId): number {
-  return state.opinions?.[opinionKey(of, toward)] ?? baseOpinion(of, toward);
+  return state.opinions?.[opinionKey(of, toward)] ?? baseOpinion(of, toward, state.mode);
 }
 
 /** Cambia l'opinione di `of` su `toward` (copia l'elenco delle opinioni, così va bene anche per gli ordini). */
@@ -122,7 +123,7 @@ export function settleOpinions(state: GameState): boolean {
   const next: Record<string, number> = {};
   for (const [key, value] of Object.entries(state.opinions)) {
     const [of, toward] = key.split(">") as [NationId, NationId];
-    const base = baseOpinion(of, toward);
+    const base = baseOpinion(of, toward, state.mode);
     const v = value + (base - value) * OPINION.dailyReturn;
     if (Math.abs(v - base) >= 0.5) next[key] = Math.round(v * 100) / 100;
   }

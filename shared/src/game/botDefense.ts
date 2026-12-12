@@ -36,7 +36,7 @@ export function armyStrength(army: Army, known = true): number {
 export function dangerOf(state: GameState, map: MapData, bot: NationId): Danger {
   const others = Object.keys(state.nations).filter((n) => n !== bot);
   if (others.some((n) => atWar(state, bot, n))) return "war";
-  const rules = rulesOf(bot);
+  const rules = rulesOf(state, bot);
   const near = new Set<NationId>();
   for (const p of map.provinces) {
     if (state.provinces[p.id]?.owner !== bot) continue;

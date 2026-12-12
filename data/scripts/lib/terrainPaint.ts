@@ -9,7 +9,8 @@ import { decodePng, type Image } from "./png.js";
 
 export type RGB = [number, number, number];
 
-export const CLASSES = ["crops", "meadow", "forest", "scrub", "rock", "snow"] as const;
+/** Gli ultimi tre solo nella mappa del mondo (lib/worldPaint.ts): in Europa pesano sempre zero. */
+export const CLASSES = ["crops", "meadow", "forest", "scrub", "rock", "snow", "desert", "jungle", "savanna"] as const;
 export type Kind = (typeof CLASSES)[number];
 export const K = CLASSES.length;
 const idx = (k: Kind) => CLASSES.indexOf(k);

@@ -36,3 +36,40 @@ export function deleteGame(mapId: string): void {
     // Ignorato.
   }
 }
+
+/** Una partita salvata, per offrirla nella Nuova partita. */
+export interface SavedGame {
+  mapId: string;
+  nationName: string;
+  day: number;
+}
+const NATIONS_KEY = "waw.saved-nations";
+
+/** Partite salvate sulle mappe indicate (nazione e giorno di gioco raggiunto all'ultimo salvataggio). */
+export function savedGames(mapIds: readonly string[]): SavedGame[] {
+  return mapIds.flatMap((mapId) => {
+    const state = loadGame(mapId);
+    return state ? [{ mapId, nationName: savedNationName(mapId) ?? state.playerNation, day: Math.floor(state.time / 1440) + 1 }] : [];
+  });
+}
+
+/** Il nome della nazione non sta nel salvataggio (sta nella mappa, che può non essere quella caricata): si ricorda a parte. */
+export function rememberNation(mapId: string, name: string): void {
+  try {
+    localStorage.setItem(NATIONS_KEY, JSON.stringify({ ...savedNames(), [mapId]: name }));
+  } catch {
+    // Ignorato: si mostrerà la sigla.
+  }
+}
+
+function savedNames(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(NATIONS_KEY) ?? "{}") as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+function savedNationName(mapId: string): string | undefined {
+  return savedNames()[mapId];
+}

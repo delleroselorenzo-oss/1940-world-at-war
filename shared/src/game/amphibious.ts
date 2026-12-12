@@ -9,7 +9,7 @@ import { findSeaRoute, isNavigable } from "../nav/sea.js";
 import type { NavData } from "../nav/types.js";
 import { buildingLevel } from "./buildings.js";
 import type { Mover } from "./movement.js";
-import { closedStraits, mayDock, newFleet } from "./navy.js";
+import { closedStraits, fleetPosition, mayDock, newFleet } from "./navy.js";
 import { logEvent } from "./diplomacy.js";
 import { moverOf, scheduleRoute } from "./movement.js";
 import { provinceIdAt } from "../nav/grid.js";
@@ -40,11 +40,108 @@ export function marchPlan(
   target: LngLat,
   mover: Mover,
 ): { route: Route; seaPlan: SeaPlan | null } | string {
-  const route = planRoute(state, nav, nation, from, target, mover);
+  const route = seaPointAt(nav, target) ? null : planRoute(state, nav, nation, from, target, mover);
   if (route) return { route, seaPlan: null };
   const amphibious = planAmphibious(state, nav, nation, from, target, mover);
   if (typeof amphibious === "string") return amphibious === "Punto non raggiungibile via terra." ? "Punto non raggiungibile via terra (senza attraversare paesi terzi)." : amphibious;
   return { route: amphibious.route, seaPlan: amphibious.plan };
+}
+
+/**
+ * Tutto il viaggio di una marcia con sbarco, per l'anteprima della freccia: dopo la marcia al porto d'imbarco
+ * (`route`), la traversata fino alla costa e il tratto a piedi fino alla meta, con i minuti di imbarco, navigazione,
+ * sbarco e marcia dopo lo sbarco (da sommare all'arrivo al porto). Null se il mare non si passa più.
+ */
+export function seaLegs(state: GameState, nav: NavData, nation: NationId, plan: SeaPlan, mover: Mover): { points: LngLat[]; minutes: number } | null {
+  const i = nav.provinceIds.indexOf(plan.embark);
+  const cell = i >= 0 ? (nav.sea?.harbor[i] ?? -1) : -1;
+  if (cell < 0) return null;
+  const sea = findSeaRoute(nav, cellCenter(nav, cell), plan.landAt, { closedStraits: closedStraits(state, nav, nation) });
+  if (!sea) return null;
+  const walk = flatKm(plan.landPoint, plan.target) < 0.5 ? null : planRoute(state, nav, nation, plan.landPoint, plan.target, mover);
+  const walkMinutes = walk ? scheduleRoute(walk, mover, 0).times.at(-1)! : 0;
+  return {
+    points: plan.atSea ? sea.points : [...sea.points, plan.landPoint, ...(walk ? walk.points.slice(1) : [])],
+    minutes:
+      boardingMinutes(state, plan.embark) +
+      (sea.km / travelKmh(NAVAL.transportKmh)) * 60 +
+      (plan.atSea ? 0 : landingMinutes(state, nav, nation, plan.landAt)) +
+      walkMinutes,
+  };
+}
+
+/** Il punto è in mare aperto (navigabile, fuori dalle province)? Lì l'armata va col trasporto e resta in attesa. */
+export function seaPointAt(nav: NavData, at: LngLat): boolean {
+  if (!nav.sea || provinceIdAt(nav, at)) return false;
+  const cell = cellAt(nav, at);
+  return cell >= 0 && isNavigable(nav, cell);
+}
+
+/**
+ * Dove il trasporto arriva per portare l'armata a `target`: il punto stesso se è in mare (e lì resta), altrimenti il
+ * tratto di costa più vicino alla meta, in territorio dove si può entrare, da cui la meta si raggiunge a piedi.
+ */
+function landingFor(state: GameState, nav: NavData, nation: NationId, target: LngLat, mover: Mover): { landAt: LngLat; landPoint: LngLat; minutes: number; atSea?: boolean } | string {
+  if (seaPointAt(nav, target)) return { landAt: target, landPoint: target, minutes: 0, atSea: true };
+  const targetProvince = provinceIdAt(nav, target);
+  const passable = passableTerritory(state, nav, nation, targetProvince ? state.provinces[targetProvince]?.owner : undefined);
+  // Si sbarca solo dove si può entrare (mai in un paese terzo, come per le marce).
+  const landings = landingPoints(nav, target, LANDING_SEARCH).filter((l) => passable(cellAt(nav, l.landPoint)));
+  if (landings.length === 0) return "Punto non raggiungibile né via terra né dal mare.";
+  // Lo sbarco più vicino alla meta da cui la meta si raggiunge a piedi.
+  for (const l of landings.slice(0, LANDING_CANDIDATES)) {
+    const walk = flatKm(l.landPoint, target) < 0.5 ? { km: 0 } : planRoute(state, nav, nation, l.landPoint, target, mover);
+    if (walk) return { ...l, minutes: (walk.km / mover.speedKmh) * 60 };
+  }
+  return "Nessun tratto di costa da cui raggiungere la meta.";
+}
+
+/**
+ * Nuova meta per un trasporto in mare (in attesa o in navigazione): un punto di mare, dove resterà, o un punto a terra,
+ * dove sbarcherà sulla costa più vicina proseguendo a piedi. Restituisce la rotta e il piano, o il motivo.
+ */
+export function planTransport(
+  state: GameState,
+  nav: NavData,
+  fleet: Fleet,
+  target: LngLat,
+  t: number,
+): { voyage: { points: LngLat[]; times: number[] }; plan: SeaPlan; minutes: number } | string {
+  const tr = fleet.transport;
+  if (!tr) return "Non è un trasporto.";
+  if (tr.phase === "boarding") return "Il trasporto si sta ancora imbarcando.";
+  if (tr.phase === "landing") return "Lo sbarco è già cominciato.";
+  const mover = moverOf(tr.army, false, false);
+  if (!seaPointAt(nav, target) && !provinceIdAt(nav, target)) return "Il trasporto va solo per mare o sbarca sulla costa.";
+  const landing = landingFor(state, nav, fleet.owner, target, mover);
+  if (typeof landing === "string") return landing;
+  const from = fleetPosition(fleet, t);
+  const route = findSeaRoute(nav, from, landing.landAt, { closedStraits: closedStraits(state, nav, fleet.owner) });
+  if (!route) return "Nessuna rotta per mare fin lì (o uno stretto è chiuso dal nemico).";
+  const kmh = travelKmh(NAVAL.transportKmh);
+  const times = [t];
+  for (let i = 1; i < route.points.length; i++) times.push(times[i - 1]! + (flatKm(route.points[i - 1]!, route.points[i]!) / kmh) * 60);
+  const plan: SeaPlan = { embark: tr.embark, landAt: landing.landAt, landPoint: landing.landPoint, target, ...(landing.atSea ? { atSea: true } : {}) };
+  const minutes = times.at(-1)! - t + (landing.atSea ? 0 : landingMinutes(state, nav, fleet.owner, landing.landAt) + landing.minutes);
+  return { voyage: { points: route.points, times }, plan, minutes };
+}
+
+/** Avvia la nuova rotta del trasporto (`planTransport`). Modifica `fleet`. */
+export function startTransport(fleet: Fleet, p: { voyage: { points: LngLat[]; times: number[] }; plan: SeaPlan }): void {
+  const tr = fleet.transport!;
+  fleet.position = p.voyage.points[0]!;
+  fleet.voyage = p.voyage;
+  fleet.port = null;
+  const { atSea: _, ...rest } = tr;
+  fleet.transport = { ...rest, ...p.plan, phase: "sailing", until: p.voyage.times.at(-1)! };
+}
+
+/** Ferma in mare il trasporto in navigazione, che resta lì in attesa di ordini. Modifica `fleet`. */
+export function haltTransport(fleet: Fleet, t: number): void {
+  const at = fleetPosition(fleet, t);
+  fleet.position = at;
+  fleet.voyage = null;
+  fleet.transport = { ...fleet.transport!, landAt: at, landPoint: at, target: at, atSea: true, phase: "afloat", until: t };
 }
 
 /** Porti d'imbarco provati (i più promettenti in linea d'aria). */
@@ -75,20 +172,8 @@ export function landingMinutes(state: GameState, nav: NavData, nation: NationId,
 /** Piano per portare un'armata di `nation` da `from` a `target` passando per il mare, o il motivo per cui non si può. */
 export function planAmphibious(state: GameState, nav: NavData, nation: NationId, from: LngLat, target: LngLat, mover: Mover): AmphibiousPlan | string {
   if (!nav.sea) return "Punto non raggiungibile via terra.";
-  const targetProvince = provinceIdAt(nav, target);
-  const passable = passableTerritory(state, nav, nation, targetProvince ? state.provinces[targetProvince]?.owner : undefined);
-  // Si sbarca solo dove si può entrare (mai in un paese terzo, come per le marce).
-  const landings = landingPoints(nav, target, LANDING_SEARCH).filter((l) => passable(cellAt(nav, l.landPoint)));
-  if (landings.length === 0) return "Punto non raggiungibile né via terra né dal mare.";
-  // Lo sbarco più vicino alla meta da cui la meta si raggiunge a piedi.
-  let landing: { landAt: LngLat; landPoint: LngLat; minutes: number } | null = null;
-  for (const l of landings.slice(0, LANDING_CANDIDATES)) {
-    const walk = flatKm(l.landPoint, target) < 0.5 ? { km: 0 } : planRoute(state, nav, nation, l.landPoint, target, mover);
-    if (!walk) continue;
-    landing = { ...l, minutes: (walk.km / mover.speedKmh) * 60 };
-    break;
-  }
-  if (!landing) return "Nessun tratto di costa da cui raggiungere la meta.";
+  const landing = landingFor(state, nav, nation, target, mover);
+  if (typeof landing === "string") return landing;
 
   const closed = closedStraits(state, nav, nation);
   const ports = nav.provinceIds
@@ -109,9 +194,10 @@ export function planAmphibious(state: GameState, nav: NavData, nation: NationId,
       (route.km / mover.speedKmh) * 60 +
       boardingMinutes(state, p.id) +
       (sea.km / travelKmh(NAVAL.transportKmh)) * 60 +
-      landingMinutes(state, nav, nation, landing.landAt) +
+      (landing.atSea ? 0 : landingMinutes(state, nav, nation, landing.landAt)) +
       landing.minutes;
-    if (!best || minutes < best.minutes) best = { route, plan: { embark: p.id, landAt: landing.landAt, landPoint: landing.landPoint, target }, minutes };
+    if (!best || minutes < best.minutes)
+      best = { route, plan: { embark: p.id, landAt: landing.landAt, landPoint: landing.landPoint, target, ...(landing.atSea ? { atSea: true } : {}) }, minutes };
   }
   return best ?? "Nessun porto da cui imbarcarsi verso la meta (servono un porto tuo o di chi ti concede il passaggio, e una rotta libera).";
 }
@@ -229,7 +315,8 @@ export function transportOps(s: GameState, world: { nav?: NavData }, t: number):
     } else if (tr.phase === "sailing" && fleet.voyage && fleet.voyage.times[fleet.voyage.times.length - 1]! <= t) {
       fleet.position = fleet.voyage.points[fleet.voyage.points.length - 1]!;
       fleet.voyage = null;
-      fleet.transport = { ...tr, phase: "landing", until: t + landingMinutes(s, nav, fleet.owner, tr.landAt) };
+      // Meta in mare: il trasporto resta lì in attesa di ordini.
+      fleet.transport = tr.atSea ? { ...tr, phase: "afloat", until: t } : { ...tr, phase: "landing", until: t + landingMinutes(s, nav, fleet.owner, tr.landAt) };
     } else if (tr.phase === "landing" && tr.until <= t) {
       const province = provinceIdAt(nav, tr.landPoint);
       logEvent(s, { time: t, type: "landing", owner: fleet.owner, at: tr.landPoint, province, provinceOwner: province ? (s.provinces[province]?.owner ?? null) : null });

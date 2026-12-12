@@ -14,6 +14,8 @@ client/src/assets/resources-local/
 
 # Terreno dipinto a tessere (centinaia di MB): si rigenera con npm run build:terrain -w data
 client/public/terrain/
+# (il mondo: npm run fetch:world -w data, poi npm run build:terrain:world -w data)
+client/public/terrain-world-1939/
 # Città disegnate (immagini generate): si rigenerano con npm run build:cities -w data
 client/public/cities/
 

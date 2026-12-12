@@ -35,7 +35,20 @@
       "why": "attraversava l'Oslofjord; da Drammen a Østlandet si passa da Oslo"
     }
   ],
-  "bends": [],
+  "bends": [
+    {
+      "a": "AUT_alta_austria",
+      "b": "AUT_tirolo",
+      "via": [[13.24, 47.49]],
+      "why": "sfiorava la Baviera e l'Austria non raggiungeva il Tirolo; passa da Bischofshofen come la ferrovia vera"
+    },
+    {
+      "a": "FRA_artois",
+      "b": "FRA_lilla",
+      "via": [[2.71, 50.7]],
+      "why": "sfiorava il Belgio e la Francia non raggiungeva Lilla"
+    }
+  ],
   "add": [
     {
       "a": "EST_estonia_occidentale",

@@ -19,7 +19,11 @@ const NATION_DOCTRINES: Record<string, DoctrineId> = {
   HUN: "nazi",
   ROU: "nazi",
   BGR: "nazi",
+  SVK: "nazi",
   SOV: "communist",
+  MNG: "communist",
+  JPN: "japanese",
+  MAN: "japanese",
 };
 
 export function doctrineOf(nation: string): DoctrineId {

@@ -96,7 +96,15 @@ semplice e regole automatiche**.
 3. **Rete**: linee tra le province, grandi fiumi e ponti, ferrovie.
 4. **Mare**: zone, stretti, approdi, rete del mare, porte e convogli (nel mondo il "resto del mondo" del mercato estero
    è in gran parte sulla mappa: da rivedere quali porte restano).
-5. **Terreno dipinto.**
+5. **Terreno dipinto.** **Fatto il 12/12/2026** (`npm run fetch:world -w data` una volta, poi `npm run build:terrain:world -w
+   data`, circa un'ora, o con `-- --cities` solo i pezzi con le città, 10 minuti; tessere in `client/public/terrain-world-1939/`, fuori da git): stesso programma dell'Europa
+   (`build-terrain-tiles.ts --map world-1939`), 407 m per pixel, 192 tessere esatte per un giro del mondo. Idea "modulare":
+   dove stanno le catene e quanto sono alte viene da dati leggeri (altitudine a 1 km, 230 MB invece di 1,1 GB), le creste
+   piccole si ripetono da un campione vero delle Alpi, forti dove c'è rilievo e assenti in pianura (`lib/mountains.ts`).
+   Tipi di terreno dalla copertura MODIS letta secondo la latitudine, con deserto, giungla e savana in più
+   (`lib/worldPaint.ts`). **Province con la città**: una pianta presa dalla libreria delle 88 europee, ingrandita e
+   ritagliata dentro la provincia, con i tetti della regione (`lib/worldCities.ts`). Nel gioco i colori delle nazioni si
+   schiariscono avvicinandosi, così da vicino si vede il terreno (`fillAlpha` in `client/src/map/mapModes.ts`).
 6. **Nazioni**: circa 65 stati indipendenti nel 1933 più le colonie; capi, bandiere, dottrine, carattere dei bot,
    nazioni giocabili.
 7. **Condizioni di partenza** (scenario del 1° giugno 1939, proposta del 6/12/2026, da discutere): eserciti, flotte e
@@ -148,8 +156,7 @@ semplice e regole automatiche**.
    Australia con 40 province e 6 città (Canberra capitale nel Territorio della capitale, ritagliato con `overrides`,
    Sydney, Melbourne, Brisbane, Adelaide, Perth: giocabile come le grandi), Nuova Zelanda con 4 province e 3 città
    (Wellington, Auckland ritagliata con Northland e Waikato, Christchurch).
-   **Da fare**: edifici, capi fuori dall'Europa (fase 6); la grafica che distingue le province con la città e il terreno
-   dipinto del mondo (fase 5).
+   **Da fare**: edifici dello scenario.
 8. **Storia**: eventi e scenari (§13 del game design), dopo.
 
 Dopo la fase 1 la mappa è già guardabile; dopo la 3 è giocabile via terra.
@@ -159,3 +166,13 @@ Dopo la fase 1 la mappa è già guardabile; dopo la 3 è giocabile via terra.
 - Dimensione delle province e numero delle città (si prova e si guarda).
 - Quali colonie sono province del padrone e quali stati a sé (Egitto, Iraq, Manciukuò…).
 - Velocità di movimento: con province molto più grandi forse serve un fattore diverso da `MOVEMENT.speedFactor`.
+
+## Rete di movimento: cose emerse (10/12/2026)
+
+- Il centro di ogni provincia ora sta in una cella della provincia (`centersInTheirCells` in `build-world-1939.ts`):
+  prima 197 città (Brisbane, Pechino, Recife…) avevano il centro in una cella di mare o della provincia accanto e non si
+  raggiungevano via terra.
+- Da fare con la rete vera (fase 3): le enclavi (Canberra dentro la provincia di Sydney) hanno una sola strada, quindi da
+  Canberra verso Melbourne o Perth si passa da Sydney e si torna indietro; le linee dritte tra centri a volte tagliano un
+  paese vicino lungo i confini frastagliati (Vilnius–Grodno passa in Lituania: la Polonia non raggiunge Vilnius); isole e
+  colonie oltremare aspettano gli approdi e il mare (fase 4).

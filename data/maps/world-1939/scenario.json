@@ -2,6 +2,7 @@
  "name": "Mondo, 1° giugno 1939",
  "date": "1939-06-01",
  "note": "Condizioni di partenza della partita storica (docs/mappa-mondo.md, punto 7; formato in shared/src/game/scenario.ts). Terre prese prima del 1939: irrequiete = occupate (restano della nazione d'origine, la rivolta gliele restituisce), tranquille = di casa (già nella mappa). Province scelte per nome, per nazione d'origine o con un'area [lng, lat] che ne contiene il centro. Da fare: armate (un'unità di fanteria = una divisione), flotte, aviazioni, edifici, scorte.",
+ "playable": ["GBR", "FRA", "GER", "ITA", "SOV", "USA", "JPN", "CHN"],
  "occupations": [
   {
    "_note": "Protettorato di Boemia e Moravia (15/3/1939)",

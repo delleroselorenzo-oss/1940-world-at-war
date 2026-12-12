@@ -39,6 +39,9 @@ import {
   type WorkType,
   type GameState,
   type Vision,
+  planRoute,
+  planTransport,
+  seaLegs,
   snapToNetwork,
   attachToSeaNetwork,
   planVoyage,
@@ -69,6 +72,7 @@ import { FleetPanel, type FleetMode } from "./FleetPanel.js";
 import { TradePanel } from "./TradePanel.js";
 import { EventFeed } from "./ui/EventFeed.js";
 import { formatCountdown } from "./ui/format.js";
+import { rememberNation, savedGames } from "./game/storage.js";
 import { NationPicker } from "./ui/NationPicker.js";
 import { OfflineBanner } from "./ui/OfflineBanner.js";
 import { nationBalance } from "./ui/balance.js";
@@ -151,12 +155,16 @@ export function App() {
     );
   return (
     <Game
-      key={map.data.id}
+      key={`${map.data.id}-${choice.fresh}`}
       map={map}
       fresh={choice.fresh}
       onChangeMap={(mapId) => {
         rememberMap(mapId);
         setChoice({ mapId, fresh: true });
+      }}
+      onResume={(mapId) => {
+        rememberMap(mapId);
+        setChoice({ mapId, fresh: false });
       }}
     />
   );
@@ -173,9 +181,15 @@ function Shell({ children, bar }: { children: ReactNode; bar?: ReactNode }) {
   );
 }
 
-function Game({ map, fresh, onChangeMap }: { map: LoadedMap; fresh: boolean; onChangeMap(mapId: string): void }) {
+function Game({ map, fresh, onChangeMap, onResume }: { map: LoadedMap; fresh: boolean; onChangeMap(mapId: string): void; onResume(mapId: string): void }) {
   const game = useLocalGame(map, { fresh });
   const { state } = game;
+  const playing = state?.playerNation;
+  useEffect(() => {
+    if (playing) rememberNation(map.data.id, map.nations.get(playing)?.name ?? playing);
+  }, [map, playing]);
+  // Le partite in corso, per riprenderle dalla Nuova partita (si leggono solo quando si apre).
+  const saved = useMemo(() => (playing ? [] : savedGames(availableMaps())), [playing]);
   const [selection, setSelection] = useState<Selection>(null);
   const [orderError, setOrderError] = useState<string | null>(null);
   // Azione scelta nel pannello dell'armata: il prossimo tocco sulla mappa la esegue.
@@ -415,6 +429,19 @@ function Game({ map, fresh, onChangeMap }: { map: LoadedMap; fresh: boolean; onC
   }, [previewing, selectedArmy?.id, armyMode]);
   const onHoverPoint = useCallback(
     (at: LngLat) => {
+      if (choosingSea && selectedFleet?.transport) {
+        // Trasporto: un punto di mare (resta lì) o la terra (sbarca sulla costa più vicina e prosegue a piedi).
+        const target = snapToNetwork(map.nav, at, at);
+        if (seaHover && flatKm(seaHover, target) < 1) return;
+        setSeaHover(target);
+        if (!state) return;
+        const now = game.nowExact();
+        const p = planTransport(state, map.nav, selectedFleet, target, now);
+        if (typeof p === "string") return setSeaPreview(null);
+        const walk = p.plan.atSea || flatKm(p.plan.landPoint, target) < 0.5 ? null : planRoute(state, map.nav, state.playerNation, p.plan.landPoint, target, moverOf(selectedFleet.transport.army, false, false));
+        setSeaPreview({ points: [...p.voyage.points, ...(p.plan.atSea ? [] : [p.plan.landPoint, ...(walk?.points.slice(1) ?? [])])], eta: now + p.minutes });
+        return;
+      }
       if (choosingSea) {
         const net = map.nav.sea?.network;
         const snapped = net ? (attachToSeaNetwork(net, at)?.at ?? at) : at;
@@ -440,9 +467,14 @@ function Game({ map, fresh, onChangeMap }: { map: LoadedMap; fresh: boolean; onC
       const rail = true;
       const mover = moverOf(selectedArmy, rail, false);
       const plan = marchPlanVia(state, map.nav, state.playerNation, from, via, target, mover);
-      if (typeof plan === "string" || plan.route.km < 0.5) return setPreview(null);
+      if (typeof plan === "string") return setPreview(null);
       const delay = append ? 0 : delayMinutes;
-      setPreview({ points: plan.route.points, eta: scheduleRoute(plan.route, mover, now + delay).times.at(-1)! });
+      const atPort = scheduleRoute(plan.route, mover, now + delay).times.at(-1)!;
+      // Con lo sbarco la freccia continua per mare fino alla costa e poi a piedi fino alla meta.
+      const sea = plan.seaPlan ? seaLegs(state, map.nav, state.playerNation, plan.seaPlan, mover) : null;
+      if (sea) return setPreview({ points: [...plan.route.points, ...sea.points], eta: atPort + sea.minutes });
+      if (plan.route.km < 0.5) return setPreview(null);
+      setPreview({ points: plan.route.points, eta: atPort });
     },
     [previewing, selectedArmy, state, fordChoice, game, armyMode, map, useRail, delayMinutes, choosingSea, seaHover, selectedFleet],
   );
@@ -529,6 +561,7 @@ function Game({ map, fresh, onChangeMap }: { map: LoadedMap; fresh: boolean; onC
       // Una provincia nemica (anche vuota): si bombardano edifici e morale.
       if (choosingTarget) return id ? strike(id) : setOrderError("Tocca un'armata, una flotta o una provincia nemica.");
       // Toccando una provincia costiera la flotta va al suo approdo.
+      if (choosingSea && selectedFleet?.transport) return sailTo(snapToNetwork(map.nav, at, at));
       if (choosingSea) return sailTo((id ? harborOf(map.nav, id) : null) ?? at);
       select(id ? { kind: "province", id } : null);
     },
@@ -1036,7 +1069,9 @@ function Game({ map, fresh, onChangeMap }: { map: LoadedMap; fresh: boolean; onC
         <NationPicker
           map={map}
           maps={availableMaps()}
+          saved={saved}
           onChangeMap={onChangeMap}
+          onResume={onResume}
           onPick={(nation, options) => {
             rememberMap(map.data.id);
             game.start(nation, options);

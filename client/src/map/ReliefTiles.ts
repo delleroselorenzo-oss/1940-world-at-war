@@ -3,7 +3,8 @@ import type { Camera, Viewport } from "./camera.js";
 
 // Terreno dipinto a tessere (data/scripts/build-terrain-tiles.ts), come le mappe online: il livello più largo
 // (1,6 km per pixel) si carica tutto all'inizio e resta sotto; sopra, del livello adatto allo zoom, solo le tessere
-// inquadrate. Le tessere fini che escono dallo schermo si scaricano quando sono troppe.
+// inquadrate. Le tessere fini che escono dallo schermo si scaricano quando sono troppe. Ogni mappa ha la sua cartella
+// (`terrain` l'Europa, `terrain-world-1939` il mondo); sulla mappa che si srotola si guardano tutte le copie in vista.
 
 interface Manifest {
   /** Angolo in alto a sinistra della tessera (0, 0), in km proiettati. */
@@ -39,6 +40,7 @@ export class ReliefTiles {
 
   private constructor(
     private readonly manifest: Manifest,
+    /** Indirizzo della cartella delle tessere, con la barra finale. */
     private readonly base: string,
   ) {
     this.sets = manifest.levels.map((l) => new Set(l.tiles));
@@ -50,19 +52,21 @@ export class ReliefTiles {
   }
 
   /** Le tessere, se sono state generate; altrimenti null (si usa la mappa base del rilievo). */
-  static async open(base: string): Promise<ReliefTiles | null> {
+  static async open(folder: string): Promise<ReliefTiles | null> {
     try {
-      const res = await fetch(`${base}terrain/manifest.json`);
+      const res = await fetch(`${folder}manifest.json`);
       if (!res.ok) return null;
       const manifest = (await res.json()) as Manifest;
-      return manifest.levels?.length ? new ReliefTiles(manifest, base) : null;
+      return manifest.levels?.length ? new ReliefTiles(manifest, folder) : null;
     } catch {
       return null;
     }
   }
 
-  update(cam: Camera, view: Viewport): void {
-    if (this.destroyed) return;
+  /** `cams`: la camera di ogni copia del mondo in vista (una sola se la mappa non si srotola). */
+  update(cams: readonly Camera[], view: Viewport): void {
+    const cam = cams[0];
+    if (this.destroyed || !cam) return;
     this.frame++;
     const { levels } = this.manifest;
     const top = levels.length - 1;
@@ -71,19 +75,21 @@ export class ReliefTiles {
     for (let l = 0; l <= top; l++) if (levels[l]!.km <= kmPerPx) level = l;
     if (level < top) {
       const tileKm = levels[level]!.km * this.manifest.tilePx;
-      const x0 = -cam.x / cam.scale;
-      const y0 = -cam.y / cam.scale;
-      const i0 = Math.floor((x0 - this.manifest.x) / tileKm);
-      const j0 = Math.floor((y0 - this.manifest.y) / tileKm);
-      const i1 = Math.floor((x0 + view.width / cam.scale - this.manifest.x) / tileKm);
-      const j1 = Math.floor((y0 + view.height / cam.scale - this.manifest.y) / tileKm);
       // Dal centro verso i bordi: si vede prima quello che si guarda.
       const wanted: [number, string][] = [];
-      for (let j = j0; j <= j1; j++)
-        for (let i = i0; i <= i1; i++) {
-          const key = `${i}_${j}`;
-          if (this.sets[level]!.has(key)) wanted.push([Math.hypot(i - (i0 + i1) / 2, j - (j0 + j1) / 2), key]);
-        }
+      for (const c of cams) {
+        const x0 = -c.x / c.scale;
+        const y0 = -c.y / c.scale;
+        const i0 = Math.floor((x0 - this.manifest.x) / tileKm);
+        const j0 = Math.floor((y0 - this.manifest.y) / tileKm);
+        const i1 = Math.floor((x0 + view.width / c.scale - this.manifest.x) / tileKm);
+        const j1 = Math.floor((y0 + view.height / c.scale - this.manifest.y) / tileKm);
+        for (let j = j0; j <= j1; j++)
+          for (let i = i0; i <= i1; i++) {
+            const key = `${i}_${j}`;
+            if (this.sets[level]!.has(key)) wanted.push([Math.hypot(i - (i0 + i1) / 2, j - (j0 + j1) / 2), key]);
+          }
+      }
       wanted.sort((a, b) => a[0] - b[0]);
       for (const [, key] of wanted) {
         const tile = this.loaded.get(`${level}/${key}`);
@@ -105,7 +111,7 @@ export class ReliefTiles {
     const id = `${level}/${key}`;
     if (this.loading.has(id)) return;
     this.loading.add(id);
-    const url = `${this.base}terrain/${id}.${this.manifest.format ?? "jpg"}`;
+    const url = `${this.base}${id}.${this.manifest.format ?? "jpg"}`;
     try {
       const texture = await Assets.load<Texture>(url);
       if (this.destroyed) return;

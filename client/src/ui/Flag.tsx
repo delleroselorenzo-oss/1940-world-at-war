@@ -51,6 +51,111 @@ function star(cx: number, cy: number, r: number, fill: string): ReactNode {
 }
 
 const FLAGS: Record<string, ReactNode> = {
+  // Nazioni della mappa del mondo (12/12/2026), com'erano nel 1939 e semplificate allo stesso modo.
+  USA: (
+    <>
+      {horizontal(Array.from({ length: 13 }, (_, i) => (i % 2 === 0 ? "#b22234" : "#fff")))}
+      <rect width={13} height={10.8} fill="#3c3b6e" />
+      {[2, 5.4, 8.8].flatMap((y) => [2, 5, 8, 11].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r={0.7} fill="#fff" />))}
+    </>
+  ),
+  JPN: (
+    <>
+      <rect width={W} height={H} fill="#fff" />
+      <circle cx={15} cy={10} r={6} fill="#bc002d" />
+    </>
+  ),
+  CHN: (
+    <>
+      <rect width={W} height={H} fill="#c8102e" />
+      <rect width={15} height={10} fill="#1d2f6f" />
+      {Array.from({ length: 12 }, (_, i) => (
+        <path key={i} d="M7.5 0.9 L8.2 2.9 H6.8 Z" fill="#fff" transform={`rotate(${i * 30} 7.5 5)`} />
+      ))}
+      <circle cx={7.5} cy={5} r={2} fill="#fff" />
+    </>
+  ),
+  MAN: (
+    <>
+      <rect width={W} height={H} fill="#f6c700" />
+      <rect width={13} height={2.5} fill="#d7141a" />
+      <rect y={2.5} width={13} height={2.5} fill="#1c3f94" />
+      <rect y={5} width={13} height={2.5} fill="#fff" />
+      <rect y={7.5} width={13} height={2.5} fill="#111" />
+    </>
+  ),
+  AUS: (
+    <>
+      <rect width={W} height={H} fill="#012169" />
+      <path d="M0 0 L15 10 M15 0 L0 10" stroke="#fff" strokeWidth={2} />
+      <path d="M7.5 0 V10 M0 5 H15" stroke="#fff" strokeWidth={3} />
+      <path d="M7.5 0 V10 M0 5 H15" stroke="#c8102e" strokeWidth={1.7} />
+      {star(7.5, 15, 2.6, "#fff")}
+      {star(23, 4, 1.4, "#fff")}
+      {star(19.5, 9, 1.4, "#fff")}
+      {star(26.5, 8, 1.4, "#fff")}
+      {star(23, 16, 1.4, "#fff")}
+    </>
+  ),
+  NZL: (
+    <>
+      <rect width={W} height={H} fill="#012169" />
+      <path d="M0 0 L15 10 M15 0 L0 10" stroke="#fff" strokeWidth={2} />
+      <path d="M7.5 0 V10 M0 5 H15" stroke="#fff" strokeWidth={3} />
+      <path d="M7.5 0 V10 M0 5 H15" stroke="#c8102e" strokeWidth={1.7} />
+      {star(23, 4, 1.6, "#c8102e")}
+      {star(19.5, 9, 1.6, "#c8102e")}
+      {star(26.5, 8, 1.6, "#c8102e")}
+      {star(23, 16, 1.6, "#c8102e")}
+    </>
+  ),
+  CAN: (
+    <>
+      <rect width={W} height={H} fill="#c8102e" />
+      <rect width={15} height={10} fill="#012169" />
+      <path d="M0 0 L15 10 M15 0 L0 10" stroke="#fff" strokeWidth={2} />
+      <path d="M7.5 0 V10 M0 5 H15" stroke="#fff" strokeWidth={3} />
+      <path d="M7.5 0 V10 M0 5 H15" stroke="#c8102e" strokeWidth={1.7} />
+      <path d="M20 6 H25 V11 Q25 14 22.5 15 Q20 14 20 11 Z" fill="#f3d27a" />
+    </>
+  ),
+  BRA: (
+    <>
+      <rect width={W} height={H} fill="#009739" />
+      <path d="M15 2 L27 10 L15 18 L3 10 Z" fill="#fedd00" />
+      <circle cx={15} cy={10} r={4} fill="#012169" />
+    </>
+  ),
+  ARG: (
+    <>
+      {horizontal(["#74acdf", "#fff", "#74acdf"])}
+      <circle cx={15} cy={10} r={2} fill="#f6b40e" />
+    </>
+  ),
+  MEX: vertical(["#006341", "#fff", "#c8102e"]),
+  CHL: (
+    <>
+      {horizontal(["#fff", "#d52b1e"])}
+      <rect width={10} height={10} fill="#0039a6" />
+      {star(5, 5, 3, "#fff")}
+    </>
+  ),
+  COL: horizontal(["#fcd116", "#003893", "#ce1126"], [2, 1, 1]),
+  VEN: horizontal(["#ffcc00", "#00247d", "#cf142b"]),
+  PER: vertical(["#d91023", "#fff", "#d91023"]),
+  EGY: (
+    <>
+      <rect width={W} height={H} fill="#00733b" />
+      <circle cx={13} cy={10} r={6} fill="#fff" />
+      <circle cx={15.4} cy={10} r={5} fill="#00733b" />
+      {star(17, 10, 1.8, "#fff")}
+    </>
+  ),
+  ETH: horizontal(["#078930", "#fcdd09", "#da121a"]),
+  IRN: horizontal(["#239f40", "#fff", "#da0000"]),
+  THA: horizontal(["#a51931", "#f4f5f8", "#2d2a4a", "#f4f5f8", "#a51931"], [1, 1, 2, 1, 1]),
+  ZAF: horizontal(["#f58220", "#fff", "#00247d"]),
+  SVK: horizontal(["#fff", "#0b4ea2", "#ee1c25"]),
   GBR: (
     <>
       <rect width={W} height={H} fill="#012169" />

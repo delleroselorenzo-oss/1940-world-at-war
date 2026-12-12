@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { FICTION } from "../data/fiction.js";
 import { ECONOMY, RESOURCE_IDS } from "../data/economy.js";
+import { rulesOf } from "./botMind.js";
+import { opinionOf } from "./diplomacy.js";
 import { createGame } from "./engine.js";
 import { nationProductionPerDay } from "./economy.js";
 import { hasOilWells, provinceResource, vocationOf } from "./fiction.js";
@@ -57,5 +59,24 @@ describe("partita fiction", () => {
     const taken = { ...fiction, provinces: { ...fiction.provinces, A2: { ...fiction.provinces.A2!, owner: "BBB" } } };
     const gain = nationProductionPerDay(world.map, taken, "BBB").money - nationProductionPerDay(world.map, fiction, "BBB").money;
     expect(gain).toBeCloseTo((before!.base.money ?? 0) * ECONOMY.nonCoreFactor, 3);
+  });
+
+  it("le giocabili partono con lo stesso esercito, anche con un numero diverso di città", () => {
+    const { fiction } = games();
+    const army = (n: string) =>
+      Object.values(fiction.armies)
+        .filter((a) => a.owner === n)
+        .flatMap((a) => a.units.map((u) => u.type))
+        .sort();
+    expect(army("AAA")).toEqual(army("BBB"));
+    expect(army("AAA")).toHaveLength(12);
+  });
+
+  it("i bot della fiction non hanno caratteri né simpatie storiche", () => {
+    const { historic, fiction } = games();
+    expect(rulesOf(historic, "GER")).not.toEqual(rulesOf(historic, "SWE"));
+    expect(rulesOf(fiction, "GER")).toEqual(rulesOf(fiction, "SWE"));
+    expect(opinionOf(historic, "GER", "ITA")).toBeGreaterThan(0);
+    expect(opinionOf(fiction, "GER", "ITA")).toBe(0);
   });
 });

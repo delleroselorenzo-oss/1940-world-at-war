@@ -15,12 +15,17 @@
 // Lavora in parallelo (un worker per core). Opzioni:
 //   --area lngW,latS,lngE,latN  solo i pezzi che toccano questo riquadro (prove veloci; i livelli più bassi restano parziali)
 //   --resume                   salta i pezzi già fatti (data/raw/terrain-tiles.progress.json)
+//   --cities                   (mondo) ridipinge solo i pezzi con le città
 //   --repaint                  con --area: ridipinge solo quel riquadro, tiene il resto, rifà i livelli ridotti che lo toccano
 //
 // Formato delle tessere: AVIF (circa metà del JPG a parità di aspetto). Per le prove: TERRAIN_FORMAT=png|jpg|avif,
 // TERRAIN_QUALITY (qualità AVIF), TERRAIN_OUT (cartella al posto di client/public/terrain).
 //
 // Scrive client/public/terrain/<livello>/<i>_<j>.avif e client/public/terrain/manifest.json.
+//
+// --map world-1939 (12/12/2026): la mappa del mondo, stesso programma con altre misure (`WORLD`): 400 m per pixel, altitudine
+// leggera (fetch-world-terrain.ts) con le creste ripetute di lib/mountains.ts, terreni per latitudine (lib/worldPaint.ts),
+// texture quattro volte più grandi, la terra è solo quella delle province. Scrive in client/public/terrain-world-1939/.
 
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { cpus } from "node:os";
@@ -29,7 +34,10 @@ import { fileURLToPath } from "node:url";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import type { FeatureCollection, MultiPolygon, Polygon } from "geojson";
 import sharp from "sharp";
-import { mapProject, mapUnproject } from "@waw/shared";
+import { mapProject, mapUnproject, millerProjection, type LngLat, type MapData } from "@waw/shared";
+import { addMountainDetail, loadMountainDetail, type MountainDetail } from "./lib/mountains.js";
+import { cityPainter, placeCities, planLibrary, type WorldCity } from "./lib/worldCities.js";
+import { worldShares, worldWeights } from "./lib/worldPaint.js";
 import { fbm } from "./lib/noise.js";
 import { decodePng } from "./lib/png.js";
 import { Dem } from "./lib/dem.js";
@@ -53,13 +61,24 @@ import {
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const RAW = join(ROOT, "raw");
-const MAP = join(ROOT, "maps", "europe-1933");
+/** Quale mappa: dalla riga di comando, e ai worker dal principale. */
+const MAP_ID: string = isMainThread ? (process.argv.includes("--map") ? process.argv[process.argv.indexOf("--map") + 1]! : "europe-1933") : (workerData as Shared).mapId;
+const WORLD = MAP_ID === "world-1939";
+const MAP = join(ROOT, "maps", MAP_ID);
+const miller = millerProjection();
+const project = (p: LngLat): [number, number] => (WORLD ? miller.project(p) : mapProject(p));
+const unproject = (p: [number, number]): LngLat => (WORLD ? miller.unproject(p) : mapUnproject(p));
 const TEXTURES = join(ROOT, "textures", "terrain");
-const OUT = process.env.TERRAIN_OUT ?? join(ROOT, "..", "client", "public", "terrain");
-const PROGRESS = join(RAW, "terrain-tiles.progress.json");
+const OUT = process.env.TERRAIN_OUT ?? join(ROOT, "..", "client", "public", WORLD ? `terrain-${MAP_ID}` : "terrain");
+const PROGRESS = join(RAW, WORLD ? `terrain-tiles.${MAP_ID}.progress.json` : "terrain-tiles.progress.json");
 
-/** Lato di un pixel del livello 0, in km proiettati. */
-const PIXEL_KM = 0.1;
+/**
+ * Lato di un pixel del livello 0, in km proiettati. Nel mondo 192 tessere esatte per un giro intero (circa 407 m per pixel):
+ * la mappa si srotola e le tessere combaciano a tutti i livelli.
+ */
+const PIXEL_KM = WORLD ? miller.wrapWidthKm! / (192 * 512) : 0.1;
+/** Le texture e le macchie del terreno si stendono con questa scala (nel mondo quattro volte più grandi). */
+const PAINT_SCALE = PIXEL_KM / 0.1;
 /** Lato delle tessere, in pixel (uguale a ogni livello). */
 const TILE_PX = 512;
 /** Un pezzo di lavoro = 2×2 tessere del livello 0, con un margine per le sfocature dell'altitudine. */
@@ -72,14 +91,17 @@ const FORMAT = (process.env.TERRAIN_FORMAT ?? "avif") as "avif" | "jpg" | "png";
 /** Qualità AVIF (scelta confrontando le tessere con l'originale senza perdite, 5/12/2026). */
 const AVIF_QUALITY = Number(process.env.TERRAIN_QUALITY ?? 65);
 /** Griglia della terra (province, terra fuori gioco), come build-relief.ts. */
-const COARSE_DEG = 0.0125;
-const LANDCOVER_STEP = 0.01;
+const COARSE_DEG = WORLD ? 0.05 : 0.0125;
+const LANDCOVER_STEP = WORLD ? 0.02 : 0.01;
 const SEA: RGB = [0xa9, 0xc4, 0xd4];
 const FOREIGN: RGB = [0xd3, 0xcf, 0xc4];
 /** La terra fuori gioco sfuma nel mare entro questa distanza dai bordi dell'immagine e del riquadro della mappa. */
 const FADE_KM = 280;
 
 interface Shared {
+  mapId: string;
+  /** Città del mondo (lib/worldCities.ts); in Europa le immagini di build-cities.ts. */
+  worldCities: WorldCity[];
   bbox: [number, number, number, number];
   extent: { x: number; y: number; width: number; height: number };
   coarse: SharedArrayBuffer;
@@ -102,29 +124,35 @@ interface Chunk {
 async function main() {
   const args = process.argv.slice(2);
   const areaArg = args.includes("--area") ? args[args.indexOf("--area") + 1]!.split(",").map(Number) : null;
-  const repaint = args.includes("--repaint") && areaArg !== null;
+  const onlyCities = WORLD && args.includes("--cities");
+  const repaint = (args.includes("--repaint") && areaArg !== null) || onlyCities;
   const resume = args.includes("--resume") || repaint;
-  const config = JSON.parse(readFileSync(join(MAP, "config.json"), "utf8")) as { bbox: [number, number, number, number] };
   const extent = JSON.parse(readFileSync(join(MAP, "relief.json"), "utf8")) as Shared["extent"];
-  const bbox = config.bbox;
+  const bbox: Shared["bbox"] = WORLD
+    ? [-180, Math.round(unproject([0, extent.y + extent.height])[1]), 180, Math.round(unproject([0, extent.y])[1])]
+    : (JSON.parse(readFileSync(join(MAP, "config.json"), "utf8")) as { bbox: Shared["bbox"] }).bbox;
 
   console.log("· Terra delle province e fuori gioco");
   const land = new Raster(bbox, COARSE_DEG);
-  const world = JSON.parse(readFileSync(join(RAW, "ne_10m_admin_1_states_provinces.geojson"), "utf8")) as FeatureCollection<Polygon | MultiPolygon>;
-  for (const f of world.features) if (f.geometry) land.fill(f.geometry, 2);
+  // Nel mondo la terra è solo l'unione delle province (docs/mappa-mondo.md): niente terra fuori gioco.
+  if (!WORLD) {
+    const world = JSON.parse(readFileSync(join(RAW, "ne_10m_admin_1_states_provinces.geojson"), "utf8")) as FeatureCollection<Polygon | MultiPolygon>;
+    for (const f of world.features) if (f.geometry) land.fill(f.geometry, 2);
+  }
   const shapes = JSON.parse(readFileSync(join(MAP, "provinces.geojson"), "utf8")) as FeatureCollection<Polygon | MultiPolygon>;
   for (const f of shapes.features) land.fill(f.geometry, 1);
   const coarse = new SharedArrayBuffer(land.width * land.height);
   const codes = new Uint8Array(coarse);
   for (let i = 0; i < codes.length; i++) codes[i] = land.cells[i] === 1 ? 1 : land.cells[i]! > 0 ? 2 : 0;
-  const dropped = dropStrayLand(codes, land.width, land.height, bbox[3], COARSE_DEG, STRAY_LAND_KM);
+  const dropped = WORLD ? 0 : dropStrayLand(codes, land.width, land.height, bbox[3], COARSE_DEG, STRAY_LAND_KM);
   console.log(`  ${dropped} celle di terra sparsa diventano mare`);
 
   console.log("· Copertura del suolo");
-  const coverGrid = new Raster(bbox, LANDCOVER_STEP);
-  const cover = new SharedArrayBuffer(coverGrid.width * coverGrid.height);
+  const coverW = Math.round((bbox[2] - bbox[0]) / LANDCOVER_STEP);
+  const coverH = Math.round((bbox[3] - bbox[1]) / LANDCOVER_STEP);
+  const cover = new SharedArrayBuffer(coverW * coverH);
   const coverCodes = new Uint8Array(cover);
-  const dir = join(RAW, "landcover");
+  const dir = join(RAW, WORLD ? "landcover-world" : "landcover");
   for (const name of (await import("node:fs")).readdirSync(dir)) {
     const [lng0, lat0] = name.replace(".png", "").split("_").map(Number) as [number, number];
     const img = decodePng(readFileSync(join(dir, name)));
@@ -135,14 +163,15 @@ async function main() {
         if (img.channels === 4 && img.data[o + 3] === 0) continue;
         const code = LANDCOVER_CODE.get(`${img.data[o]},${img.data[o + 1]},${img.data[o + 2]}`);
         if (!code) continue;
-        const cell = coverGrid.indexOf(lng0 + (px + 0.5) * LANDCOVER_STEP, top - (py + 0.5) * LANDCOVER_STEP);
-        if (cell >= 0) coverCodes[cell] = code;
+        const col = Math.floor((lng0 + (px + 0.5) * LANDCOVER_STEP - bbox[0]) / LANDCOVER_STEP);
+        const row = Math.floor((bbox[3] - top + (py + 0.5) * LANDCOVER_STEP) / LANDCOVER_STEP);
+        if (col >= 0 && row >= 0 && col < coverW && row < coverH) coverCodes[row * coverW + col] = code;
       }
   }
 
   console.log("· Pezzi da dipingere");
-  const shared: Shared = { bbox, extent, coarse, coarseW: land.width, coarseH: land.height, cover, coverW: coverGrid.width, coverH: coverGrid.height };
-  const nx = Math.ceil(extent.width / CHUNK_KM);
+  const shared: Shared = { mapId: MAP_ID, worldCities: WORLD ? worldCities(shapes) : [], bbox, extent, coarse, coarseW: land.width, coarseH: land.height, cover, coverW, coverH };
+  const nx = Math.ceil(extent.width / CHUNK_KM - 1e-6);
   const ny = Math.ceil(extent.height / CHUNK_KM);
   const done = new Map<string, [number, number][]>(resume && existsSync(PROGRESS) ? Object.entries(JSON.parse(readFileSync(PROGRESS, "utf8"))) : []);
   if (!resume) {
@@ -151,7 +180,7 @@ async function main() {
     done.clear();
   }
   mkdirSync(join(OUT, "0"), { recursive: true });
-  const area = areaArg ? ([mapProject([areaArg[0]!, areaArg[1]!]), mapProject([areaArg[2]!, areaArg[3]!]), mapProject([areaArg[0]!, areaArg[3]!]), mapProject([areaArg[2]!, areaArg[1]!])] as [number, number][]) : null;
+  const area = areaArg ? ([project([areaArg[0]!, areaArg[1]!]), project([areaArg[2]!, areaArg[3]!]), project([areaArg[0]!, areaArg[3]!]), project([areaArg[2]!, areaArg[1]!])] as [number, number][]) : null;
   const chunks: Chunk[] = [];
   for (let cj = 0; cj < ny; cj++)
     for (let ci = 0; ci < nx; ci++) {
@@ -164,12 +193,14 @@ async function main() {
         const maxY = Math.max(...area.map((p) => p[1]));
         if (x0 + CHUNK_KM < minX || x0 > maxX || y0 + CHUNK_KM < minY || y0 > maxY) continue;
       }
+      if (onlyCities && !shared.worldCities.some((c) => c.x + 90 > x0 && c.x - 90 < x0 + CHUNK_KM && c.y + 90 > y0 && c.y - 90 < y0 + CHUNK_KM)) continue;
       if (done.has(`${ci}_${cj}`) && !repaint) continue;
       let province = false;
       let any = false;
-      for (let y = -3; y <= CHUNK_KM + 3 && !province; y += 1.5)
-        for (let x = -3; x <= CHUNK_KM + 3; x += 1.5) {
-          const [lng, lat] = mapUnproject([x0 + x, y0 + y]);
+      const probe = 1.5 * PAINT_SCALE;
+      for (let y = -2 * probe; y <= CHUNK_KM + 2 * probe && !province; y += probe)
+        for (let x = -2 * probe; x <= CHUNK_KM + 2 * probe; x += probe) {
+          const [lng, lat] = unproject([x0 + x, y0 + y]);
           const i = land.indexOf(lng, lat);
           const c = i < 0 ? 0 : codes[i]!;
           if (c > 0) any = true;
@@ -232,9 +263,7 @@ async function main() {
     mkdirSync(join(OUT, String(level)), { recursive: true });
     const have = new Set(levels[level - 1]);
     const rebuilt = new Set<string>();
-    for (const [key, [pi, pj]] of parents) {
-      if (![0, 1, 2, 3].some((q) => changed.has(`${pi * 2 + (q & 1)}_${pj * 2 + (q >> 1)}`))) continue;
-      rebuilt.add(key);
+    const reduce = async (key: string, pi: number, pj: number) => {
       const rgba = new Uint8Array(TILE_PX * TILE_PX * 4);
       for (let p = 0; p < TILE_PX * TILE_PX; p++) rgba.set([...SEA, 255], p * 4);
       for (let q = 0; q < 4; q++) {
@@ -251,7 +280,19 @@ async function main() {
             }
       }
       await writeTile(join(OUT, String(level), key), rgba);
-    }
+    };
+    const todo = [...parents].filter(([, [pi, pj]]) => [0, 1, 2, 3].some((q) => changed.has(`${pi * 2 + (q & 1)}_${pj * 2 + (q >> 1)}`)));
+    for (const [key] of todo) rebuilt.add(key);
+    // Otto alla volta: leggere e scrivere gli AVIF prende quasi tutto il tempo, e lo fanno altri thread.
+    let at = 0;
+    await Promise.all(
+      Array.from({ length: 8 }, async () => {
+        while (at < todo.length) {
+          const [key, [pi, pj]] = todo[at++]!;
+          await reduce(key, pi, pj);
+        }
+      }),
+    );
     levels.push([...parents.keys()].sort());
     changed = rebuilt;
     console.log(`  livello ${level}: ${parents.size} tessere (${rebuilt.size} rifatte)`);
@@ -263,6 +304,53 @@ async function main() {
   console.log(`  livello 0: ${levels[0]!.length} tessere · fatto in ${((Date.now() - started) / 60000).toFixed(1)} min`);
 }
 
+/** Città del mondo: pianta, posto e grandezza (superficie della provincia come si vede sulla mappa). */
+function worldCities(shapes: FeatureCollection<Polygon | MultiPolygon>): WorldCity[] {
+  const load = (id: string) => JSON.parse(readFileSync(join(ROOT, "maps", id, "map.json"), "utf8")) as MapData;
+  const area = new Map<string, number>();
+  const rings = new Map<string, [number, number][][]>();
+  for (const f of shapes.features) {
+    let sum = 0;
+    for (const poly of f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates) {
+      const pts = poly[0]!.map((q) => project(q as LngLat));
+      let a = 0;
+      for (let i = 1; i < pts.length; i++) a += pts[i - 1]![0] * pts[i]![1] - pts[i]![0] * pts[i - 1]![1];
+      sum += Math.abs(a) / 2;
+      const id = (f.properties as { id: string }).id;
+      rings.set(id, [...(rings.get(id) ?? []), pts]);
+    }
+    area.set((f.properties as { id: string }).id, sum);
+  }
+  const library = planLibrary(RAW, load("europe-1933"));
+  console.log(`  piante intere: ${Object.entries(library).map(([k, v]) => `${k} ${v.length} (${v.filter((p) => p.full >= 7).length} grandi)`).join(", ")}`);
+  // Confini con le altre province (non le coste), un punto ogni 3 km circa.
+  const lines = new Map<string, [number, number][]>();
+  const { borders } = JSON.parse(readFileSync(join(MAP, "borders.json"), "utf8")) as { borders: { a: string; b: string; points: LngLat[] }[] };
+  for (const { a, b, points } of borders) {
+    if (!a || !b) continue;
+    const pts = points.map(project);
+    for (let i = 1; i < pts.length; i++) {
+      const [p, q] = [pts[i - 1]!, pts[i]!];
+      const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 3));
+      for (let k = 0; k <= n; k++) for (const id of [a, b]) {
+        const line = lines.get(id) ?? [];
+        if (k === 0) lines.set(id, line);
+        line.push([p[0] + ((q[0] - p[0]) * k) / n, p[1] + ((q[1] - p[1]) * k) / n]);
+      }
+    }
+  }
+  const inside = (id: string, x: number, y: number) =>
+    (rings.get(id) ?? []).some((r) => {
+      let odd = false;
+      for (let i = 1; i < r.length; i++) {
+        const [p, q] = [r[i - 1]!, r[i]!];
+        if (p[1] > y !== q[1] > y && x < p[0] + ((y - p[1]) / (q[1] - p[1])) * (q[0] - p[0])) odd = !odd;
+      }
+      return odd;
+    });
+  return placeCities(load(MAP_ID), library, project, (id) => area.get(id) ?? 0, (id) => lines.get(id) ?? [], inside);
+}
+
 // ——— Worker: dipinge un pezzo alla volta ———
 
 async function worker() {
@@ -271,9 +359,12 @@ async function worker() {
   const shared = workerData as Shared;
   const coarse = new Uint8Array(shared.coarse);
   const cover = new Uint8Array(shared.cover);
-  const textures = CLASSES.map((k) => loadTexture(TEXTURES, k, PIXEL_KM));
+  const textures = CLASSES.map((k) => loadTexture(TEXTURES, k, PIXEL_KM / PAINT_SCALE));
   const city = loadCities();
-  const shapes = (JSON.parse(readFileSync(join(MAP, "provinces.geojson"), "utf8")) as FeatureCollection<Polygon | MultiPolygon>).features.map((f) => ({ geometry: f.geometry, box: boxOf(f.geometry) }));
+  const world = { cities: shared.worldCities, paint: cityPainter(RAW) };
+  const cityValue = new Map(shared.worldCities.map((c) => [c.id, c.value]));
+  const mountains = WORLD ? await loadMountainDetail() : null;
+  const shapes = (JSON.parse(readFileSync(join(MAP, "provinces.geojson"), "utf8")) as FeatureCollection<Polygon | MultiPolygon>).features.map((f) => ({ geometry: f.geometry, box: boxOf(f.geometry), value: cityValue.get((f.properties as { id: string }).id) ?? 1 }));
   const dem10 = new Dem(10, 300);
   const dem7 = new Dem(7, 200);
   const queue: Chunk[] = [];
@@ -283,7 +374,7 @@ async function worker() {
     busy = true;
     while (queue.length) {
       const chunk = queue.shift()!;
-      const tiles = await paintChunk(chunk, shared, coarse, cover, textures, city, shapes, chunk.province ? dem10 : dem7);
+      const tiles = await paintChunk(chunk, shared, coarse, cover, textures, city, shapes, chunk.province && !WORLD ? dem10 : dem7, mountains, world);
       parentPort!.postMessage({ ci: chunk.ci, cj: chunk.cj, tiles });
     }
     busy = false;
@@ -301,8 +392,10 @@ async function paintChunk(
   cover: Uint8Array,
   textures: Texture[],
   city: ReturnType<typeof loadCities>,
-  shapes: { geometry: Polygon | MultiPolygon; box: [number, number, number, number] }[],
+  shapes: { geometry: Polygon | MultiPolygon; box: [number, number, number, number]; value: number }[],
   dem: Dem,
+  mountains: MountainDetail | null,
+  world: { cities: WorldCity[]; paint: ReturnType<typeof cityPainter> },
 ): Promise<[number, number][]> {
   const { bbox, extent } = shared;
   const E = CHUNK_PX + 2 * MARGIN;
@@ -314,7 +407,7 @@ async function paintChunk(
   let box: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
   for (let py = 0; py < E; py++)
     for (let px = 0; px < E; px++) {
-      const [lng, lat] = mapUnproject([ox + (px + 0.5) * PIXEL_KM, oy + (py + 0.5) * PIXEL_KM]);
+      const [lng, lat] = unproject([ox + (px + 0.5) * PIXEL_KM, oy + (py + 0.5) * PIXEL_KM]);
       const i = py * E + px;
       lngs[i] = lng;
       lats[i] = lat;
@@ -337,22 +430,26 @@ async function paintChunk(
 
   // Province: griglia fine (circa 150 m) con le sole forme che toccano il pezzo; nel pezzo vero 4 punti per pixel.
   const prov = new Float32Array(n);
+  /** Provincia con la città sotto il pixel (mondo), 0 altrove. */
+  const within = new Uint16Array(n);
   if (province) {
-    const fine = new Raster([box[0] - 0.01, box[1] - 0.01, box[2] + 0.01, box[3] + 0.01], 0.0015);
-    for (const s of shapes) if (s.box[0] <= fine.bbox[2] && s.box[2] >= fine.bbox[0] && s.box[1] <= fine.bbox[3] && s.box[3] >= fine.bbox[1]) fine.fill(s.geometry, 1);
+    const fine = new Raster([box[0] - 0.01, box[1] - 0.01, box[2] + 0.01, box[3] + 0.01], WORLD ? 0.0035 : 0.0015);
+    for (const s of shapes) if (s.box[0] <= fine.bbox[2] && s.box[2] >= fine.bbox[0] && s.box[1] <= fine.bbox[3] && s.box[3] >= fine.bbox[1]) fine.fill(s.geometry, s.value);
     const q = PIXEL_KM / 4;
     for (let py = 0; py < E; py++)
       for (let px = 0; px < E; px++) {
         const i = py * E + px;
         const inner = px >= MARGIN && py >= MARGIN && px < E - MARGIN && py < E - MARGIN;
         if (!inner) {
-          prov[i] = fine.valueAt(lngs[i]!, lats[i]!) === 1 ? 1 : 0;
+          prov[i] = fine.valueAt(lngs[i]!, lats[i]!) > 0 ? 1 : 0;
           continue;
         }
         let s = 0;
         for (const [dx, dy] of [[-q, -q], [q, -q], [-q, q], [q, q]] as const) {
-          const [lng, lat] = mapUnproject([ox + (px + 0.5) * PIXEL_KM + dx, oy + (py + 0.5) * PIXEL_KM + dy]);
-          if (fine.valueAt(lng, lat) === 1) s++;
+          const [lng, lat] = unproject([ox + (px + 0.5) * PIXEL_KM + dx, oy + (py + 0.5) * PIXEL_KM + dy]);
+          const v = fine.valueAt(lng, lat);
+          if (v > 0) s++;
+          if (v > 1) within[i] = v;
         }
         prov[i] = s / 4;
       }
@@ -361,10 +458,16 @@ async function paintChunk(
   // Altitudine solo sulla terra (in mare 0).
   const isLand = (i: number) => prov[i]! > 0 || foreign[i]! > 0.02;
   const need = new Set<number>();
-  for (let i = 0; i < n; i++) if (isLand(i)) need.add(dem.tileOf(lngs[i]!, lats[i]!));
+  for (let i = 0; i < n; i++)
+    if (isLand(i)) {
+      need.add(dem.tileOf(lngs[i]!, lats[i]!));
+      // Nel mondo le tessere sono larghe come il pezzo: servono anche le vicine, per i punti sul bordo.
+      if (WORLD && i % 7 === 0) for (const d of [-0.03, 0.03]) for (const g of [-0.02, 0.02]) need.add(dem.tileOf(clampTo(lngs[i]! + d, -179.999, 179.999), lats[i]! + g));
+    }
   await dem.ensure(need);
   const h = new Float32Array(n);
   for (let i = 0; i < n; i++) if (isLand(i)) h[i] = Math.max(0, dem.at(lngs[i]!, lats[i]!));
+  if (mountains) addMountainDetail(mountains, h, E, E, ci * CHUNK_PX - MARGIN, cj * CHUNK_PX - MARGIN);
   const hs = blurred(h, E, E, 0.8);
   const hBig = blurred(h, E, E, 6);
 
@@ -382,6 +485,8 @@ async function paintChunk(
 
   // Città che arrivano in questo pezzo.
   const near = city.places.filter((t) => t.x + t.width >= ox && t.x <= ox + E * PIXEL_KM && t.y + t.height >= oy && t.y <= oy + E * PIXEL_KM);
+  const reach = E * PIXEL_KM;
+  const nearWorld = world.cities.filter((c) => c.x + c.r * 1.4 >= ox && c.x - c.r * 1.4 <= ox + reach && c.y + c.r * 1.4 >= oy && c.y - c.r * 1.4 <= oy + reach);
   const w = new Float64Array(K);
   const vw = new Float64Array(3);
   const tiles: [number, number][] = [];
@@ -415,18 +520,25 @@ async function paintChunk(
             const slope = Math.hypot((hs[i + 1]! - hs[i - 1]!) / step, (hs[i + E]! - hs[i - E]!) / step);
             for (let k = 0; k < K; k++) w[k] = cv.at(k, lng, lat);
             const water = cv.at(K, lng, lat);
-            terrainWeights(w, lat, e, slope, X, Y);
-            variantWeights(X, Y, vw);
+            const Xp = X / PAINT_SCALE;
+            const Yp = Y / PAINT_SCALE;
+            if (WORLD) worldWeights(w, lat, e, slope, Xp, Yp);
+            else terrainWeights(w, lat, e, slope, X, Y);
+            variantWeights(Xp, Yp, vw);
             let p: RGB = [0, 0, 0];
-            for (let k = 0; k < K; k++) if (w[k]! >= 0.004) addTexture(textures[k]!, k, X, Y, vw, w[k]!, p);
+            for (let k = 0; k < K; k++) if (w[k]! >= 0.004) addTexture(textures[k]!, k, Xp, Yp, vw, w[k]!, p);
             // Variazioni ampie di tono (decine di km): spezzano ancora la ripetizione.
-            const tone = 1 + 0.06 * fbm(X / 30, Y / 30, 2, 0, 71);
-            const warm = 5 * fbm(X / 45, Y / 45, 2, 0, 73);
+            const tone = 1 + 0.06 * fbm(Xp / 30, Yp / 30, 2, 0, 71);
+            const warm = 5 * fbm(Xp / 45, Yp / 45, 2, 0, 73);
             const shade = clampTo(1 + (shadeAt(hs, i, 1.7) - 1) * 0.85, 0.42, 1.3) * clampTo(1 + (shadeAt(hBig, i, 5) - 1) * 0.3, 0.75, 1.12);
             p = [(p[0] * tone + warm) * shade, p[1] * tone * shade, (p[2] * tone - warm) * shade];
             if (near.length) p = paintCity(p, city, near, X, Y, shade);
+            if (within[i]) {
+              const c = nearWorld.find((c) => c.value === within[i]);
+              if (c) p = world.paint(p, c, X, Y, PIXEL_KM, shade, slope);
+            }
             // Laghi (dalla copertura): stesso colore del mare.
-            p = mix(p, SEA, smoothstep(0.45, 0.6, water + 0.15 * fbm(X / 2, Y / 2, 2, 0, 75)));
+            p = mix(p, SEA, smoothstep(0.45, 0.6, water + 0.15 * fbm(Xp / 2, Yp / 2, 2, 0, 75)));
             c = mix(c, p, prov[i]!);
           }
           if (c !== SEA) anyLand = true;
@@ -455,9 +567,12 @@ function coverShares(cover: Uint8Array, shared: Shared, box: [number, number, nu
   const gw = gx1 - gx0 + 1;
   const gh = gy1 - gy0 + 1;
   const shares = Array.from({ length: K + 1 }, () => new Float32Array(gw * gh));
+  const latShares = new Float32Array(K + 1);
   for (let y = 0; y < gh; y++)
     for (let x = 0; x < gw; x++) {
-      const s = COVER_SHARES[cover[(gy0 + y) * shared.coverW + gx0 + x]!]!;
+      const code = cover[(gy0 + y) * shared.coverW + gx0 + x]!;
+      if (WORLD) worldShares(code, bbox[3] - (gy0 + y + 0.5) * LANDCOVER_STEP, latShares);
+      const s = WORLD ? latShares : COVER_SHARES[code]!;
       for (let k = 0; k <= K; k++) shares[k]![y * gw + x] = s[k]!;
     }
   const soft = shares.map((s) => blurred(s, gw, gh, 1.2));
@@ -484,7 +599,7 @@ function coverShares(cover: Uint8Array, shared: Shared, box: [number, number, nu
  */
 function loadCities() {
   const file = join(ROOT, "..", "client", "public", "cities", "manifest.json");
-  const manifest = existsSync(file)
+  const manifest = !WORLD && existsSync(file)
     ? (JSON.parse(readFileSync(file, "utf8")) as { pixelKm: number; cities: { id: string; x: number; y: number; width: number; height: number }[] })
     : { pixelKm: 0.04, cities: [] };
   const cache = new Map<string, { width: number; height: number; data: Uint8Array } | null>();

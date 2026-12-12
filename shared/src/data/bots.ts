@@ -41,10 +41,11 @@ export const PERSONALITIES: Record<BotPersonality, PersonalityRules> = {
   neutral: { war: -1000, warRatio: Infinity, alliance: 70, passage: 60, sharedVision: 40, embargo: -60, toll: -30, seize: -1000, truceHours: 6, peaceDays: 1, fear: 2 },
 };
 
-/** Carattere di partenza per nazione (le altre: prudenti). Cambierà con gli eventi della partita storica. */
+/** Carattere di partenza per nazione nella partita storica (le altre: prudenti). Cambierà con gli eventi. */
 const NATION_PERSONALITIES: Record<string, BotPersonality> = {
   GER: "aggressive",
   SOV: "aggressive",
+  JPN: "aggressive",
   ITA: "opportunist",
   HUN: "opportunist",
   BGR: "opportunist",
@@ -58,7 +59,11 @@ const NATION_PERSONALITIES: Record<string, BotPersonality> = {
   ESP: "neutral",
 };
 
-export function personalityOf(nation: string): BotPersonality {
+/** Nella fiction la storia non conta: tutti con lo stesso carattere (12/12/2026). */
+const FICTION_PERSONALITY: BotPersonality = "opportunist";
+
+export function personalityOf(nation: string, mode: "historic" | "fiction" = "historic"): BotPersonality {
+  if (mode === "fiction") return FICTION_PERSONALITY;
   return NATION_PERSONALITIES[nation] ?? "cautious";
 }
 

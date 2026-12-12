@@ -120,17 +120,39 @@ export function createGame(map: MapData, options: NewGameOptions, economy: Econo
     state.nations[n.id] = { stock };
   }
   if (options.mode === "fiction") applyFiction(state, map, economy);
-  // Armate iniziali: una nella capitale e una in ogni altra città.
+  // Armate iniziali: una nella capitale e una in ogni altra città. Nella fiction le giocabili hanno lo stesso esercito
+  // (12/12/2026): capitale e altre 4 città; chi ha più città ne lascia senza, chi ne ha meno ha il resto nella capitale.
+  const equal = options.mode === "fiction" ? equalArmies(map, state.victory!.playable) : null;
   for (const p of map.provinces) {
     if (p.type !== "urban") continue;
-    const units = p.isCapital ? STARTING_ARMIES.capital : STARTING_ARMIES.city;
+    const packs = equal?.has(p.nation) ? (equal.get(p.nation)!.get(p.id) ?? 0) : 1;
+    if (packs === 0) continue;
     const army = newArmy(state, p.nation, p.center);
-    for (const [type, count] of Object.entries(units) as [UnitTypeId, number][])
-      for (let i = 0; i < count; i++) army.units.push(newUnit(state, type));
+    const add = (units: Partial<Record<UnitTypeId, number>>) => {
+      for (const [type, count] of Object.entries(units) as [UnitTypeId, number][])
+        for (let i = 0; i < count; i++) army.units.push(newUnit(state, type));
+    };
+    add(p.isCapital ? STARTING_ARMIES.capital : STARTING_ARMIES.city);
+    for (let i = 1; i < packs; i++) add(STARTING_ARMIES.city);
   }
   // Partita storica su una mappa con lo scenario (il mondo al 1° giugno 1939): le condizioni vere di quel giorno.
   if (options.mode !== "fiction" && map.scenario) applyScenario(state, map, map.scenario, options.nav);
   return state;
+}
+
+/** Quante armate di partenza (la sua più quelle "di città" in più) vanno in ogni città delle nazioni giocabili della fiction. */
+function equalArmies(map: MapData, playable: readonly NationId[]): Map<NationId, Map<string, number>> {
+  const out = new Map<NationId, Map<string, number>>();
+  for (const nation of playable) {
+    const cities = map.provinces
+      .filter((p) => p.nation === nation && p.type === "urban")
+      .sort((a, b) => Number(b.isCapital) - Number(a.isCapital) || b.population - a.population || (a.id < b.id ? -1 : 1));
+    if (cities.length === 0) continue;
+    const packs = new Map(cities.slice(0, VICTORY.playableMinCities).map((p) => [p.id, 1]));
+    packs.set(cities[0]!.id, 1 + Math.max(0, VICTORY.playableMinCities - cities.length));
+    out.set(nation, packs);
+  }
+  return out;
 }
 
 /** Cosa serve al motore: la mappa e, se c'è, la rete di movimento (per confini e territorio). */

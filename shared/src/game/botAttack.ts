@@ -22,7 +22,7 @@ import { knowsComposition } from "./vision.js";
 
 /** Le decisioni d'attacco di `bot` al minuto `t`, in ordine. */
 export function attackOrders(state: GameState, world: { map: MapData; nav: NavData }, bot: NationId, t: number): Order[] {
-  if (personalityOf(bot) === "neutral") return [];
+  if (personalityOf(bot, state.mode) === "neutral") return [];
   const situation = botSituation(state, world, bot, t);
   const { danger, centres, idle, vision, enemies, enemyAt, cities, spare } = situation;
   if (danger !== "war" || !vision) return [];

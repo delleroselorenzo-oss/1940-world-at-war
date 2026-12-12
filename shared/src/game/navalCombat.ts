@@ -255,7 +255,7 @@ export function navalFight(s: GameState, world: { map: MapData; nav?: NavData },
     // Si misura dal punto a terra dove l'armata sale a bordo o mette piede (il trasporto è in mare lì accanto).
     const shore = (f: Fleet) => (f.transport!.phase === "landing" ? f.transport!.landPoint : f.transport!.army.position);
     const target = fleets.find(
-      (f) => f.transport && f.transport.phase !== "sailing" && atWar(s, a.owner, f.owner) && flatKm(here, shore(f)) <= COMBAT.contactKm,
+      (f) => f.transport && (f.transport.phase === "boarding" || f.transport.phase === "landing") && atWar(s, a.owner, f.owner) && flatKm(here, shore(f)) <= COMBAT.contactKm,
     );
     if (!target) continue;
     busy.add(a.id);

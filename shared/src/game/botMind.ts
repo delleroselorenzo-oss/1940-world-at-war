@@ -8,8 +8,8 @@ import type { GameState, ProposalKind } from "./state.js";
 // proposte. Le decisioni di ogni giorno stanno in bots.ts.
 
 /** Regole del carattere della nazione. */
-export function rulesOf(nation: NationId): PersonalityRules {
-  return PERSONALITIES[personalityOf(nation)];
+export function rulesOf(state: Pick<GameState, "mode">, nation: NationId): PersonalityRules {
+  return PERSONALITIES[personalityOf(nation, state.mode)];
 }
 
 /** Forza militare della nazione: armate (attacco e difesa contro i non corazzati, per la vita), navi e aerei. */
@@ -43,7 +43,7 @@ export function powerRatio(state: GameState, a: NationId, b: NationId): number {
 export function fearOf(state: GameState, bot: NationId, other: NationId): number {
   const ratio = powerRatio(state, other, bot);
   if (ratio <= 1) return 0;
-  return Math.min(BOTS.fearMax, Math.log2(ratio) * BOTS.fearPerDouble * rulesOf(bot).fear);
+  return Math.min(BOTS.fearMax, Math.log2(ratio) * BOTS.fearPerDouble * rulesOf(state, bot).fear);
 }
 
 /** Atteggiamento di `bot` verso `other`: opinione più paura (si cede ai forti). */
@@ -78,7 +78,7 @@ function commonEnemy(state: GameState, a: NationId, b: NationId): boolean {
  * risposte e per le proposte che il bot fa da solo.
  */
 export function botWants(state: GameState, bot: NationId, other: NationId, kind: ProposalKind): { yes: boolean; reason: string } {
-  const rules = rulesOf(bot);
+  const rules = rulesOf(state, bot);
   const attitude = attitudeOf(state, bot, other);
   const hours = warHours(state, bot, other);
   switch (kind) {

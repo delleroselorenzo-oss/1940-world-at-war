@@ -161,7 +161,7 @@ function NationList({ map, game, onNation }: { map: LoadedMap; game: GameState; 
               <span className="nation-list-text">
                 <strong>{n.name}</strong>
                 <span className="muted small">
-                  {leader?.name ?? ""} · {isHuman(game, n.id) ? "giocatore" : `computer, ${PERSONALITY_NAMES[personalityOf(n.id)]}`}
+                  {leader?.name ?? ""} · {isHuman(game, n.id) ? "giocatore" : `computer, ${PERSONALITY_NAMES[personalityOf(n.id, game.mode)]}`}
                 </span>
               </span>
               <span className="tags">
@@ -433,7 +433,7 @@ function Chat({
       </ul>
       {!isHuman(game, nation) && (
         <p className="muted small">
-          Nazione guidata dal computer, di carattere {PERSONALITY_NAMES[personalityOf(nation)]}: risponde alle proposte (non ai messaggi) e
+          Nazione guidata dal computer, di carattere {PERSONALITY_NAMES[personalityOf(nation, game.mode)]}: risponde alle proposte (non ai messaggi) e
           ogni giorno a mezzanotte prende le sue decisioni.
         </p>
       )}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LngLat } from "../map/types.js";
-import { flatKm } from "../nav/grid.js";
+import { flatKm, provinceIdAt } from "../nav/grid.js";
 import { straighten } from "../nav/links.js";
 import { networkPoint, snapToNetwork } from "../nav/network.js";
 import { landingPoints, shoreOf } from "./amphibious.js";
@@ -178,6 +178,59 @@ describe("rete fissa tra le province", () => {
     const mover = { speedKmh: 60, boardMinutes: 5, useRail: true, terrain: terrainSpeeds(["infantry"]) };
     const route = planRoute(newGame(world), world.nav, "AAA", A1, cell(17, 2), mover)!;
     expect(route.rail.some((k) => k > 0)).toBe(true);
+  });
+
+  it("toccando il mare la meta è il punto di mare stesso", () => {
+    const { nav } = testWorld({ network: true });
+    expect(snapToNetwork(nav, A1, cell(20, 0))).toEqual(cell(20, 0));
+  });
+
+  it("un'armata mandata in mare si imbarca, ci arriva e resta lì; poi si comanda come trasporto", () => {
+    const world = testWorld({ network: true });
+    const game = newGame(world);
+    const army = { id: "a", owner: "AAA", position: world.map.provinces.find((p) => p.id === "A9")!.center, move: null, attacking: false, halted: null, assault: false, useRail: false, departure: null, task: null, units: [{ id: "u", type: "infantry" as const, hp: 100 }] };
+    const r = applyOrder({ ...game, armies: { a: army } }, world, "AAA", { type: "move", army: "a", target: cell(20, 0) });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    let s = advance(r.state, world, r.state.time + 24 * 60);
+    expect(s.armies.a).toBeUndefined();
+    const fleet = Object.values(s.fleets).find((f) => f.transport)!;
+    expect(fleet.transport!.phase).toBe("afloat");
+    expect(flatKm(fleet.position, cell(20, 0))).toBeLessThan(1);
+    // Di nuovo in mare, poi fermo a metà.
+    const go = applyOrder(s, world, "AAA", { type: "sail", fleet: fleet.id, target: cell(21, 4) });
+    expect(go.ok).toBe(true);
+    if (!go.ok) return;
+    s = advance(go.state, world, go.state.time + 5);
+    const stop = applyOrder(s, world, "AAA", { type: "stopFleet", fleet: fleet.id });
+    expect(stop.ok).toBe(true);
+    if (!stop.ok) return;
+    expect(stop.state.fleets[fleet.id]!.transport!.phase).toBe("afloat");
+    // Sbarco a casa: torna l'armata.
+    const land = applyOrder(stop.state, world, "AAA", { type: "sail", fleet: fleet.id, target: world.map.provinces.find((p) => p.id === "A9")!.center });
+    expect(land.ok).toBe(true);
+    if (!land.ok) return;
+    s = advance(land.state, world, land.state.time + 24 * 60);
+    expect(s.armies.a?.units).toHaveLength(1);
+    expect(s.fleets[fleet.id]).toBeUndefined();
+  });
+
+  it("in treno si scende a metà strada, senza arrivare al centro dopo e tornare indietro", () => {
+    const world = testWorld({ network: true, railway: true });
+    const mover = { speedKmh: 20, boardMinutes: 5, useRail: true, terrain: terrainSpeeds(["infantry"]) };
+    const target = cell(11, 2); // sulla strada A2–A3, poco prima del centro di A3
+    const route = planRoute(newGame(world), world.nav, "AAA", A1, target, mover)!;
+    expect(route.rail.some((k) => k > 0)).toBe(true);
+    expect(passes(route.points, A3)).toBe(false);
+    expect(flatKm(route.points.at(-1)!, target)).toBeLessThan(0.01);
+  });
+
+  it("si arriva a metà di una strada verso un vicino dove non si entra, se il pezzo è di qua dal confine", () => {
+    const world = testWorld({ network: true, neutralBetween: true });
+    const target = cell(8, 2); // in A2, sulla strada verso A3, che qui è di CCC: senza accordi non si entra
+    const route = planRoute(newGame(world), world.nav, "AAA", A1, target)!;
+    expect(route).not.toBeNull();
+    expect(flatKm(route.points.at(-1)!, target)).toBeLessThan(0.01);
   });
 
   it("non si attraversa un paese terzo nemmeno sulla rete", () => {

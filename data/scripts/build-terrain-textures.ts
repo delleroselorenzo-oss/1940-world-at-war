@@ -3,7 +3,7 @@
 // build-relief-detail.ts dall'altitudine). Si possono sostituire con texture disegnate a mano con lo stesso nome
 // (.jpg o .png, quadrate): build-relief-detail.ts le stende con TEXTURE_KM chilometri per lato.
 //
-// Scrive data/textures/terrain/{crops,meadow,forest,scrub,rock,snow}.jpg.
+// Scrive data/textures/terrain/{crops,meadow,forest,scrub,rock,snow}.jpg e, per il mondo, desert, jungle e savanna.
 // Le città sono disegnate a parte (build-cities.ts).
 
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -238,11 +238,54 @@ function snow() {
   render("snow", (x, y) => mix(hex("#dfe5ea"), hex("#f7f8f6"), 0.6 + 0.4 * tileNoise(x, y, 10, 4, 61)));
 }
 
+/** Deserto (mappa del mondo, 12/12/2026): sabbia a dune lunghe e ondulate, con chiazze di ghiaia più scura. */
+function desert() {
+  const sand = hex("#dcc596");
+  const crest = hex("#ead9b0");
+  const shade = hex("#c2a673");
+  const gravel = hex("#b8a37c");
+  render("desert", (x, y) => {
+    // Dune: onde di traverso al vento, piegate da un rumore che si ripete, con il lato in ombra più corto.
+    const bend = 46 * tileNoise(x, y, 4, 3, 71) + 12 * tileNoise(x, y, 14, 2, 72);
+    const w = ((((x + y + bend) / S) * 34) % 1 + 1) % 1;
+    const dune = w < 0.72 ? w / 0.72 : 1 - (w - 0.72) / 0.28;
+    const field = smooth(-0.25, 0.25, tileNoise(x, y, 3, 3, 73));
+    let c = mix(sand, w < 0.72 ? crest : shade, 0.62 * field * (w < 0.72 ? dune : 1 - dune * 0.4));
+    c = mix(c, gravel, 0.6 * smooth(0.12, 0.42, tileNoise(x, y, 5, 4, 74)));
+    return scale(c, 1 + 0.035 * tileNoise(x, y, 64, 2, 75));
+  });
+}
 
+/** Foresta tropicale: chiome fittissime, più scure e più verdi del bosco, con qualche albero emergente chiaro. */
+function jungle() {
+  const greens = ["#3c6444", "#42704a", "#38593f", "#4a7a4c", "#3f6a42"].map(hex);
+  const near = blobIndex([...blobs(16, 0.98, [8, 12], greens, 81), ...blobs(16, 0.7, [6, 10], greens, 87), ...blobs(54, 0.4, [11, 14], ["#5d8c50", "#6a9455"].map(hex), 89)], 64);
+  const ground = hex("#233a2a");
+  render("jungle", (x, y) => {
+    const t = canopy(near, x, y, 16.5);
+    const s = canopy(near, x - 3, y - 3, 16.5);
+    const tone = 1 + 0.09 * tileNoise(x, y, 6, 3, 88);
+    if (t) return scale(s && s.h > t.h + 1.5 ? scale(t.color, 0.8) : t.color, tone);
+    return scale(ground, s ? 0.8 : 1);
+  });
+}
+
+/** Savana: erba gialla e bruciata con acacie sparse. */
+function savanna() {
+  const near = blobIndex(blobs(30, 0.5, [4, 7.5], ["#6f7d45", "#7c874c", "#65733f"].map(hex), 91), 64);
+  const a = hex("#c0ac6a");
+  const b = hex("#a9a262");
+  render("savanna", (x, y) => {
+    const t = canopy(near, x, y, 8.5);
+    const base = scale(mix(a, b, 0.5 + 0.5 * tileNoise(x, y, 7, 4, 92)), 1 + 0.05 * tileNoise(x, y, 64, 2, 93));
+    if (t) return t.color;
+    const s = canopy(near, x - 3, y - 3, 8.5);
+    return s ? scale(base, 0.8) : base;
+  });
+}
+
+// Senza argomenti tutte; con i nomi (`build:textures -- desert jungle`) solo quelle.
+const ALL = { crops, meadow, forest, scrub, rock, snow, desert, jungle, savanna };
+const wanted = process.argv.slice(2);
 console.log(`· Texture provvisorie del terreno in ${OUT}`);
-crops();
-meadow();
-forest();
-scrub();
-rock();
-snow();
+for (const [name, draw] of Object.entries(ALL)) if (wanted.length === 0 || wanted.includes(name)) draw();

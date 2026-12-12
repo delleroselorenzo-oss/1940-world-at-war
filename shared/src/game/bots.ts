@@ -41,7 +41,7 @@ function recentlyRejected(state: GameState, from: NationId, to: NationId, kind: 
 
 /** Le decisioni del giorno di `bot`, in ordine. */
 export function botOrders(state: GameState, map: MapData, bot: NationId, t: number): Order[] {
-  const rules = rulesOf(bot);
+  const rules = rulesOf(state, bot);
   const orders: Order[] = [];
   const near = borders(state, map).get(bot) ?? new Set<NationId>();
   const others = Object.keys(state.nations)

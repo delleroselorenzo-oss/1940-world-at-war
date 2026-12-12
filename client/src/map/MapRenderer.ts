@@ -17,7 +17,7 @@ import { placeLabels, type LabelCandidate } from "./labels.js";
 import { NationLabels } from "./NationLabels.js";
 import type { LoadedMap } from "./loadMap.js";
 import { isNationBorder } from "./nationBorders.js";
-import { FILL_ALPHA, moraleColor, STANDING_COLORS, type MapMode, type Standing } from "./mapModes.js";
+import { fillAlpha, moraleColor, STANDING_COLORS, type MapMode, type Standing } from "./mapModes.js";
 import { nearX, project, unproject, wrapWidthKm } from "./projection.js";
 
 // Disegno della mappa con PixiJS e gestione di mouse, rotella e tocco.
@@ -51,7 +51,8 @@ export interface MapRendererCallbacks {
   onPointerMove(x: number, y: number): void;
 }
 
-const SEA_COLOR = "#a9c4d4";
+/** Il mare come esce dalle tessere del terreno (l'AVIF sposta il blu di un livello): con #a9c4d4 si vedevano i riquadri. */
+const SEA_COLOR = "#a9c4d5";
 const BORDER_COLOR = "#2a2a2a";
 /** Spessore in pixel dei confini tra province (e delle coste), uguale a ogni zoom. */
 const PROVINCE_BORDER_PX = 1.3;
@@ -310,10 +311,15 @@ export class MapRenderer {
     this.world.position.x = x;
   }
 
+  /** La camera come la vede ogni copia del mondo in vista (la prima è la principale). */
+  private copyCams(): Camera[] {
+    return this.copiesInView().map((k) => (k === 0 ? this.cam : { ...this.cam, x: this.cam.x + k * this.wrapW! * this.cam.scale }));
+  }
+
   /** Prima cosa trovata da `find` nella copia principale del mondo o in una di quelle in vista. */
   private inCopies<T>(find: (cam: Camera) => T | null): T | null {
-    for (const k of this.copiesInView()) {
-      const found = find(k === 0 ? this.cam : { ...this.cam, x: this.cam.x + k * this.wrapW! * this.cam.scale });
+    for (const cam of this.copyCams()) {
+      const found = find(cam);
       if (found !== null) return found;
     }
     return null;
@@ -399,8 +405,8 @@ export class MapRenderer {
 
   private async loadRelief(): Promise<void> {
     // Il terreno dipinto a tessere, se è stato generato (build-terrain-tiles.ts); altrimenti la mappa base del rilievo.
-    // Le tessere di client/public/terrain/ sono dell'Europa: le altre mappe (il mondo) per ora usano solo il rilievo base.
-    const tiles = this.map.data.id === "europe-1933" ? await ReliefTiles.open(import.meta.env.BASE_URL) : null;
+    const europe = this.map.data.id === "europe-1933";
+    const tiles = await ReliefTiles.open(`${import.meta.env.BASE_URL}${europe ? "terrain" : `terrain-${this.map.data.id}`}/`);
     if (this.destroyed) {
       tiles?.destroy();
       return;
@@ -411,7 +417,7 @@ export class MapRenderer {
       this.cities.enabled = false;
       this.cities.update(this.cam.scale);
       // Da vicino le città disegnate, nitide, sopra la stessa città dipinta nelle tessere.
-      const sprites = await CitySprites.open(import.meta.env.BASE_URL);
+      const sprites = europe ? await CitySprites.open(import.meta.env.BASE_URL) : null;
       if (this.destroyed) {
         sprites?.destroy();
         return;
@@ -424,7 +430,7 @@ export class MapRenderer {
       }
       this.relief.addChild(tiles.container);
       this.cleanup.push(() => tiles.destroy());
-      tiles.update(this.cam, this.view);
+      tiles.update(this.copyCams(), this.view);
       return;
     }
     const { url, x, y, width, height } = this.map.relief;
@@ -470,7 +476,7 @@ export class MapRenderer {
   private drawFills(): void {
     const fills = this.fills.clear();
     // I colori stanno sopra il rilievo, semitrasparenti; nella modalità Rilievo non ci sono.
-    fills.alpha = FILL_ALPHA[this.style.mode];
+    fills.alpha = fillAlpha(this.style.mode, this.cam.scale, this.wrapW !== undefined);
     if (this.style.mode === "terrain") return;
     for (const shape of this.ordered()) {
       const color = this.fillColor(shape.id);
@@ -568,7 +574,8 @@ export class MapRenderer {
 
   private updateScaleDependent(): void {
     const scale = this.cam.scale;
-    this.reliefTiles?.update(this.cam, this.view);
+    this.fills.alpha = fillAlpha(this.style.mode, scale, this.wrapW !== undefined);
+    this.reliefTiles?.update(this.copyCams(), this.view);
     this.citySprites?.update(this.cam, this.view);
     this.terrain.update(this.cam);
     this.links.update(this.cam, this.view, this.cam.scale);

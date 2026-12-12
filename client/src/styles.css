@@ -772,58 +772,258 @@ button {
 .picker {
   display: flex;
   flex-direction: column;
-  width: min(440px, 100%);
+  width: min(960px, 100%);
   max-height: 100%;
-  padding: 20px;
   border-radius: 14px;
   background: var(--surface);
   box-shadow: var(--shadow);
+  overflow: hidden;
 }
 
 .picker h2 {
-  margin: 0 0 4px;
+  margin: 0;
+  padding: 16px 20px 12px;
   font-size: 20px;
 }
 
-.picker > p {
-  margin: 0 0 12px;
-  font-size: 14px;
+.picker h3 {
+  margin: 18px 0 8px;
+  font-size: 15px;
 }
 
-.picker-list {
+.picker-body {
   flex: 1;
   min-height: 0;
-  margin: 0 -8px;
-  padding: 0;
-  list-style: none;
+  padding: 4px 20px 16px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
-.picker-list button {
+/* Tipo di partita: due riquadri con la figura della mappa. */
+.mode-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.mode-card {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 9px 8px;
+  flex-direction: column;
+  border-radius: 12px;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+
+.mode-card.active {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+
+.mode-card > button[role="radio"] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
   border: 0;
-  border-radius: 8px;
   background: transparent;
   text-align: left;
   cursor: pointer;
 }
 
-.picker-list button:hover {
-  background: var(--bg);
+.mode-card > button[role="radio"]:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
-.picker-name {
-  flex: 1;
-  font-weight: 600;
+.mode-picture {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 128px;
+  padding: 10px 14px;
+  background-position: center;
+  background-size: cover;
+  color: #fff;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 0.9);
+  box-shadow: inset 0 -70px 50px -30px rgb(0 0 0 / 0.65);
 }
 
-.picker-list .muted {
+.mode-picture strong {
+  font-size: 22px;
+  line-height: 1.15;
+}
+
+.mode-card ul {
+  margin: 0;
+  padding: 10px 14px 12px 30px;
   font-size: 13px;
+  line-height: 1.4;
+}
+
+.mode-card li + li {
+  margin-top: 4px;
+}
+
+.mode-missing {
+  margin: 0;
+  padding: 0 14px 12px;
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.mode-resume {
+  padding: 10px 14px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mode-resume:hover {
+  color: var(--accent);
+}
+
+/* Nazioni: capo, bandiera e nome. */
+.nation-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nation-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--bg);
+  text-align: left;
+  cursor: pointer;
+}
+
+.nation-card:hover {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.nation-card.active {
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+
+.nation-text {
+  display: grid;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.nation-text strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.nation-text .flag,
+.playable-list .flag {
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.nation-text > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picker-options {
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+.picker-options summary {
+  padding: 6px 0;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.picker-options summary .muted {
+  font-weight: 400;
+}
+
+.picker-options label[for] {
+  display: block;
+  margin-top: 6px;
+}
+
+.picker-options input[type="range"] {
+  display: block;
+  width: min(420px, 100%);
+  margin: 6px 0 14px;
+}
+
+.playable-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  gap: 4px 12px;
+  margin-top: 8px;
+}
+
+.playable-list label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.picker-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+}
+
+.picker-footer p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.picker-footer .button {
+  margin-left: auto;
+  padding: 10px 18px;
+}
+
+.start-summary {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.start-resources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.start-resources > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.start-resources .vocation {
+  color: var(--accent);
+  font-weight: 700;
 }
 
 .banner {
@@ -2779,42 +2979,6 @@ p.effect {
 
 .victory-chip.lost {
   background: #8c2a22;
-}
-
-/* Nuova partita: soglia di vittoria e nazioni giocabili. */
-.picker-setting {
-  display: grid;
-  gap: 6px;
-  margin: 8px 0 12px;
-  font-size: 13px;
-}
-
-.picker-setting input[type="range"] {
-  width: 100%;
-}
-
-.picker-list li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.picker-list li > button {
-  flex: 1;
-}
-
-.picker-list li.picked > button {
-  outline: 2px solid var(--accent);
-}
-
-.picker-list li > button:disabled {
-  opacity: 0.45;
-}
-
-.picker-check {
-  display: grid;
-  place-items: center;
-  width: 28px;
 }
 
 /* Liste di armate e province (ListsPanel): pannello più largo con una tabella ordinabile. */

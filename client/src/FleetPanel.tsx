@@ -133,7 +133,7 @@ function ConvoyPanel({ map, fleet, game, now, onSelectProvince, onClose, ref }: 
 }
 
 /** Trasporto delle truppe: segue da solo imbarco, navigazione e sbarco; qui si vede a che punto è e chi porta. */
-function TransportPanel({ map, fleet, game, now, onSelectProvince, onClose, ref }: FleetPanelProps) {
+function TransportPanel({ map, fleet, game, now, mode, onMode, onStop, onSelectProvince, onClose, ref }: FleetPanelProps) {
   const [sheet, setSheet] = useState<string | null>(null);
   const tr = fleet.transport!;
   const nation = map.nations.get(fleet.owner);
@@ -148,9 +148,25 @@ function TransportPanel({ map, fleet, game, now, onSelectProvince, onClose, ref 
   const where = seaZoneAt(map.nav, fleetPosition(fleet, now))?.name;
   const units = UNIT_TYPE_IDS.map((t) => ({ type: t, n: tr.army.units.filter((u) => u.type === t).length })).filter((g) => g.n > 0);
   const doctrine = doctrineOf(fleet.owner);
+  // In mare il trasporto si comanda come un'armata: Muovi (un punto di mare, dove resta, o la terra, dove sbarca) e Fermati.
+  const free = tr.phase === "sailing" || tr.phase === "afloat";
+  const commands =
+    mine && free ? (
+      <CommandBar label="Ordini del trasporto" hint={mode === "sail" ? "Tocca un punto di mare (il trasporto resta lì) o la terra (sbarca sulla costa più vicina)" : null}>
+        <CommandButton label="Muovi" tone="move" active={mode === "sail"} onClick={() => onMode(mode === "sail" ? null : "sail")}>
+          {ICONS.sail}
+        </CommandButton>
+        {tr.phase === "sailing" && (
+          <CommandButton label="Fermati" tip="Fermati qui, in mare" onClick={onStop}>
+            {ICONS.stop}
+          </CommandButton>
+        )}
+      </CommandBar>
+    ) : null;
   return (
     <BottomPanel
       ref={ref}
+      commands={commands}
       label="Dettagli trasporto"
       nation={fleet.owner}
       nationName={nation?.name ?? fleet.owner}
@@ -162,6 +178,12 @@ function TransportPanel({ map, fleet, game, now, onSelectProvince, onClose, ref 
         tr.phase === "boarding" ? (
           <>
             Imbarco nel porto di {link(tr.embark)} · parte tra {countdown(tr.until)}
+          </>
+        ) : tr.phase === "afloat" ? (
+          <>In mare{where ? ` · ${where}` : ""} · in attesa di ordini</>
+        ) : tr.phase === "sailing" && tr.atSea ? (
+          <>
+            In navigazione{where ? ` · ${where}` : ""} · resta in mare all'arrivo, tra {countdown(tr.until)}
           </>
         ) : tr.phase === "sailing" ? (
           <>

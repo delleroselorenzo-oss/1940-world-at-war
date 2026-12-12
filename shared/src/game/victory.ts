@@ -32,8 +32,10 @@ export function victoryTarget(state: Pick<GameState, "victory">, map: MapData): 
   return Math.ceil((totalVictoryPoints(map) * pct) / 100);
 }
 
-/** Nazioni giocabili di partenza: quelle con almeno `VICTORY.playableMinCities` città. */
+/** Nazioni giocabili di partenza: quelle scritte nello scenario (le 8 grandi potenze del 1939), altrimenti quelle con almeno `VICTORY.playableMinCities` città. */
 export function defaultPlayable(map: MapData): NationId[] {
+  const listed = map.scenario?.playable?.filter((id) => map.nations.some((n) => n.id === id));
+  if (listed?.length) return listed;
   return map.nations
     .filter((n) => map.provinces.filter((p) => p.nation === n.id && isCity(p)).length >= VICTORY.playableMinCities)
     .map((n) => n.id);

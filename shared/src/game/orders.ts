@@ -34,7 +34,7 @@ import { importCapacityPerDay } from "./trade.js";
 import { seaImportsPerDay, sendTopUpConvoy } from "./convoys.js";
 import { botAnswer } from "./botMind.js";
 import { availableWorks, countRole, workMinutes } from "./works.js";
-import { marchPlan } from "./amphibious.js";
+import { haltTransport, marchPlan, planTransport, startTransport } from "./amphibious.js";
 import { MAX_WAYPOINTS, marchPlanVia, remainingVia, replanMarches, validWaypoints } from "./waypoints.js";
 import { fleetPosition, haltFleet, planVoyage, startVoyage } from "./navy.js";
 import { fleetInBattle } from "./navalCombat.js";
@@ -265,6 +265,14 @@ function isProducible(id: string): id is ProducibleId {
 function sail(state: GameState, nav: NavData, nation: NationId, id: FleetId, target: LngLat): OrderResult {
   const current = state.fleets[id];
   if (!current || current.owner !== nation) return fail("Flotta sconosciuta.");
+  // Il trasporto in mare: verso un altro punto di mare o allo sbarco.
+  if (current.transport) {
+    const p = planTransport(state, nav, current, target, state.time);
+    if (typeof p === "string") return fail(p);
+    const fleet = { ...current };
+    startTransport(fleet, p);
+    return ok({ ...state, fleets: { ...state.fleets, [id]: fleet } });
+  }
   const voyage = planVoyage(state, nav, current, target, state.time);
   if (typeof voyage === "string") return fail(voyage);
   const fleet = { ...current };
@@ -359,7 +367,12 @@ function splitSquadron(state: GameState, nation: NationId, squadronId: SquadronI
 function stopFleet(state: GameState, nation: NationId, id: FleetId): OrderResult {
   const current = state.fleets[id];
   if (!current || current.owner !== nation) return fail("Flotta sconosciuta.");
-  if (current.transport) return fail("Il trasporto segue la sua rotta fino allo sbarco.");
+  if (current.transport) {
+    if (current.transport.phase !== "sailing" || !current.voyage) return fail("Il trasporto si ferma solo mentre naviga.");
+    const fleet = { ...current };
+    haltTransport(fleet, state.time);
+    return ok({ ...state, fleets: { ...state.fleets, [id]: fleet } });
+  }
   if (current.convoy) return fail("Il convoglio segue la sua rotta fino al porto.");
   if (!current.voyage) return fail("La flotta è già ferma.");
   const fleet = { ...current };

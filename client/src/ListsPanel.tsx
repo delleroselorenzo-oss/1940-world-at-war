@@ -291,7 +291,11 @@ function forceRows(map: LoadedMap, game: GameState, now: number, engaged: Readon
           ? `imbarco nel porto di ${provinceName(tr.embark)} · parte ${formatGameTime(tr.until)}`
           : tr.phase === "landing"
             ? `sbarco · a terra ${formatGameTime(tr.until)}`
-            : `in mare verso ${placeOf(tr.landPoint)}${arrival !== null ? ` · sbarco ${formatGameTime(arrival)}` : ""}`;
+            : tr.phase === "afloat"
+              ? "in mare · in attesa di ordini"
+              : tr.atSea
+                ? `in mare${arrival !== null ? ` · arriva ${formatGameTime(arrival)}` : ""}`
+                : `in mare verso ${placeOf(tr.landPoint)}${arrival !== null ? ` · sbarco ${formatGameTime(arrival)}` : ""}`;
       rows.push({
         kind: "fleet",
         id: fleet.id,
