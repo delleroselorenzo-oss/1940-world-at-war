@@ -7,7 +7,6 @@ import {
   type GameState,
   type MapData,
   type NavData,
-  type ResourceAmounts,
   type ResourceId,
   effectiveBuildings,
 } from "@waw/shared";
@@ -63,8 +62,3 @@ export function nationBalance(map: MapData, state: GameState, nation: string, na
 
 export const income = (b: ResourceBalance) => b.provinces + b.imports + b.synthetic;
 export const expenses = (b: ResourceBalance) => b.upkeep + b.importCost + b.syntheticUse;
-
-/** Saldo giornaliero di tutte le risorse. */
-export function netAmounts(balance: Record<ResourceId, ResourceBalance>): ResourceAmounts {
-  return Object.fromEntries(Object.entries(balance).map(([r, b]) => [r, income(b) - expenses(b)])) as ResourceAmounts;
-}

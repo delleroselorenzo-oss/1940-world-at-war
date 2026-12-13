@@ -30,8 +30,3 @@ export function lngDelta(a: LngLat, b: LngLat): number {
 export function lerpLngLat(a: LngLat, b: LngLat, t: number): LngLat {
   return [wrapDeg(a[0] + lngDelta(a, b) * t), a[1] + (b[1] - a[1]) * t];
 }
-
-/** Spostamento in gradi [longitudine, latitudine] da `ref` a `p`, per la via più corta. */
-export function localDelta(ref: LngLat, p: LngLat): [number, number] {
-  return [lngDelta(ref, p), p[1] - ref[1]];
-}

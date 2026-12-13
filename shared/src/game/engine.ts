@@ -6,7 +6,7 @@ import { ENGINEERING } from "../data/engineering.js";
 import { ECONOMY, RESOURCE_IDS, type EconomyConfig } from "../data/economy.js";
 import { MOVEMENT } from "../data/movement.js";
 import { ARMOR_CLASSES, STARTING_ARMIES, UNIT_TYPES, type UnitTypeId } from "../data/units.js";
-import type { LngLat, MapData, NationId, Province, Terrain } from "../map/types.js";
+import type { LngLat, MapData, NationId, Terrain } from "../map/types.js";
 import { cellAt, flatKm, provinceIdAt } from "../nav/grid.js";
 import { networkNode, networkPoint } from "../nav/network.js";
 import { gameBridges } from "../nav/types.js";
@@ -22,7 +22,7 @@ import { BOT_ATTACK, BOT_DEFENSE, BOT_ECONOMY } from "../data/bots.js";
 import { botAttack } from "./botAttack.js";
 import { botEconomy } from "./botEconomy.js";
 import { navalFight } from "./navalCombat.js";
-import { embark, marchPlan, nextTransportEvent, transportOps } from "./amphibious.js";
+import { embark, nextTransportEvent, transportOps } from "./amphibious.js";
 import { dockedFleet, harborPoint, navalOps, newFleet, newShip, nextNavalEvent } from "./navy.js";
 import { applyCapitalFall, applyCityTaken, militiaStrength, moraleContext, moraleTarget, nextMorale } from "./morale.js";
 import { buildingLevel, downgradeBuildings, fortDamageFactor, startProductionLines } from "./buildings.js";
@@ -54,8 +54,7 @@ import { armyPosition, moverOf, remainingRoute, scheduleRoute } from "./movement
 import { buildingDamage, buildingTargetInRange, hitBuildingsAt } from "./bombard.js";
 import { damageBuildings } from "./buildings.js";
 import { terrainAt } from "./terrain.js";
-import { planRoute } from "./routing.js";
-import { marchPlanVia, planLandVia, remainingVia, replanMarches } from "./waypoints.js";
+import { marchPlanVia, replanMarches } from "./waypoints.js";
 import type { Army, ArmyId, GameState, ResourceAmounts, Squadron } from "./state.js";
 import { countRole, nearestRiverCrossing, targetStillValid, WORK_BUILDINGS } from "./works.js";
 

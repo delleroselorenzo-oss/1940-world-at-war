@@ -7,7 +7,7 @@ import type { LngLat } from "../map/types.js";
 import { buildOptions, buildingMinutes } from "./buildings.js";
 import { provinceProductionPerDay } from "./economy.js";
 import { advance, createGame } from "./engine.js";
-import { applyOrder, type Order, type World } from "./orders.js";
+import { applyOrder, type Order } from "./orders.js";
 import type { Army, GameState } from "./state.js";
 import { cell, testWorld } from "./testMaps.js";
 import { availableWorks } from "./works.js";

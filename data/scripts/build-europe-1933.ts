@@ -7,7 +7,7 @@
 //  3. pezzi e confini disegnati su una griglia per trovare chi confina con chi;
 //  4. i pezzi troppo piccoli vengono accorpati ai vicini della stessa nazione → province;
 //  5. capitali e città principali diventano province urbane;
-//  6. output: map.json (dati di gioco), provinces.geojson (forme), preview.html (controllo a occhio).
+//  6. output: map.json (dati di gioco) e provinces.geojson (forme).
 //
 // Uso: npm run map:build   (dalla radice del progetto)
 
@@ -19,7 +19,6 @@ import polylabel from "polylabel";
 import type { Feature, FeatureCollection, MultiPolygon, Point, Polygon, Position } from "geojson";
 import { haversineKm, type LngLat, type MainResourceId, type MapData, type Nation, type Province } from "@waw/shared";
 import { EMPTY, FOREIGN_LAND, Raster, SEA } from "./lib/raster.js";
-import { renderPreview } from "./lib/preview.js";
 import { OUTSIDE_FOREIGN, provinceTopology } from "./lib/topology.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -169,7 +168,6 @@ async function main() {
     const p = f.properties;
     return compareDate([p.gwsyear, p.gwsmonth, p.gwsday], date) <= 0 && compareDate(date, [p.gweyear, p.gwemonth, p.gweday]) <= 0;
   });
-  const bboxPoly = turf.bboxPolygon(config.bbox);
 
   const nationShapes = new Map<string, Feature<Shape>>();
   const nationByGw = new Map(config.nations.map((n) => [n.gwcode, n]));
@@ -531,7 +529,6 @@ async function main() {
   };
   writeFileSync(join(OUT, "map.json"), JSON.stringify(map, null, 2) + "\n");
   writeFileSync(join(OUT, "provinces.geojson"), JSON.stringify(turf.featureCollection(shapes)) + "\n");
-  writeFileSync(join(OUT, "preview.html"), renderPreview(map, shapes, config.bbox));
   report(map);
 }
 
@@ -1080,7 +1077,7 @@ function report(map: MapData) {
   const byPop = [...map.provinces].sort((a, b) => b.population - a.population);
   const fmtPop = (p: Province) => `${p.id} (${(p.population / 1000).toLocaleString("it-IT", { maximumFractionDigits: 1 })} mln)`;
   console.log(`Più popolose: ${byPop.slice(0, 8).map(fmtPop).join(", ")}`);
-  console.log(`\nTotale: ${map.provinces.length} province. Anteprima: data/maps/europe-1933/preview.html`);
+  console.log(`\nTotale: ${map.provinces.length} province.`);
 }
 
 main().catch((err) => {

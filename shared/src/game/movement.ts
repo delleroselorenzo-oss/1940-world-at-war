@@ -158,13 +158,6 @@ export function remainingRoute(move: ArmyMove, at: number, from: LngLat): RouteL
   };
 }
 
-/** Lunghezza in km di un percorso. */
-export function routeKm(route: RouteLeg): number {
-  let km = 0;
-  for (let i = 1; i < route.points.length; i++) km += flatKm(route.points[i - 1]!, route.points[i]!);
-  return km;
-}
-
 /** Minuto di gioco in cui l'armata arriverà a destinazione, o null se è ferma. */
 export function arrivalTime(army: Army): number | null {
   return army.move ? army.move.times[army.move.times.length - 1]! : null;

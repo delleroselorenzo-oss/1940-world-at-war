@@ -9,7 +9,6 @@ File generati da `npm run map:build`: **non modificarli a mano**, cambia `config
 | `provinces.geojson` | Forme delle province (semplificate ~2 km, con i lati in comune tra vicine) per il rendering nel client |
 | `borders.json` | Tratti di confine in comune: per ognuno la provincia `a` e cosa c'è dall'altra parte `b` (un'altra provincia, `""` il mare, `"*"` la terra fuori dal gioco) |
 | `links.config.json` | Traghetti scritti a mano e correzioni della rete delle strade (`remove`, `bends`) |
-| `preview.html` | Anteprima per controllare la bozza a occhio (apribile con doppio clic) |
 | `terrain.config.json` | Parametri del terreno delle province (soglie e correzioni a mano con il motivo) |
 | `nav.config.json` | Parametri della rete di movimento: quali fiumi fanno da ostacolo, quali strade e ferrovie |
 | `nav.json` | Rete di movimento: griglia della terraferma, fiumi, strade, ferrovie, ponti, mare (`NavData` di `@waw/shared`) |

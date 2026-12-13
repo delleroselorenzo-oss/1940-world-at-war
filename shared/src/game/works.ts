@@ -19,18 +19,6 @@ import type { Army, GameState, WorkTarget, WorkType } from "./state.js";
 // costruire ospedali da campo, fortificare la provincia, costruire aeroporti e porti, sabotare e riparare i pozzi di petrolio.
 // Qui si decide cosa può fare un'armata e quanto ci mette; il motore applica il risultato quando il lavoro finisce.
 
-export const WORK_TYPES: readonly WorkType[] = [
-  "demolish",
-  "repair",
-  "pontoon",
-  "hospital",
-  "fortify",
-  "airfield",
-  "port",
-  "sabotageWells",
-  "repairWells",
-];
-
 export const WORK_NAMES: Record<WorkType, string> = {
   demolish: "Distruggi il ponte",
   repair: "Ripara il ponte",

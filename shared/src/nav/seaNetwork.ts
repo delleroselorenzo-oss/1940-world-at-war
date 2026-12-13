@@ -1,5 +1,5 @@
 import { lerpLngLat, lngDelta, wrapDeg } from "../geo.js";
-import type { LngLat, ProvinceId } from "../map/types.js";
+import type { LngLat } from "../map/types.js";
 import { cellAt, cellCenter, colDelta, flatKm, neighborCell } from "./grid.js";
 import { MinHeap } from "./heap.js";
 import type { NavData } from "./types.js";
@@ -573,9 +573,4 @@ export function findSeaNetworkRoute(net: SeaNetwork, from: LngLat, to: LngLat, c
   }
   if (points.length === 1) points.push(points[0]!);
   return { points, km: polylineKm(points) };
-}
-
-/** Provincia di un approdo della rete (per l'interfaccia). */
-export function harborNodeOf(net: SeaNetwork, province: ProvinceId): number {
-  return net.nodes.findIndex((n) => n.kind === "harbor" && n.refs?.includes(province));
 }

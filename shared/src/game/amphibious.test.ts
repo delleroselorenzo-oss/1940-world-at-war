@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { NAVAL } from "../data/naval.js";
 import { UNIT_TYPES, type UnitTypeId } from "../data/units.js";
 import type { LngLat } from "../map/types.js";
 import { flatKm } from "../nav/grid.js";

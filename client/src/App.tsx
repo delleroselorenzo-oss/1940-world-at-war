@@ -74,7 +74,6 @@ import { FleetPanel, type FleetMode } from "./FleetPanel.js";
 import { TradePanel } from "./TradePanel.js";
 import { EventFeed } from "./ui/EventFeed.js";
 import { FlagDate } from "./ui/Flag.js";
-import { formatCountdown } from "./ui/format.js";
 import { rememberNation, savedGames } from "./game/storage.js";
 import { NationPicker } from "./ui/NationPicker.js";
 import { OfflineBanner } from "./ui/OfflineBanner.js";

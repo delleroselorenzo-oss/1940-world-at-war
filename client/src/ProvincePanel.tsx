@@ -29,7 +29,6 @@ import {
   RESOURCE_NAMES,
   TERRAIN_NAMES,
   TERRAIN_RULES,
-  UNIT_TYPES,
   type GameState,
   type Province,
   type Vision,

@@ -11,7 +11,6 @@
 #   2. installa le dipendenze se mancano o se package.json è cambiato;
 #   3. genera la mappa se manca;
 #   4. avvia client e server se hanno uno script "dev" e apre il gioco nel browser;
-#      se nessuno dei due è pronto, apre l'anteprima della mappa.
 
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -78,9 +77,8 @@ done
 
 if [ ${#DEV_WORKSPACES[@]} -eq 0 ]; then
   step "Avvio"
-  echo "Client e server non sono ancora pronti: apro l'anteprima della mappa."
-  open "$MAP_DIR/preview.html"
-  exit 0
+  echo "Né il client né il server hanno uno script \"dev\": niente da avviare."
+  exit 1
 fi
 
 step "Avvio di: ${DEV_WORKSPACES[*]} (Ctrl+C per fermare tutto)"

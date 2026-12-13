@@ -25,7 +25,6 @@ import {
   productionType,
   provinceIdAt,
   provinceProductionPerDay,
-  UNIT_TYPES,
   WORK_NAMES,
   type Army,
   type BuildingId,

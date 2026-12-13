@@ -34,7 +34,7 @@ import { importCapacityPerDay } from "./trade.js";
 import { seaImportsPerDay, sendTopUpConvoy } from "./convoys.js";
 import { botAnswer } from "./botMind.js";
 import { availableWorks, countRole, workMinutes } from "./works.js";
-import { haltTransport, marchPlan, planTransport, startTransport } from "./amphibious.js";
+import { haltTransport, planTransport, startTransport } from "./amphibious.js";
 import { MAX_WAYPOINTS, marchPlanVia, remainingVia, replanMarches, validWaypoints } from "./waypoints.js";
 import { fleetPosition, haltFleet, planVoyage, startVoyage } from "./navy.js";
 import { fleetInBattle } from "./navalCombat.js";

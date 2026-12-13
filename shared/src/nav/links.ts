@@ -1,4 +1,4 @@
-import { lerpLngLat, lngDelta } from "../geo.js";
+import { lngDelta } from "../geo.js";
 import type { LngLat, ProvinceLink } from "../map/types.js";
 import { cellAt, cellCenter, flatKm } from "./grid.js";
 import { findRoute, type Route } from "./route.js";

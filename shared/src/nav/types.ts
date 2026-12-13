@@ -15,8 +15,6 @@ import type { LngLat, ProvinceId, ProvinceLink } from "../map/types.js";
 // appartiene; gli stretti sono gruppi di celle che si possono chiudere; ogni provincia
 // costiera ha una cella dove attraccano le navi.
 
-export type RoadKind = "road" | "rail";
-
 export interface Bridge {
   id: string;
   at: LngLat;

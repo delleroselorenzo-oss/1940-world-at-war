@@ -53,7 +53,7 @@ export function nearestNavigable(nav: NavData, at: LngLat, maxCells = 2): number
   const home = cellAt(nav, at);
   if (isNavigable(nav, home)) return home;
   if (home < 0) return -1;
-  const { width, height } = nav.grid;
+  const { width } = nav.grid;
   const c0 = home % width;
   const r0 = Math.floor(home / width);
   let best = -1;
@@ -172,7 +172,7 @@ export function seaLineClear(nav: NavData, a: LngLat, b: LngLat, open: (cell: nu
  * vicina alla cella di mare. È dove le armate si imbarcano e sbarcano.
  */
 export function shorePoint(nav: NavData, seaCell: number, provinceIndex: number): LngLat | null {
-  const { width, height } = nav.grid;
+  const { width } = nav.grid;
   const c0 = seaCell % width;
   const r0 = Math.floor(seaCell / width);
   for (let dr = -1; dr <= 1; dr++)

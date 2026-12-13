@@ -563,11 +563,6 @@ button {
   letter-spacing: 0.02em;
 }
 
-.map-name {
-  opacity: 0.7;
-  font-size: 14px;
-}
-
 .stage {
   position: relative;
   flex: 1;
@@ -645,12 +640,6 @@ button {
   background: var(--accent);
   color: #1b1b1b;
   font-weight: 600;
-}
-
-.map-mode-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
 }
 
 .map-legend .link-swatch {
@@ -752,11 +741,6 @@ button {
 .production strong {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
-}
-
-.swatch-lg {
-  width: 18px;
-  height: 18px;
 }
 
 .picker-backdrop {
@@ -1252,44 +1236,6 @@ button {
   cursor: crosshair !important;
 }
 
-.commander {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 12px 0 8px;
-}
-
-.commander-card {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-size: 13px;
-}
-
-.commander-card > span:last-child {
-  display: grid;
-}
-
-.commander-portrait {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  color: var(--muted);
-}
-
-.map-actions {
-  display: flex;
-  gap: 6px;
-  flex: none;
-}
-
 .action {
   padding: 7px 12px;
   border: 2px solid var(--bar);
@@ -1338,19 +1284,6 @@ button {
   color: inherit;
 }
 
-.army-status p {
-  margin: 0 0 6px;
-}
-
-.army-status .muted {
-  font-size: 13px;
-  margin-top: -8px;
-}
-
-.army-actions {
-  margin: 4px 0 8px;
-}
-
 /* Attacco aereo in corso, nel pannello della squadriglia. */
 .mission {
   margin: 4px 0 12px;
@@ -1373,14 +1306,6 @@ button {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-}
-
-.rail-toggle {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 13px;
-  cursor: pointer;
 }
 
 .works {
@@ -1730,31 +1655,12 @@ p.small {
 }
 
 /* Scelte (edifici, unità) e luoghi dove realizzarle */
-.choice-list,
 .place-list {
   display: grid;
   gap: 8px;
   margin: 0 0 14px;
   padding: 0;
   list-style: none;
-}
-
-.choice-list button {
-  display: grid;
-  gap: 2px;
-  width: 100%;
-  padding: 9px 11px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.choice-list button:hover {
-  border-color: var(--accent);
 }
 
 .place-list li {
@@ -2099,15 +2005,6 @@ p.small {
 
 p.effect {
   margin: -4px 0 12px;
-}
-
-.choice-list button:disabled {
-  opacity: 0.7;
-  cursor: default;
-}
-
-.choice-list button:disabled:hover {
-  border-color: var(--line);
 }
 
 /* Produzione: striscia delle categorie e righe delle unità */
