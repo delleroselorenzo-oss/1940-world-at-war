@@ -93,8 +93,14 @@ semplice e regole automatiche**.
    Risultato: circa 1.510 province, 347 città (Regno Unito 47, Francia 34, Cina 22, Italia 17, Germania 17, Stati
    Uniti 16, Giappone 15, Unione Sovietica 13). **Da fare**: liste a mano anche per Unione Sovietica, Stati Uniti,
    Giappone, Cina e le altre (nomi del 1939: Char'kov, non Charkiv).
-3. **Rete**: linee tra le province, grandi fiumi e ponti, ferrovie.
-4. **Mare**: zone, stretti, approdi, rete del mare, porte e convogli (nel mondo il "resto del mondo" del mercato estero
+3. **Rete**: linee tra le province, grandi fiumi e ponti, ferrovie. **Strade fatte il 13/12/2026** (`lib/worldRoads.ts`):
+   ogni strada va dal centro al confine in comune e all'altro centro per la via più corta dentro le due province (mai in mare
+   né in paesi terzi); quelle doppie si tolgono (giro da una provincia della stessa nazione entro 1,22 volte); traghetti negli
+   stretti sotto i 24 km; un approdo per ogni provincia costiera, con il puntino sulla riga della costa. Circa 3.100 strade (prima 4.041), nessun incrocio. Griglia
+   a 0,125° (era 0,25°), e le celle dove passa una strada vanno a una delle sue due province. Controllo con `npm run
+   check:world -w data`. Mancano fiumi, ponti e ferrovie.
+4. **Mare** (rotte e stretti fatti il 13/12/2026: 10 stretti che si chiudono a chi è in guerra con le rive, Suez e Panama
+   compresi, e la rete fissa delle rotte con maglie da oceano): zone, stretti, approdi, rete del mare, porte e convogli (nel mondo il "resto del mondo" del mercato estero
    è in gran parte sulla mappa: da rivedere quali porte restano).
 5. **Terreno dipinto.** **Fatto il 12/12/2026** (`npm run fetch:world -w data` una volta, poi `npm run build:terrain:world -w
    data`, circa un'ora, o con `-- --cities` solo i pezzi con le città, 10 minuti; tessere in `client/public/terrain-world-1939/`, fuori da git): stesso programma dell'Europa
@@ -103,7 +109,9 @@ semplice e regole automatiche**.
    piccole si ripetono da un campione vero delle Alpi, forti dove c'è rilievo e assenti in pianura (`lib/mountains.ts`).
    Tipi di terreno dalla copertura MODIS letta secondo la latitudine, con deserto, giungla e savana in più
    (`lib/worldPaint.ts`). **Province con la città**: una pianta presa dalla libreria delle 88 europee, ingrandita e
-   ritagliata dentro la provincia, con i tetti della regione (`lib/worldCities.ts`). Nel gioco i colori delle nazioni si
+   ritagliata dentro la provincia, con i tetti della regione (`lib/worldCities.ts`). **La costa è quella delle province** (13/12/2026, idea di Lorenzo):
+   l'acqua dei satelliti collegata al mare dentro la sagoma di una provincia diventa terra, restano solo i laghi (`fillCoasts`;
+   `-- --coasts` ridipinge solo quei pezzi). Nel gioco i colori delle nazioni si
    schiariscono avvicinandosi, così da vicino si vede il terreno (`fillAlpha` in `client/src/map/mapModes.ts`).
 6. **Nazioni**: circa 65 stati indipendenti nel 1933 più le colonie; capi, bandiere, dottrine, carattere dei bot,
    nazioni giocabili.
@@ -167,7 +175,7 @@ Dopo la fase 1 la mappa è già guardabile; dopo la 3 è giocabile via terra.
 - Quali colonie sono province del padrone e quali stati a sé (Egitto, Iraq, Manciukuò…).
 - Velocità di movimento: con province molto più grandi forse serve un fattore diverso da `MOVEMENT.speedFactor`.
 
-## Rete di movimento: cose emerse (10/12/2026)
+## Rete di movimento: cose emerse (10/12/2026, risolte il 13/12)
 
 - Il centro di ogni provincia ora sta in una cella della provincia (`centersInTheirCells` in `build-world-1939.ts`):
   prima 197 città (Brisbane, Pechino, Recife…) avevano il centro in una cella di mare o della provincia accanto e non si

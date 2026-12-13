@@ -5,8 +5,8 @@ import { projectPath } from "./projection.js";
 
 // Strade della rete fissa tra le province (docs/proposta-rete-strade.md): le armate passano da una provincia all'altra
 // solo lungo questi collegamenti. Come nel gioco di riferimento: linee dritte, sottili e tratteggiate color ocra,
-// un pallino grigio su ogni centro di provincia; dalle province sulla costa l'approdo arriva a un puntino chiaro in mare
-// (dove si imbarca e si sbarca). Tutte le linee hanno lo stesso colore, spessore e tratteggio (strade, sterrati, traghetti
+// un pallino grigio su ogni centro di provincia; dalle province sulla costa l'approdo arriva a un puntino chiaro sulla riga
+// della costa (dove si imbarca e si sbarca). Tutte le linee hanno lo stesso colore, spessore e tratteggio (strade, sterrati, traghetti
 // e approdi), come nel gioco di riferimento.
 // Trattini e spessori sono in pixel dello schermo: si ridisegna cambiando zoom, e solo la parte inquadrata (con un margine)
 // perché da vicino i trattini sono tantissimi.
@@ -16,7 +16,7 @@ const ROAD_COLOR = "#e2c271";
 const HALO_COLOR = "#2e2412";
 const NODE_FILL = "#d8d2c2";
 const NODE_EDGE = "#3a2f1c";
-const SEA_DOT = "#eef0ea";
+const LANDING_DOT = "#eef0ea";
 /** Trattino e spazio in pixel, e spessore della linea. */
 const DASH = [10, 6] as const;
 const LINE_PX = 1.8;
@@ -99,11 +99,11 @@ export class LinkLayer {
         else g.stroke({ width: LINE_PX * px, color: ROAD_COLOR, alpha: 0.95, cap: "butt" });
       }
     }
-    // Pallini: i centri delle province e, in fondo agli approdi, il punto in mare.
+    // Pallini: i centri delle province e, in fondo agli approdi, il punto sulla costa.
     const centers = new Map<string, [number, number]>();
     for (const { link, pts } of visible) {
       centers.set(link.a, pts[0]!);
-      if (link.harbor) g.circle(pts[pts.length - 1]![0], pts[pts.length - 1]![1], 2.6 * px).fill(SEA_DOT).stroke({ width: 0.9 * px, color: NODE_EDGE, alpha: 0.8 });
+      if (link.harbor) g.circle(pts[pts.length - 1]![0], pts[pts.length - 1]![1], 2.6 * px).fill(LANDING_DOT).stroke({ width: 0.9 * px, color: NODE_EDGE, alpha: 0.8 });
       else centers.set(link.b, pts[pts.length - 1]!);
     }
     for (const [x, y] of centers.values()) g.circle(x, y, 4 * px).fill({ color: NODE_FILL, alpha: 0.95 }).stroke({ width: 1.2 * px, color: NODE_EDGE });

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { calendarDate, LEADER_TERMS, leaderAt } from "@waw/shared";
+import { flagAt } from "./Flag.js";
 
 const assets = new URL("../assets/leaders/", import.meta.url);
 const map = JSON.parse(readFileSync(new URL("../../../data/maps/europe-1933/map.json", import.meta.url), "utf8")) as {
@@ -29,6 +30,18 @@ describe("capi delle nazioni", () => {
     expect(leaderAt("GBR", "1940-05-10")?.name).toBe("Winston Churchill");
     expect(leaderAt("DAN", "1933-06-01")?.name).toBe("Ernst Ziehm");
     expect(leaderAt("XXX", "1933-06-01")).toBeUndefined();
+  });
+
+  it("ogni nazione con un capo ha la sua bandiera", () => {
+    for (const id of Object.keys(LEADER_TERMS)) expect(flagAt(id, "1939-06-01"), id).toBeDefined();
+  });
+
+  it("cambia le bandiere con la data della partita", () => {
+    for (const [nation, day] of [["GER", "1935-09-15"], ["ESP", "1939-04-01"]] as const) {
+      expect(flagAt(nation, "1939-06-01"), nation).toBe(flagAt(nation, day));
+      expect(flagAt(nation, "1939-06-01"), nation).not.toBe(flagAt(nation, "1933-06-01"));
+    }
+    expect(flagAt("ITA", "1939-06-01")).toBe(flagAt("ITA", "1933-06-01"));
   });
 
   it("conta i giorni del calendario dal 1 giugno 1933", () => {

@@ -8,8 +8,9 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { FeatureCollection, MultiPolygon, Polygon } from "geojson";
+import { landOnCoast } from "./lib/landings.js";
 import { Raster } from "./lib/raster.js";
-import { buildProvinceLinks, railBetweenCenters, cellTerrain, decodeNav, findRoute, flatKm, linksCross, terrainSpeeds, type Bridge, type FerrySpec, type LngLat, type MapData, type NavFile } from "@waw/shared";
+import { buildProvinceLinks, railBetweenCenters, cellTerrain, decodeNav, findRoute, flatKm, linksCross, projectionFor, terrainSpeeds, type Bridge, type FerrySpec, type LngLat, type MapData, type NavFile } from "@waw/shared";
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), "../maps/europe-1933");
 
@@ -141,6 +142,10 @@ for (const f of config.bends ?? []) {
   const i = links.indexOf(l);
   links[i] = { ...l, points, onRoad: points.slice(1).map(() => l.road >= 0.5), stretch: Math.round(Math.max(1, trueKm / lineKm(points)) * 1000) / 1000 };
 }
+// Approdi: il puntino sulla costa disegnata, uguale al punto dove le armate si imbarcano e sbarcano.
+const landings = landOnCoast(links, nav, geo.features.map((f) => ({ id: f.properties.id, geometry: f.geometry })), borders, projectionFor(map.projection));
+console.log(`Approdi portati sulla costa: ${landings.rerouted.length} con una strada nuova (${landings.rerouted.join(", ")}).`);
+for (const id of landings.missing) console.warn(`  ! approdo senza costa: ${id}`);
 const roadsLeft = links.filter((l) => !l.harbor && !l.ferry);
 const left: string[] = [];
 for (let i = 0; i < roadsLeft.length; i++)

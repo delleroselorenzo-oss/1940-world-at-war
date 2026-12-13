@@ -41,6 +41,7 @@ import type { LoadedMap } from "./map/loadMap.js";
 import { CostList } from "./ui/CostList.js";
 import { formatAmount, formatCountdown, formatDelay, realKmh } from "./ui/format.js";
 import { Flag } from "./ui/Flag.js";
+import { UnitTiles } from "./ui/BottomPanel.js";
 import { unitImageUrl } from "./ui/unitImages.js";
 import { UnitSheet } from "./UnitSheet.js";
 import { groupUnits } from "./ui/units.js";
@@ -165,26 +166,16 @@ export function ArmyPanel(props: ArmyPanelProps) {
         <div className="army-banner-body">
           {/* Unità: una casella per tipo con la foto, il numero e la salute; toccandola si apre la scheda. */}
           {known ? (
-            <ul className="unit-tiles" aria-label="Composizione">
-              {groupUnits(army.units).map((g) => {
-                const share = g.hp / (g.count * UNIT_TYPES[g.type].hp);
-                const src = unitImageUrl(doctrine, g.type);
-                return (
-                  <li key={g.type}>
-                    <button className="unit-tile" onClick={() => setSheet(g.type)} title={`${g.count}× ${g.name} · salute ${Math.round(share * 100)}%`}>
-                      <span className="unit-tile-photo">{src ? <img src={src} alt="" /> : <span className="muted">{g.name}</span>}</span>
-                      <span className="progress health mini" aria-hidden>
-                        <span style={{ width: `${share * 100}%` }} />
-                      </span>
-                      <span className="unit-tile-foot">
-                        <span className="unit-tile-name">{g.name}</span>
-                        <strong>{g.count}</strong>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <UnitTiles
+              groups={groupUnits(army.units).map((g) => ({
+                type: g.type,
+                name: g.name,
+                count: g.count,
+                health: g.hp / (g.count * UNIT_TYPES[g.type].hp),
+                image: unitImageUrl(doctrine, g.type),
+              }))}
+              onOpen={(type) => setSheet(type as UnitTypeId)}
+            />
           ) : (
             <p className="fog-note">Composizione sconosciuta: si vede solo da vicino, con una tua armata entro {VISION.revealKm} km.</p>
           )}

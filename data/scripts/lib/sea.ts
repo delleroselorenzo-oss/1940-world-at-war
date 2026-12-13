@@ -143,12 +143,28 @@ export function buildSea(grid: Grid, map: MapData, land: FeatureCollection<Polyg
     }
     return true;
   };
+  // Celle della provincia che si raggiungono a piedi dal suo centro: l'approdo sta davanti a quelle, non a un'isola della
+  // stessa provincia (13/12/2026: quello di Arcangelo sud-ovest finiva davanti a Kolguev, a 360 km dalla terraferma).
+  const mainland = new Uint8Array(cells);
+  map.provinces.forEach((x, p) => {
+    const start = cellOf(x.center);
+    if (start < 0 || province[start] !== p + 1) return;
+    const stack = [start];
+    mainland[start] = 1;
+    while (stack.length)
+      for (const [next] of neighbors8(stack.pop()!, width, height))
+        if (province[next] === p + 1 && !mainland[next]) {
+          mainland[next] = 1;
+          stack.push(next);
+        }
+  });
+  const centered = map.provinces.map((x, p) => province[cellOf(x.center)] === p + 1);
   for (let cell = 0; cell < cells; cell++) {
     if (!zone[cell] || strait[cell]) continue;
     for (const [next] of neighbors8(cell, width, height)) {
       const p = province[next]! - 1;
       // Solo le province sul mare (`coastal` di map.json): le altre toccano al massimo un lago o una fessura della griglia.
-      if (p < 0 || !map.provinces[p]!.coastal) continue;
+      if (p < 0 || !map.provinces[p]!.coastal || (centered[p] && !mainland[next])) continue;
       const km = flatKm(centerOf(cell), map.provinces[p]!.center);
       if (km < looseKm[p]!) [loose[p], looseKm[p]] = [cell, km];
       if (km < harborKm[p]! && straightInside(p, cell)) [harbor[p], harborKm[p]] = [cell, km];

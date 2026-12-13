@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  activeNations,
   calendarDate,
   DIPLOMACY,
   formatGameTime,
@@ -140,8 +141,9 @@ function NationList({ map, game, onNation }: { map: LoadedMap; game: GameState; 
   const date = calendarDate(game.time, game.startDate);
   const waiting = (id: NationId) => game.proposals.filter((p) => p.status === "pending" && p.from === id && p.to === me).length;
   // In cima chi ha proposte in attesa, poi chi è in guerra con te, poi gli altri in ordine alfabetico.
+  const active = activeNations(game);
   const nations = [...map.nations.values()]
-    .filter((n) => n.id !== me)
+    .filter((n) => n.id !== me && active.has(n.id))
     .sort(
       (a, b) =>
         waiting(b.id) - waiting(a.id) ||

@@ -91,7 +91,7 @@ Monorepo con npm workspaces (`shared`, `data`, `client`, `server`), Node 24. Det
 - `npm install`, `npm run dev` (client su http://localhost:5173), `npm test`, `npm run typecheck`.
 - `npm run map:build` — mappa Europa 1933; `npm run build:world -w data` — mappa del mondo 1939 (fuori da git).
 - `npm run build:links -w data`, `build:cities`, `build:terrain`, `build:tokens` — rete delle strade, città disegnate,
-  terreno dipinto, pedine; `fetch:world` e `build:terrain:world` — dati e terreno dipinto del mondo (circa un'ora).
+  terreno dipinto, pedine; `check:world` — controlla strade e approdi del mondo dopo `build:world`; `check:landings` — controlla che gli approdi di ogni mappa stiano sulla costa disegnata; `fetch:world` e `build:terrain:world` — dati e terreno dipinto del mondo (circa un'ora).
 
 ## Decisioni prese
 

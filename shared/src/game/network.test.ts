@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { LngLat } from "../map/types.js";
-import { flatKm, provinceIdAt } from "../nav/grid.js";
+import { cellAt, flatKm, provinceIdAt } from "../nav/grid.js";
 import { straighten } from "../nav/links.js";
-import { networkPoint, snapToNetwork } from "../nav/network.js";
+import { attachLinks, landingPoint, networkPoint, snapToNetwork } from "../nav/network.js";
+import { isNavigable } from "../nav/sea.js";
 import { landingPoints, shoreOf } from "./amphibious.js";
 import { advance, createGame } from "./engine.js";
 import { pairKey } from "./diplomacy.js";
@@ -33,7 +34,9 @@ describe("rete fissa tra le province", () => {
     expect(nav.links!.filter((l) => !l.harbor).map((l) => `${l.a}-${l.b}`)).toEqual(["A1-A2", "A2-A3", "A3-B1", "B1-A9"]);
     // Gli approdi delle province sulla costa: dal centro alla costa, poi in mare.
     expect(nav.links!.filter((l) => l.harbor).map((l) => l.a)).toEqual(["A9", "B1"]);
-    expect(nav.links!.filter((l) => l.harbor).every((l) => l.sea!.at(-1) === true)).toBe(true);
+    // …e la linea finisce lì, tutta a terra.
+    expect(nav.links!.filter((l) => l.harbor).every((l) => !l.sea)).toBe(true);
+    expect(nav.links!.filter((l) => l.harbor).map((l) => provinceIdAt(nav, l.points.at(-1)!))).toEqual(["A9", "B1"]);
     expect(nav.links!.find((l) => l.a === "A2")!.bridges).toEqual(["br1"]);
     expect(nav.links!.filter((l) => !l.ferry && !l.harbor).every((l) => l.onRoad!.every(Boolean))).toBe(true);
     expect(testWorld({ network: true, railway: true }).nav.links!.every((l) => l.rail === !(l.ferry || l.harbor))).toBe(true);
@@ -145,7 +148,7 @@ describe("rete fissa tra le province", () => {
     const unit = (id: string) => [{ id, type: "infantry" as const, hp: 100 }];
     const mine = { id: "a", owner: "AAA", position: A3, move: null, attacking: false, halted: null, assault: false, useRail: false, departure: null, task: null, units: unit("u") };
     // Un nemico in un altro punto di B1 (sulla costa, in fondo all'approdo), lontano dal nodo e dalla strada.
-    const coast = world.nav.links!.find((l) => l.harbor && l.a === "B1")!.points.at(-2)!;
+    const coast = world.nav.links!.find((l) => l.harbor && l.a === "B1")!.points.at(-1)!;
     const corner = { ...mine, id: "b", owner: "BBB", position: coast, units: unit("v") };
     const node = world.nav.links!.find((l) => l.a === "A3" && l.b === "B1")!.points.at(-1)!;
     const onEdge = cell(15, 2);
@@ -178,6 +181,14 @@ describe("rete fissa tra le province", () => {
     const mover = { speedKmh: 60, boardMinutes: 5, useRail: true, terrain: terrainSpeeds(["infantry"]) };
     const route = planRoute(newGame(world), world.nav, "AAA", A1, cell(17, 2), mover)!;
     expect(route.rail.some((k) => k > 0)).toBe(true);
+  });
+
+  it("su un'isola senza strade la guarnigione resta dov'è, non va sulla strada di un altro paese", () => {
+    const world = testWorld({ network: true });
+    // A9 è un'isola: senza i suoi collegamenti non ha nodo.
+    const nav = { ...world.nav, links: world.nav.links!.filter((l) => l.a !== "A9" && l.b !== "A9") };
+    const home = world.map.provinces.find((p) => p.id === "A9")!.center;
+    expect(networkPoint(nav, home)).toEqual(home);
   });
 
   it("toccando il mare la meta è il punto di mare stesso", () => {
@@ -319,5 +330,21 @@ describe("rete fissa tra le province", () => {
     const { nav } = testWorld({ network: true });
     const landings = landingPoints(nav, cell(17, 2));
     expect(landings[0]!.landPoint).toEqual(shoreOf(nav, nav.sea!.harbor[3]!, "B1"));
+    // È il puntino disegnato in fondo alla linea dell'approdo, non il centro di una cella lì vicino.
+    expect(landings[0]!.landPoint).toEqual(nav.links!.find((l) => l.harbor && l.a === "B1")!.points.at(-1));
+  });
+
+  it("unendo la rete alla griglia, la cella del puntino sulla costa passa alla sua provincia", () => {
+    const { nav } = testWorld({ network: true });
+    // Il puntino cade appena dentro una cella che per la griglia è tutta mare: prima chi era lì risultava "in mare".
+    const dot = cell(20, 2);
+    const links = nav.links!.map((l) => (l.harbor && l.a === "B1" ? { ...l, points: [...l.points.slice(0, -1), dot] } : l));
+    expect(provinceIdAt(nav, dot)).toBeNull();
+    const joined = attachLinks(nav, { links });
+    expect(provinceIdAt(joined, dot)).toBe("B1");
+    expect(landingPoint(joined, 4)).toEqual(dot);
+    expect(isNavigable(joined, cellAt(joined, dot))).toBe(true);
+    // La rete di partenza non cambia.
+    expect(provinceIdAt(nav, dot)).toBeNull();
   });
 });

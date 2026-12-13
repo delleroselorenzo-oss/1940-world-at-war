@@ -1,4 +1,4 @@
-import { hasNetwork } from "../nav/network.js";
+import { hasNetwork, landingPoint } from "../nav/network.js";
 import { shorePoint } from "../nav/sea.js";
 import { travelKmh } from "../data/movement.js";
 import { NAVAL } from "../data/naval.js";
@@ -56,7 +56,7 @@ export function seaLegs(state: GameState, nav: NavData, nation: NationId, plan: 
   const i = nav.provinceIds.indexOf(plan.embark);
   const cell = i >= 0 ? (nav.sea?.harbor[i] ?? -1) : -1;
   if (cell < 0) return null;
-  const sea = findSeaRoute(nav, cellCenter(nav, cell), plan.landAt, { closedStraits: closedStraits(state, nav, nation) });
+  const sea = findSeaRoute(nav, cellCenter(nav, cell), plan.landAt, { closedStraits: closedStraits(state, nav, nation), exact: true });
   if (!sea) return null;
   const walk = flatKm(plan.landPoint, plan.target) < 0.5 ? null : planRoute(state, nav, nation, plan.landPoint, plan.target, mover);
   const walkMinutes = walk ? scheduleRoute(walk, mover, 0).times.at(-1)! : 0;
@@ -116,7 +116,7 @@ export function planTransport(
   const landing = landingFor(state, nav, fleet.owner, target, mover);
   if (typeof landing === "string") return landing;
   const from = fleetPosition(fleet, t);
-  const route = findSeaRoute(nav, from, landing.landAt, { closedStraits: closedStraits(state, nav, fleet.owner) });
+  const route = findSeaRoute(nav, from, landing.landAt, { closedStraits: closedStraits(state, nav, fleet.owner), exact: true });
   if (!route) return "Nessuna rotta per mare fin lì (o uno stretto è chiuso dal nemico).";
   const kmh = travelKmh(NAVAL.transportKmh);
   const times = [t];
@@ -146,6 +146,9 @@ export function haltTransport(fleet: Fleet, t: number): void {
 
 /** Porti d'imbarco provati (i più promettenti in linea d'aria). */
 const EMBARK_CANDIDATES = 6;
+/** Porti vicini all'armata provati per primi, e quanti se ne provano in tutto. */
+const NEAR_PORTS = 4;
+const EMBARK_TRIES = 24;
 /** Punti di sbarco provati (i più vicini alla meta, in territorio dove si può entrare). */
 const LANDING_CANDIDATES = 4;
 /** Punti di sbarco raccolti prima di scartare quelli in territorio altrui. */
@@ -180,15 +183,26 @@ export function planAmphibious(state: GameState, nav: NavData, nation: NationId,
     .map((id, i) => ({ id, cell: nav.sea!.harbor[i]! }))
     .filter((p) => p.cell >= 0 && mayDock(state, nation, state.provinces[p.id]?.owner ?? ""))
     .map((p) => ({ ...p, at: cellCenter(nav, p.cell) }))
-    .sort((a, b) => flatKm(from, a.at) + flatKm(a.at, landing.landAt) - (flatKm(from, b.at) + flatKm(b.at, landing.landAt)))
-    .slice(0, EMBARK_CANDIDATES);
-  let best: AmphibiousPlan | null = null;
-  for (const p of ports) {
+    .sort((a, b) => flatKm(from, a.at) + flatKm(a.at, landing.landAt) - (flatKm(from, b.at) + flatKm(b.at, landing.landAt)));
+  // Prima i porti vicini all'armata, poi quelli verso la meta: da Londra per Singapore il porto "in linea d'aria" sarebbe in
+  // Palestina, dove a piedi non si arriva (mappa del mondo, 13/12/2026).
+  const near = [...ports].sort((a, b) => flatKm(from, a.at) - flatKm(from, b.at)).slice(0, NEAR_PORTS);
+  const usable: { id: ProvinceId; at: LngLat; route: Route; least: number }[] = [];
+  let tried = 0;
+  for (const p of new Set([...near, ...ports])) {
+    if (usable.length >= EMBARK_CANDIDATES || tried++ >= EMBARK_TRIES) break;
     const embarkPoint = shoreOf(nav, p.cell, p.id);
     if (!embarkPoint) continue;
     const route = flatKm(from, embarkPoint) < 0.5 ? { points: [from, from], onRoad: [false], rail: [0], terrain: [1], km: 0 } : planRoute(state, nav, nation, from, embarkPoint, mover);
     if (!route) continue;
-    const sea = findSeaRoute(nav, p.at, landing.landAt, { closedStraits: closed });
+    usable.push({ id: p.id, at: p.at, route, least: (route.km / mover.speedKmh) * 60 + (flatKm(p.at, landing.landAt) / travelKmh(NAVAL.transportKmh)) * 60 });
+  }
+  let best: AmphibiousPlan | null = null;
+  // Dal più promettente: si smette quando nemmeno in linea d'aria si farebbe prima.
+  for (const p of usable.sort((a, b) => a.least - b.least)) {
+    const { route } = p;
+    if (best && p.least >= best.minutes) break;
+    const sea = findSeaRoute(nav, p.at, landing.landAt, { closedStraits: closed, exact: true });
     if (!sea) continue;
     const minutes =
       (route.km / mover.speedKmh) * 60 +
@@ -202,9 +216,13 @@ export function planAmphibious(state: GameState, nav: NavData, nation: NationId,
   return best ?? "Nessun porto da cui imbarcarsi verso la meta (servono un porto tuo o di chi ti concede il passaggio, e una rotta libera).";
 }
 
-/** Punto a terra accanto all'approdo (dove l'armata sale a bordo): la cella della provincia vicina alla cella di mare. */
+/**
+ * Punto a terra dell'approdo (dove l'armata sale a bordo e scende): il puntino sulla costa in fondo alla sua linea, quello
+ * disegnato. Senza rete fissa (mappe di prova), la cella della provincia vicina alla cella di mare.
+ */
 export function shoreOf(nav: NavData, seaCell: number, province: ProvinceId): LngLat | null {
-  return shorePoint(nav, seaCell, nav.provinceIds.indexOf(province) + 1);
+  const index = nav.provinceIds.indexOf(province) + 1;
+  return landingPoint(nav, index) ?? shorePoint(nav, seaCell, index);
 }
 
 /**
@@ -215,10 +233,10 @@ export function landingPoints(nav: NavData, target: LngLat, count = LANDING_CAND
   // Con la rete fissa tra le province si sbarca solo negli approdi delle province sulla costa (i punti disegnati).
   if (hasNetwork(nav) && nav.sea) {
     const out: { landAt: LngLat; landPoint: LngLat; km: number }[] = [];
-    nav.provinceIds.forEach((_, i) => {
+    nav.provinceIds.forEach((id, i) => {
       const cell = nav.sea!.harbor[i]!;
       if (cell < 0) return;
-      const landPoint = shorePoint(nav, cell, i + 1);
+      const landPoint = shoreOf(nav, cell, id);
       if (landPoint) out.push({ landAt: cellCenter(nav, cell), landPoint, km: flatKm(landPoint, target) });
     });
     return out
@@ -300,7 +318,7 @@ export function transportOps(s: GameState, world: { nav?: NavData }, t: number):
     const tr = fleet.transport;
     if (!tr) continue;
     if (tr.phase === "boarding" && tr.until <= t) {
-      const sea = findSeaRoute(nav, fleet.position, tr.landAt, { closedStraits: closedStraits(s, nav, fleet.owner) });
+      const sea = findSeaRoute(nav, fleet.position, tr.landAt, { closedStraits: closedStraits(s, nav, fleet.owner), exact: true });
       if (!sea) {
         disembark(s, nav, fleet, tr.army.position, null, t);
         changed = true;

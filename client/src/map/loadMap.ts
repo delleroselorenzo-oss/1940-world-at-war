@@ -1,5 +1,5 @@
 import type { FeatureCollection, MultiPolygon, Polygon } from "geojson";
-import { decodeNav, type Bridge, type MapData, type Nation, type NavData, type NavFile, type Province, type ProvinceLink, type Scenario } from "@waw/shared";
+import { attachLinks, decodeNav, type Bridge, type MapData, type Nation, type NavData, type NavFile, type Province, type ProvinceLink, type Scenario } from "@waw/shared";
 import type { Bounds } from "./camera.js";
 import { projectShape, unionBounds, type ProjectedShape } from "./geometry.js";
 import { projectBorders, type BorderEdge, type RawBorder } from "./nationBorders.js";
@@ -91,7 +91,7 @@ export async function loadMap(mapId = DEFAULT_MAP_ID): Promise<LoadedMap> {
   const shapes = geo.features.map((f) => projectShape(f.properties.id, f.geometry, project));
   return {
     data,
-    nav: withLinks(decodeNav(navFile), linkFile),
+    nav: attachLinks(decodeNav(navFile), linkFile),
     links: linkFile.links,
     provinces: new Map(data.provinces.map((p) => [p.id, p])),
     nations: new Map(data.nations.map((n) => [n.id, n])),
@@ -101,11 +101,6 @@ export async function loadMap(mapId = DEFAULT_MAP_ID): Promise<LoadedMap> {
     bounds: unionBounds(shapes.map((s) => s.bounds)),
     relief: { url: fileUrl(mapId, "relief.jpg"), ...RELIEF[`../../../data/maps/${mapId}/relief.json`]! },
   };
-}
-
-/** La rete fissa e i suoi ponti (dove le linee attraversano i fiumi) si aggiungono alla rete di movimento. */
-function withLinks(nav: NavData, file: { links: ProvinceLink[]; bridges?: Bridge[] }): NavData {
-  return { ...nav, links: file.links, bridges: [...nav.bridges.filter((b) => !b.network), ...(file.bridges ?? [])] };
 }
 
 async function fetchJson<T>(url: string): Promise<T> {

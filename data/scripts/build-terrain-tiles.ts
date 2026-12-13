@@ -15,6 +15,7 @@
 // Lavora in parallelo (un worker per core). Opzioni:
 //   --area lngW,latS,lngE,latN  solo i pezzi che toccano questo riquadro (prove veloci; i livelli più bassi restano parziali)
 //   --resume                   salta i pezzi già fatti (data/raw/terrain-tiles.progress.json)
+//   --coasts                   (mondo) ridipinge solo i pezzi con la costa o una città
 //   --cities                   (mondo) ridipinge solo i pezzi con le città
 //   --repaint                  con --area: ridipinge solo quel riquadro, tiene il resto, rifà i livelli ridotti che lo toccano
 //
@@ -125,7 +126,8 @@ async function main() {
   const args = process.argv.slice(2);
   const areaArg = args.includes("--area") ? args[args.indexOf("--area") + 1]!.split(",").map(Number) : null;
   const onlyCities = WORLD && args.includes("--cities");
-  const repaint = (args.includes("--repaint") && areaArg !== null) || onlyCities;
+  const onlyCoasts = WORLD && args.includes("--coasts");
+  const repaint = onlyCoasts || (args.includes("--repaint") && areaArg !== null) || onlyCities;
   const resume = args.includes("--resume") || repaint;
   const extent = JSON.parse(readFileSync(join(MAP, "relief.json"), "utf8")) as Shared["extent"];
   const bbox: Shared["bbox"] = WORLD
@@ -169,6 +171,10 @@ async function main() {
       }
   }
 
+  // Nel mondo la costa è quella disegnata dalle province (13/12/2026, idea di Lorenzo): l'acqua dei satelliti collegata al mare
+  // (baie, estuari, frange di costa) dentro la sagoma di una provincia prende il terreno che ha accanto. Restano i laghi.
+  const coastCells = WORLD ? fillCoasts(coverCodes, coverW, coverH, codes, land.width, land.height) : null;
+
   console.log("· Pezzi da dipingere");
   const shared: Shared = { mapId: MAP_ID, worldCities: WORLD ? worldCities(shapes) : [], bbox, extent, coarse, coarseW: land.width, coarseH: land.height, cover, coverW, coverH };
   const nx = Math.ceil(extent.width / CHUNK_KM - 1e-6);
@@ -194,6 +200,15 @@ async function main() {
         if (x0 + CHUNK_KM < minX || x0 > maxX || y0 + CHUNK_KM < minY || y0 > maxY) continue;
       }
       if (onlyCities && !shared.worldCities.some((c) => c.x + 90 > x0 && c.x - 90 < x0 + CHUNK_KM && c.y + 90 > y0 && c.y - 90 < y0 + CHUNK_KM)) continue;
+      if (onlyCoasts) {
+        const [lng0, lat0] = unproject([x0 - 3, y0 - 3]);
+        const [lng1, lat1] = unproject([x0 + CHUNK_KM + 3, y0 + CHUNK_KM + 3]);
+        const col = (v: number) => Math.max(0, Math.min(coverW - 1, Math.floor((v - bbox[0]) / LANDCOVER_STEP)));
+        const row = (v: number) => Math.max(0, Math.min(coverH - 1, Math.floor((bbox[3] - v) / LANDCOVER_STEP)));
+        let hit = false;
+        for (let r = row(lat0); r <= row(lat1) && !hit; r++) for (let c = col(lng0); c <= col(lng1) && !hit; c++) hit = coastCells![r * coverW + c] === 1;
+        if (!hit && !shared.worldCities.some((c) => c.x + 70 > x0 && c.x - 70 < x0 + CHUNK_KM && c.y + 70 > y0 && c.y - 70 < y0 + CHUNK_KM)) continue;
+      }
       if (done.has(`${ci}_${cj}`) && !repaint) continue;
       let province = false;
       let any = false;
@@ -302,6 +317,62 @@ async function main() {
     JSON.stringify({ x: extent.x, y: extent.y, pixelKm: PIXEL_KM, tilePx: TILE_PX, format: FORMAT, levels: levels.map((tiles, l) => ({ km: PIXEL_KM * 2 ** l, tiles })) }) + "\n",
   );
   console.log(`  livello 0: ${levels[0]!.length} tessere · fatto in ${((Date.now() - started) / 60000).toFixed(1)} min`);
+}
+
+/**
+ * Acqua (e celle senza dati) della copertura collegata al mare: diventa il terreno della cella di terra più vicina.
+ * Restituisce le celle cambiate che stanno dentro una provincia. Modifica `cover`.
+ */
+function fillCoasts(cover: Uint8Array, w: number, h: number, land: Uint8Array, lw: number, lh: number): Uint8Array {
+  const water = LANDCOVER_CODE.get("134,202,227")!;
+  const wet = (i: number) => cover[i] === water || cover[i] === 0;
+  const inLand = (i: number) => land[Math.min(lh - 1, Math.floor((Math.floor(i / w) / h) * lh)) * lw + Math.min(lw - 1, Math.floor(((i % w) / w) * lw))] === 1;
+  const around = (i: number, visit: (j: number) => void) => {
+    const c = i % w;
+    visit(c > 0 ? i - 1 : i + w - 1);
+    visit(c < w - 1 ? i + 1 : i - w + 1);
+    if (i >= w) visit(i - w);
+    if (i < w * (h - 1)) visit(i + w);
+  };
+  // Dal mare verso l'interno, di acqua in acqua.
+  const open = new Uint8Array(w * h);
+  let queue: number[] = [];
+  for (let i = 0; i < open.length; i++)
+    if (wet(i) && !inLand(i)) {
+      open[i] = 1;
+      queue.push(i);
+    }
+  for (let k = 0; k < queue.length; k++)
+    around(queue[k]!, (j) => {
+      if (open[j] || !wet(j)) return;
+      open[j] = 1;
+      queue.push(j);
+    });
+  // Dalla terra verso il mare, il terreno si allarga nelle celle da riempire (e un po' oltre la costa, per le sfumature).
+  const changed = new Uint8Array(w * h);
+  queue = [];
+  for (let i = 0; i < open.length; i++) {
+    if (open[i] || wet(i)) continue;
+    let edge = false;
+    around(i, (j) => (edge ||= open[j] === 1));
+    if (edge) queue.push(i);
+  }
+  let filled = 0;
+  for (let k = 0; k < queue.length; k++) {
+    const i = queue[k]!;
+    around(i, (j) => {
+      if (open[j] !== 1) return;
+      open[j] = 2;
+      cover[j] = cover[i]!;
+      if (inLand(j)) {
+        changed[j] = 1;
+        filled++;
+      }
+      queue.push(j);
+    });
+  }
+  console.log(`  coste: ${filled} celle d'acqua dentro le province diventano terra`);
+  return changed;
 }
 
 /** Città del mondo: pianta, posto e grandezza (superficie della provincia come si vede sulla mappa). */

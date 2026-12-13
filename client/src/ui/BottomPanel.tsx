@@ -66,14 +66,14 @@ export function UnitTiles({ groups, onOpen }: { groups: { type: string; name: st
       {groups.map((g) => (
         <li key={g.type}>
           <button className="unit-tile" onClick={() => onOpen(g.type)} title={`${g.count}× ${g.name} · salute ${Math.round(g.health * 100)}%`}>
-            <span className="unit-tile-photo">{g.image ? <img src={g.image} alt="" /> : <span className="muted">{g.name}</span>}</span>
+            <span className="unit-tile-photo">
+              {g.image && <img src={g.image} alt="" />}
+              <strong className="unit-tile-count">{g.count}</strong>
+            </span>
             <span className="progress health mini" aria-hidden>
               <span style={{ width: `${g.health * 100}%` }} />
             </span>
-            <span className="unit-tile-foot">
-              <span className="unit-tile-name">{g.name}</span>
-              <strong>{g.count}</strong>
-            </span>
+            <span className="unit-tile-name">{g.name}</span>
           </button>
         </li>
       ))}

@@ -1,9 +1,9 @@
-import { Container, Graphics, Text } from "pixi.js";
+import { Container, Graphics } from "pixi.js";
 import { armyHealth, fleetHealth, fleetPosition, isSubmerged, type Fleet } from "@waw/shared";
 import type { Camera } from "./camera.js";
 import type { LoadedMap } from "./loadMap.js";
 import { project, projectNear } from "./projection.js";
-import { armyTagRows, COMPACT_ZOOM, CompactMarker, Figure, Pin, leadShip, placeTag, tagBorder, tagIconsReady, tokenScale, tokenTexture, tokenUrl, UnitTag, type TagRow } from "./tokens.js";
+import { armyTagRows, COMPACT_ZOOM, CompactMarker, Figure, Pin, leadShip, placeTag, tagBorder, tagIconsReady, tokenScale, tokenTexture, tokenUrl, UnitTag, type MarkerSpot, type TagRow } from "./tokens.js";
 
 // Flotte sulla mappa: una pedina dipinta (la nave più grande della flotta; il trasporto truppe o il convoglio
 // mercantile, uguali per tutti) con la sua stazza e l'ombra morbida, voltata nel senso di navigazione, e accanto il
@@ -19,10 +19,8 @@ const HALF_H = 9;
 const STACK_GAP = 46;
 /** Distanza minima (pixel alla stazza normale) tra il centro della città e la pedina di una flotta nel suo porto. */
 const PORT_GAP = 90;
-/** Lo stesso da lontano, con i segnalini piccoli (pixel). */
-const COMPACT_PORT_GAP = 24;
-/** Distanza tra i segnalini piccoli impilati (vista da lontano). */
-const COMPACT_GAP = 22;
+/** Lo stesso per il gettone disegnato (navi senza figura dipinta), che è molto più piccolo. */
+const PLAIN_PORT_GAP = 78;
 const SELECT_COLOR = "#ffd23f";
 const HIT_RADIUS = 16;
 /** La nave sta centrata sul suo punto (non appoggiata sopra con la chiglia): scende di questa frazione della sua altezza.
@@ -44,7 +42,6 @@ interface Badge {
   hasFigure: boolean;
   /** Mostra il segnalino piccolo adesso. */
   small: boolean;
-  label: Text;
   fig: Figure;
   hitDy: number;
   look: string;
@@ -89,9 +86,13 @@ export class FleetLayer {
     const stacked = new Map<string, number>(); // punto -> flotte già piazzate lì
     for (const fleet of this.fleets) {
       const badge = this.badgeFor(fleet);
-      badge.small = compact && badge.hasFigure;
+      // Da lontano il segnalino piccolo per tutte, anche senza la figura dipinta, e proprio sul punto (`gatherMarkers`):
+      // sul mondo intero pochi pixel sono centinaia di km (13/12/2026).
+      badge.small = compact;
+      badge.container.visible = true;
       badge.full.visible = !badge.small;
       badge.marker.container.visible = badge.small;
+      badge.bg.visible = !badge.small;
       const at = fleetPosition(fleet, now);
       const [x, y] = project(at);
       const key = fleet.voyage ? fleet.id : `${at[0].toFixed(3)},${at[1].toFixed(3)}`;
@@ -99,9 +100,9 @@ export class FleetLayer {
       stacked.set(key, k + 1);
       // In porto la pedina si scosta verso il mare (dal centro della provincia verso l'approdo), così non copre le armate
       // e gli aerei della città: l'approdo può stare a pochi km dal centro (6/12/2026, mappa del mondo).
-      const [dx, dy] = fleet.port && !fleet.voyage ? this.portOffset(fleet.port, x, y, cam.scale, badge.small ? COMPACT_PORT_GAP : PORT_GAP * size) : [0, 0];
+      const [dx, dy] = fleet.port && !fleet.voyage && !badge.small ? this.portOffset(fleet.port, x, y, cam.scale, (badge.hasFigure ? PORT_GAP : PLAIN_PORT_GAP) * size) : [0, 0];
       badge.x = x + dx;
-      const lift = k * (badge.small ? COMPACT_GAP : STACK_GAP * size);
+      const lift = badge.small ? 0 : k * STACK_GAP * size;
       badge.y = y + dy - lift * inv;
       // Le flotte scostate o impilate nello stesso porto restano collegate al loro punto.
       badge.pin.set((-dx * cam.scale) / size, (-dy * cam.scale + lift) / size, this.map.nations.get(fleet.owner)?.color ?? "#888888", fleet.owner === this.playerNation);
@@ -127,11 +128,21 @@ export class FleetLayer {
     return [cx + (vx / n) * want - x, cy + (vy / n) * want - y];
   }
 
+  /** Segnalini della vista da lontano, da riunire con quelli delle altre unità (`gatherMarkers`). */
+  markerSpots(): MarkerSpot[] {
+    return this.fleets.flatMap((f) => {
+      const b = this.badges.get(f.id);
+      const count = f.convoy ? null : (f.transport?.army.units.length ?? f.ships.length);
+      return b?.small ? [{ owner: f.owner, x: b.x, y: b.y, count, rank: b.container.zIndex, container: b.container, marker: b.marker }] : [];
+    });
+  }
+
   /** Flotta sotto il punto dello schermo (sx, sy), la più vicina. */
   fleetAt(cam: Camera, sx: number, sy: number): string | null {
     let best: string | null = null;
     let bestDist = HIT_RADIUS * this.size;
     for (const [id, b] of this.badges) {
+      if (!b.container.visible) continue;
       const d = Math.hypot(b.x * cam.scale + cam.x - sx, b.y * cam.scale + cam.y + (b.small ? 0 : b.hitDy) * this.size - sy);
       if (d < bestDist) [best, bestDist] = [id, d];
     }
@@ -143,21 +154,15 @@ export class FleetLayer {
     if (!badge) {
       const container = new Container();
       const bg = new Graphics();
-      const label = new Text({
-        text: "",
-        resolution: (window.devicePixelRatio || 1) * 2,
-        style: { fontFamily: "system-ui, -apple-system, Segoe UI, sans-serif", fontSize: 10, fontWeight: "700", fill: "#ffffff" },
-      });
-      label.anchor.set(0.5);
       const fig = new Figure();
       const tag = new UnitTag();
       const full = new Container();
       full.addChild(fig.shadow, fig.outline, fig.sprite, tag.container);
       const marker = new CompactMarker();
       const pin = new Pin();
-      container.addChild(pin.graphics, bg, full, marker.container, label);
+      container.addChild(pin.graphics, bg, full, marker.container);
       this.container.addChild(container);
-      badge = { container, bg, tag, label, fig, full, marker, pin, hasFigure: false, small: false, hitDy: 0, look: "", x: 0, y: 0 };
+      badge = { container, bg, tag, fig, full, marker, pin, hasFigure: false, small: false, hitDy: 0, look: "", x: 0, y: 0 };
       this.badges.set(fleet.id, badge);
     }
     const color = this.map.nations.get(fleet.owner)?.color ?? "#888888";
@@ -178,14 +183,13 @@ export class FleetLayer {
     if (look !== badge.look) {
       badge.look = look;
       const g = badge.bg.clear();
+      badge.marker.draw("navy", convoy ? null : (cargo ?? fleet.ships.length), fleet.owner, color, selected ? SELECT_COLOR : null);
       if (texture) {
         badge.fig.show(texture, lead!, "sea", selected ? SELECT_COLOR : null);
-        badge.marker.draw("navy", convoy ? null : (cargo ?? fleet.ships.length), color, selected ? SELECT_COLOR : null);
         badge.hasFigure = true;
-        badge.tag.draw(rows, color, health, tagBorder(selected, false, mine));
+        badge.tag.draw(rows, fleet.owner, color, health, tagBorder(selected, false, mine));
         placeTag(badge.tag, badge.fig);
         badge.tag.container.visible = true;
-        badge.label.visible = false;
         badge.full.y = badge.fig.height * SHIP_SINK;
         badge.hitDy = badge.fig.height * (SHIP_SINK - 0.5);
       } else {
@@ -199,16 +203,14 @@ export class FleetLayer {
         else drawShip(g);
         badge.fig.hide();
         badge.hasFigure = false;
-        badge.tag.container.visible = false;
-        badge.label.visible = true;
         badge.full.y = 0;
         badge.hitDy = 0;
-        // Numero di navi in un cerchietto in basso a destra (per un trasporto: le unità a bordo; il convoglio non ne ha).
-        if (!convoy) g.circle(HALF_W, HALF_H * 0.8, 6).fill("#1b1b1b");
-        badge.label.position.set(HALF_W, HALF_H * 0.8);
+        // Anche il gettone disegnato ha accanto il cartellino (navi, salute) con la bandiera.
+        badge.tag.draw(rows, fleet.owner, color, health, tagBorder(selected, false, mine));
+        badge.tag.container.position.set(HALF_W + 4, -badge.tag.height / 2);
+        badge.tag.container.visible = true;
       }
       badge.container.alpha = submerged ? 0.7 : 1;
-      badge.label.text = convoy ? "" : String(cargo ?? fleet.ships.length);
       badge.container.zIndex = selected ? 3 : sailing ? 2 : mine ? 1 : 0;
     }
     return badge;

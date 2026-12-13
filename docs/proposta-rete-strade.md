@@ -127,7 +127,7 @@ Numeri della prima bozza:
 
 - Come nel gioco di riferimento le strade sono **linee dritte** tra i centri, sottili e tratteggiate, con un pallino su ogni centro. Dal percorso vero restano solo i **ponti** (un gomito sul ponte) e i gomiti che servono a non uscire dalle due province o a non passare per il mare (`straighten` in `shared/src/nav/links.ts`). 363 collegamenti su 839 sono una linea sola; in media 4 punti per collegamento.
 - I **tempi** restano quelli della strada vera: ogni collegamento ha il suo `stretch` (km veri / km della linea).
-- Ogni provincia sulla costa ha il suo **approdo** (167): una linea dal centro alla costa e un puntino in mare. Sulla rete si sbarca solo lì.
+- Ogni provincia sulla costa ha il suo **approdo** (167): una linea dal centro alla costa e un puntino in mare (dal 13/12/2026 sulla riga della costa). Sulla rete si sbarca solo lì.
 - Le cose ancora da fare sono in `docs/da-fare.md`.
 
 ### Una via di mezzo, se la rete sembra troppo

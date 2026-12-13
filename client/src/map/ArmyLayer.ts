@@ -3,7 +3,7 @@ import { armyHealth, armyPosition, remainingVia, type Army, type LngLat } from "
 import type { Camera } from "./camera.js";
 import type { LoadedMap } from "./loadMap.js";
 import { project, projectNear, projectPath } from "./projection.js";
-import { armyTagRows, COMPACT_ZOOM, CompactMarker, Figure, hitsToken, leadUnit, placeTag, tagBorder, tagIconsReady, tokenScale, tokenTexture, tokenUrl, UnitTag, unitTagIcon } from "./tokens.js";
+import { armyTagRows, COMPACT_ZOOM, CompactMarker, Figure, hitsToken, leadUnit, placeTag, tagBorder, tagIconsReady, tokenScale, tokenTexture, tokenUrl, UnitTag, unitTagIcon, type MarkerSpot } from "./tokens.js";
 
 // Armate sulla mappa: una pedina dipinta (la figura dell'unità principale, con la sua stazza, voltata nel senso di marcia)
 // con l'ombra morbida e, accanto, il cartellino (truppe per tipo, salute, colore della nazione), che scorre lungo il percorso
@@ -15,12 +15,8 @@ import { armyTagRows, COMPACT_ZOOM, CompactMarker, Figure, hitsToken, leadUnit, 
 
 const BADGE_W = 28;
 const BADGE_H = 18;
-/** Segnalino della vista da lontano: spostamento verso l'alto, per non coprire la città. */
-const BADGE_OFFSET_Y = -16;
 /** Distanza orizzontale tra più armate ferme nello stesso punto (figura e cartellino). */
-const STACK_GAP = 80;
-/** Distanza tra i segnalini piccoli impilati (vista da lontano). */
-const COMPACT_GAP = 22;
+const STACK_GAP = 98;
 const SELECT_COLOR = "#ffd23f";
 const COMBAT_COLOR = "#e5322d";
 const HEALTH_H = 3;
@@ -74,6 +70,9 @@ export interface RouteChoice {
   color: string;
 }
 
+/** Una fila di armate sullo stesso punto non è mai più lunga di così (pixel): più in là sono altre città. */
+const MAX_ROW_PX = 70;
+
 export class ArmyLayer {
   readonly container = new Container();
   readonly path = new Graphics();
@@ -99,17 +98,18 @@ export class ArmyLayer {
   constructor(private readonly map: LoadedMap) {}
 
   /**
-   * Bordo sinistro, in pixel dal punto (x, y) in km, delle armate che stanno lì vicino (entro `nearPx` in verticale e
-   * con la figura che arriva a sinistra del punto): le squadriglie a terra si mettono più a sinistra. 0 se non ce ne sono.
+   * Bordo sinistro, in pixel dal punto (x, y) in km, delle armate ferme su quel punto: le squadriglie a terra si mettono
+   * appena più a sinistra. 0 se non ce ne sono. Le armate delle altre città non contano: scansando anche quelle, gli aerei
+   * di Milano finivano oltre Aosta e sembravano di un'altra provincia (13/12/2026).
    */
-  leftEdgeNear(x: number, y: number, scale: number, nearPx = 40): number {
+  leftEdgeNear(x: number, y: number, scale: number, nearPx = 14): number {
     let edge = 0;
-    for (const f of this.footprints) {
-      const dx = (f.x - x) * scale;
-      const dy = (f.y - y) * scale;
-      if (Math.abs(dy) > nearPx || dx - f.halfPx > nearPx) continue;
-      edge = Math.min(edge, dx - f.halfPx);
-    }
+    const beside = this.footprints
+      .map((f) => ({ dx: (f.x - x) * scale, dy: (f.y - y) * scale, half: f.halfPx }))
+      .filter((f) => Math.abs(f.dy) <= nearPx && f.dx - f.half <= nearPx && f.dx > -MAX_ROW_PX)
+      .sort((a, b) => b.dx - a.dx);
+    // Più armate sullo stesso punto stanno in fila: si va a sinistra finché si toccano, poi basta.
+    for (const f of beside) if (f.dx + f.half >= edge - nearPx) edge = Math.min(edge, f.dx - f.half);
     return edge;
   }
 
@@ -172,26 +172,28 @@ export class ArmyLayer {
     this.footprints = [];
     for (const army of this.armies) {
       const badge = this.badgeFor(army);
-      badge.small = compact && badge.hasFigure;
+      badge.small = compact;
+      badge.container.visible = true;
+      badge.bg.visible = !badge.small;
+      badge.label.visible = !badge.small && !badge.hasFigure;
       badge.full.visible = !badge.small;
       badge.marker.container.visible = badge.small;
       const [x, y] = project(armyPosition(army, now));
       // La figura posa i piedi sul punto (anche in città, che non ha più lo stemma).
+      // Da lontano il segnalino sta proprio sul punto (`gatherMarkers`).
       let dx = 0;
-      let dy = badge.small ? BADGE_OFFSET_Y : 0;
-      if (!army.move) {
+      if (!army.move && !badge.small) {
         const key = `${army.position[0].toFixed(2)},${army.position[1].toFixed(2)}`;
         const k = stacked.get(key) ?? 0;
         stacked.set(key, k + 1);
-        if (badge.small) dy -= k * COMPACT_GAP;
-        else dx += k * STACK_GAP * size;
+        dx += k * STACK_GAP * size;
       }
       badge.x = x + dx * inv;
-      badge.y = y + dy * inv;
+      badge.y = y;
       if (!badge.small) this.footprints.push({ x: badge.x, y: badge.y, halfPx: ((badge.hasFigure ? badge.fig.width : BADGE_W) / 2) * size });
       badge.container.position.set(badge.x, badge.y);
       badge.container.scale.set(inv * size);
-      badge.dot.position.set(-dx / size, -dy / size);
+      badge.dot.position.set(-dx / size, 0);
       badge.fig.setFlip(headingWest(army, x, now));
     }
     this.drawPath(cam, now);
@@ -239,12 +241,21 @@ export class ArmyLayer {
     });
   }
 
+  /** Segnalini della vista da lontano, da riunire con quelli delle altre unità (`gatherMarkers`). */
+  markerSpots(): MarkerSpot[] {
+    return this.armies.flatMap((a) => {
+      const b = this.badges.get(a.id);
+      return b?.small ? [{ owner: a.owner, x: b.x, y: b.y, count: a.units.length, rank: b.container.zIndex, container: b.container, marker: b.marker }] : [];
+    });
+  }
+
   /** Armata sotto il punto dello schermo (sx, sy): quella di cui si tocca la figura o il cartellino, o la più vicina. */
   armyAt(cam: Camera, sx: number, sy: number): string | null {
     let best: string | null = null;
     let bestDist = HIT_RADIUS * this.size;
     let bestZ = -1;
     for (const [id, b] of this.badges) {
+      if (!b.container.visible) continue;
       const bx = b.x * cam.scale + cam.x;
       const by = b.y * cam.scale + cam.y;
       // Figura e cartellino: si tocca direttamente (in cima quella disegnata sopra le altre).
@@ -293,11 +304,11 @@ export class ArmyLayer {
     if (look !== badge.look) {
       badge.look = look;
       const g = badge.bg.clear();
+      badge.marker.draw(lead ? unitTagIcon(lead) : "infantry", army.units.length, army.owner, color, selected ? SELECT_COLOR : fighting ? COMBAT_COLOR : null);
       if (texture) {
         badge.fig.show(texture, lead!, "land", selected ? SELECT_COLOR : fighting ? COMBAT_COLOR : null);
-        badge.marker.draw(unitTagIcon(lead!), army.units.length, color, selected ? SELECT_COLOR : fighting ? COMBAT_COLOR : null);
         badge.hasFigure = true;
-        badge.tag.draw(rows, color, health, tagBorder(selected, fighting, mine));
+        badge.tag.draw(rows, army.owner, color, health, tagBorder(selected, fighting, mine));
         placeTag(badge.tag, badge.fig);
         badge.tag.container.visible = true;
         badge.label.visible = false;
@@ -316,7 +327,10 @@ export class ArmyLayer {
           .stroke({ width: selected || fighting ? 3 : mine ? 2 : 1.2, color: border });
         badge.fig.hide();
         badge.hasFigure = false;
-        badge.tag.container.visible = false;
+        // Anche il gettone disegnato ha accanto il cartellino con la bandiera.
+        badge.tag.draw(rows, army.owner, color, health, tagBorder(selected, fighting, mine));
+        badge.tag.container.position.set(BADGE_W / 2 + 4, -badge.tag.height / 2);
+        badge.tag.container.visible = true;
         badge.label.visible = true;
         badge.hitDy = 0;
         const barY = BADGE_H / 2 + 2;

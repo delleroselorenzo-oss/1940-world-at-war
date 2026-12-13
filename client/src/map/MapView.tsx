@@ -1,7 +1,9 @@
 import type { RangeView } from "./RangeLayer.js";
-import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
+import { useContext, useEffect, useImperativeHandle, useRef, type Ref } from "react";
 import type { Army, Fleet, LngLat, Squadron } from "@waw/shared";
 import type { LoadedMap } from "./loadMap.js";
+import { FlagDate } from "../ui/Flag.js";
+import { setFlagDate } from "./tokens.js";
 import { MapRenderer, type ProvinceStyle } from "./MapRenderer.js";
 import type { MapWorks } from "./TerrainLayer.js";
 import type { RouteChoice } from "./ArmyLayer.js";
@@ -101,6 +103,10 @@ export function MapView({
   squadronsRef.current = squadrons;
   const fleetsRef = useRef(fleets);
   fleetsRef.current = fleets;
+  const targetingRef = useRef(targeting);
+  targetingRef.current = targeting;
+  const flagDate = useContext(FlagDate);
+  useEffect(() => setFlagDate(flagDate), [flagDate]);
   const nowRef = useRef(now);
   nowRef.current = now;
   const armiesRef = useRef({ armies, playerNation, engaged });
@@ -118,6 +124,7 @@ export function MapView({
       onSelectSquadron: (id) => onSelectSquadronRef.current(id),
       onSelectFleet: (id) => onSelectFleetRef.current(id),
       now: () => nowRef.current(),
+      targeting: () => targetingRef.current ?? false,
       onHover: (id) => {
         const p = id ? map.provinces.get(id) : undefined;
         if (!p) {

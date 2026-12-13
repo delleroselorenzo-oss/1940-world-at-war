@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
+  CALENDAR_START,
+  calendarDate,
   airBases,
   arrivalTime,
   isAirBase,
@@ -71,6 +73,7 @@ import { SquadronPanel, type SquadronMode } from "./SquadronPanel.js";
 import { FleetPanel, type FleetMode } from "./FleetPanel.js";
 import { TradePanel } from "./TradePanel.js";
 import { EventFeed } from "./ui/EventFeed.js";
+import { FlagDate } from "./ui/Flag.js";
 import { formatCountdown } from "./ui/format.js";
 import { rememberNation, savedGames } from "./game/storage.js";
 import { NationPicker } from "./ui/NationPicker.js";
@@ -170,14 +173,16 @@ export function App() {
   );
 }
 
-function Shell({ children, bar }: { children: ReactNode; bar?: ReactNode }) {
+function Shell({ children, bar, date = CALENDAR_START }: { children: ReactNode; bar?: ReactNode; date?: string }) {
   return (
-    <div className="app">
-      <header className={bar ? "topbar in-game" : "topbar"}>
-        {bar ?? <h1>1940 World at War</h1>}
-      </header>
-      <main className="stage">{children}</main>
-    </div>
+    <FlagDate value={date}>
+      <div className="app">
+        <header className={bar ? "topbar in-game" : "topbar"}>
+          {bar ?? <h1>1940 World at War</h1>}
+        </header>
+        <main className="stage">{children}</main>
+      </div>
+    </FlagDate>
   );
 }
 
@@ -767,7 +772,7 @@ function Game({ map, fresh, onChangeMap, onResume }: { map: LoadedMap; fresh: bo
   );
 
   return (
-    <Shell bar={bar}>
+    <Shell bar={bar} date={state ? calendarDate(game.now, state.startDate) : undefined}>
       <MapView
         ref={mapRef}
         map={map}

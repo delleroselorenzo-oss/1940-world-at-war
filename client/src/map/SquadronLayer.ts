@@ -4,12 +4,12 @@ import type { Camera } from "./camera.js";
 import type { LoadedMap } from "./loadMap.js";
 import { project, projectNear } from "./projection.js";
 import type { ArmyLayer } from "./ArmyLayer.js";
-import { COMPACT_ZOOM, CompactMarker, Figure, leadAircraft, Pin, placeTag, tagBorder, tagIconsReady, tokenScale, tokenTexture, tokenUrl, UnitTag } from "./tokens.js";
+import { COMPACT_ZOOM, CompactMarker, Figure, leadAircraft, Pin, placeTag, tagBorder, tagIconsReady, tokenScale, tokenTexture, tokenUrl, UnitTag, type MarkerSpot } from "./tokens.js";
 
 // Squadriglie sulla mappa: una pedina dipinta (l'aereo più numeroso, a parità il più costoso, con la sua stazza) voltata
 // nel senso del volo, con accanto il cartellino (aerei, salute, colore della nazione); senza la figura, un gettone tondo
 // con la sagoma di un aereo. A terra sta dal lato opposto delle armate: a sinistra del centro della base, con i piedi alla stessa altezza e il cartellino a sinistra della figura, senza segnaposto;
-// più squadriglie nella stessa base in fila verso sinistra. Da lontano il segnalino sta a sinistra del punto; in volo
+// più squadriglie nella stessa base in fila verso sinistra. Da lontano il segnalino sta sul punto; in volo
 // scorre lungo la rotta e si alza sopra la sua ombra: sale dopo il decollo, resta in quota verso il bersaglio e sopra
 // di lui, scende solo arrivando a una base (`squadronAltitude`).
 // Per la squadriglia selezionata (come nel gioco di riferimento): il cerchio bianco del raggio d'azione (metà portata,
@@ -20,16 +20,12 @@ import { COMPACT_ZOOM, CompactMarker, Figure, leadAircraft, Pin, placeTag, tagBo
 // Le dimensioni sono in pixel dello schermo, un po' più grandi avvicinandosi (`tokenScale`).
 
 const RADIUS = 11;
-/** Segnalino della vista da lontano: spostamento a sinistra del centro della base (le armate stanno sopra). */
-const GROUND_OFFSET_X = 16;
 /** Spazio tra la squadriglia e la figura dell'armata accanto, in pixel. */
 const GAP_PX = 4;
 /** Spazio libero a sinistra del punto per la metà della figura di un'armata ferma lì, in pixel. */
 const GROUND_CLEAR = 26;
 /** Distanza orizzontale tra più squadriglie a terra nella stessa base (figura e cartellino). */
-const ROW_GAP = 80;
-/** Distanza tra i segnalini piccoli impilati (vista da lontano). */
-const COMPACT_GAP = 22;
+const ROW_GAP = 98;
 /** Altezza in quota della figura sopra la sua ombra. */
 const CRUISE_PX = 30;
 const SELECT_COLOR = "#ffd23f";
@@ -133,20 +129,18 @@ export class SquadronLayer {
     const stacked = new Map<string, number>(); // base -> squadriglie a terra già piazzate lì
     for (const sq of this.squadrons) {
       const badge = this.badgeFor(sq);
-      badge.small = compact && badge.hasFigure;
+      badge.small = compact;
+      badge.container.visible = true;
       badge.full.visible = !badge.small;
       badge.marker.container.visible = badge.small;
       const [x, y] = project(squadronPosition(this.fleets, sq, this.map.data, now));
       let dx = 0;
-      let dy = 0;
       const grounded = !sq.flight;
       if (grounded) {
         const k = stacked.get(sq.base) ?? 0;
         stacked.set(sq.base, k + 1);
-        if (badge.small) {
-          dx = -GROUND_OFFSET_X;
-          dy = -k * COMPACT_GAP;
-        } else {
+        // Da lontano il segnalino sta proprio sul punto (`gatherMarkers`).
+        if (!badge.small) {
           // A sinistra del punto, dove le armate (che posano i piedi sul punto, col cartellino a destra) non arrivano:
           // la figura appena oltre metà della figura di un'armata, il cartellino ancora più a sinistra.
           const half = badge.hasFigure ? badge.fig.width / 2 : RADIUS;
@@ -155,14 +149,14 @@ export class SquadronLayer {
           dx = edge / size - half - k * ROW_GAP;
         }
       }
-      if (badge.hasFigure) placeTagSide(badge, grounded && !badge.small);
+      placeTagSide(badge, grounded && !badge.small);
       const refuel = grounded && !sq.road && sq.readyAt > now && badge.hasFigure && !badge.small;
       badge.fuel.visible = refuel;
       if (refuel) badge.fuel.position.set(badge.tag.container.x - FUEL_W - 2, badge.tag.container.y);
       badge.x = x + dx * size * inv;
-      badge.y = y + dy * size * inv;
+      badge.y = y;
       // Il segnaposto serve solo da lontano: da vicino la figura posa i piedi accanto alla base, come le armate.
-      badge.pin.set(-dx, -dy, this.map.nations.get(sq.owner)?.color ?? "#888888", sq.owner === this.playerNation);
+      badge.pin.set(-dx, 0, this.map.nations.get(sq.owner)?.color ?? "#888888", sq.owner === this.playerNation);
       badge.pin.graphics.visible = !grounded || badge.small;
       badge.container.position.set(badge.x, badge.y);
       badge.container.scale.set(inv * size);
@@ -175,11 +169,20 @@ export class SquadronLayer {
     this.drawSelected(cam, now);
   }
 
+  /** Segnalini della vista da lontano, da riunire con quelli delle altre unità (`gatherMarkers`). */
+  markerSpots(): MarkerSpot[] {
+    return this.squadrons.flatMap((s) => {
+      const b = this.badges.get(s.id);
+      return b?.small ? [{ owner: s.owner, x: b.x, y: b.y, count: s.aircraft.length, rank: b.container.zIndex, container: b.container, marker: b.marker }] : [];
+    });
+  }
+
   /** Squadriglia sotto il punto dello schermo (sx, sy), la più vicina. */
   squadronAt(cam: Camera, sx: number, sy: number): string | null {
     let best: string | null = null;
     let bestDist = HIT_RADIUS * this.size;
     for (const [id, b] of this.badges) {
+      if (!b.container.visible) continue;
       const d = Math.hypot(b.x * cam.scale + cam.x - sx, b.y * cam.scale + cam.y + (b.small ? 0 : b.hitDy - b.lift) * this.size - sy);
       if (d < bestDist) [best, bestDist] = [id, d];
     }
@@ -224,11 +227,11 @@ export class SquadronLayer {
     if (look !== badge.look) {
       badge.look = look;
       const g = badge.bg.clear();
+      badge.marker.draw("air", sq.aircraft.length, sq.owner, color, selected ? SELECT_COLOR : null);
       if (texture) {
         badge.fig.show(texture, lead!, "air", selected ? SELECT_COLOR : null);
-        badge.marker.draw("air", sq.aircraft.length, color, selected ? SELECT_COLOR : null);
         badge.hasFigure = true;
-        badge.tag.draw([{ icon: "air", count: sq.aircraft.length }], color, health, tagBorder(selected, false, mine));
+        badge.tag.draw([{ icon: "air", count: sq.aircraft.length }], sq.owner, color, health, tagBorder(selected, false, mine));
         placeTag(badge.tag, badge.fig);
         badge.tag.container.visible = true;
         badge.label.visible = false;
@@ -241,12 +244,11 @@ export class SquadronLayer {
         drawPlane(g);
         badge.fig.hide();
         badge.hasFigure = false;
-        badge.tag.container.visible = false;
-        badge.label.visible = true;
+        // Anche il gettone disegnato ha accanto il cartellino con la bandiera (al posto del numero).
+        badge.tag.draw([{ icon: "air", count: sq.aircraft.length }], sq.owner, color, health, tagBorder(selected, false, mine));
+        badge.tag.container.visible = true;
+        badge.label.visible = false;
         badge.hitDy = 0;
-        // Numero di aerei in un cerchietto in basso a destra.
-        g.circle(RADIUS * 0.75, RADIUS * 0.75, 6).fill("#1b1b1b");
-        badge.label.position.set(RADIUS * 0.75, RADIUS * 0.75);
       }
       badge.label.text = String(sq.aircraft.length);
       badge.container.zIndex = selected ? 3 : flying ? 2 : mine ? 1 : 0;
@@ -377,8 +379,9 @@ function drawFuel(g: Graphics): Graphics {
 
 /** Cartellino a destra della figura (in volo) o a sinistra (a terra, dal lato opposto delle armate). */
 function placeTagSide(badge: Badge, left: boolean): void {
-  placeTag(badge.tag, badge.fig);
-  if (left) badge.tag.container.x = -badge.fig.width / 2 - 2 - badge.tag.width;
+  if (badge.hasFigure) placeTag(badge.tag, badge.fig);
+  else badge.tag.container.position.set(RADIUS + 2, -badge.tag.height / 2);
+  if (left) badge.tag.container.x = -(badge.hasFigure ? badge.fig.width / 2 : RADIUS) - 2 - badge.tag.width;
 }
 
 /** Sagoma stilizzata di un aereo visto dall'alto, al centro del gettone. */

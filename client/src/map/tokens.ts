@@ -2,7 +2,8 @@ import { Assets, Container, Graphics, Sprite, Text, Texture } from "pixi.js";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CategoryIcon } from "../ui/CategoryIcon.js";
-import { AIRCRAFT_TYPES, SHIP_TYPES, UNIT_TYPES, doctrineOf, type Aircraft, type Ship, type ShipTypeId, type Unit, type UnitTypeId } from "@waw/shared";
+import { flagAt } from "../ui/Flag.js";
+import { AIRCRAFT_TYPES, CALENDAR_START, SHIP_TYPES, UNIT_TYPES, doctrineOf, type Aircraft, type Ship, type ShipTypeId, type Unit, type UnitTypeId } from "@waw/shared";
 
 // Pedine dipinte della mappa (docs/pedine.md): la figura dell'unità principale, senza basetta, con l'ombra morbida della sua
 // sagoma, e accanto il cartellino con le truppe, la salute e il colore della nazione.
@@ -360,15 +361,22 @@ export function hitsToken(tag: UnitTag, figure: Figure, x: number, y: number, pa
 export const COMPACT_ZOOM = 2.5;
 
 const MARKER_R = 9;
+/** Dove comincia la colonna a destra del rombo (bandierina e numero), altezza del numero, ingrandimento del tutto. */
+const MARKER_SIDE_X = 6.5;
+const MARKER_COUNT_H = 8.5;
+const MARKER_SCALE = 1.2;
 
 /**
  * Segnalino della mappa vista da lontano: un rombo chiaro col bordo del colore della nazione (giallo se selezionata,
- * rosso in battaglia), l'icona del tipo principale e il numero in una linguetta scura in basso a destra.
+ * rosso in battaglia), l'icona del tipo principale, e di fianco la bandierina con sotto il numero. Sta esattamente sul punto dell'unità (`gatherMarkers` riunisce quelli che si coprirebbero).
  */
 export class CompactMarker {
   readonly container = new Container();
   private readonly bg = new Graphics();
   private readonly icon = new Sprite();
+  private readonly flag = new FlagBadge(MARKER_FLAG_W);
+  private readonly countBox = new Graphics();
+  private count: number | null = null;
   private readonly label = new Text({
     text: "",
     resolution: (window.devicePixelRatio || 1) * 2,
@@ -378,11 +386,14 @@ export class CompactMarker {
   constructor() {
     this.icon.anchor.set(0.5);
     this.label.anchor.set(0.5);
-    this.label.position.set(MARKER_R * 0.75, MARKER_R * 0.75);
-    this.container.addChild(this.bg, this.icon, this.label);
+    // Di fianco al rombo, che resta centrato sul punto: la bandierina e, attaccato sotto, il numero.
+    this.flag.container.position.set(MARKER_SIDE_X, -this.flag.height);
+    this.label.position.set(MARKER_SIDE_X + MARKER_FLAG_W / 2, MARKER_COUNT_H / 2 + 0.6);
+    this.container.scale.set(MARKER_SCALE);
+    this.container.addChild(this.bg, this.icon, this.flag.container, this.countBox, this.label);
   }
 
-  draw(icon: TagIcon, count: number | null, color: string, ring: string | null): void {
+  draw(icon: TagIcon, count: number | null, nation: string, color: string, ring: string | null): void {
     const r = MARKER_R;
     const g = this.bg.clear();
     g.poly([0, -r - 1.5, r + 1.5, 0, 0, r + 1.5, -r - 1.5, 0]).fill({ color: "#000000", alpha: 0.25 });
@@ -395,13 +406,61 @@ export class CompactMarker {
       this.icon.texture = tex;
       this.icon.width = this.icon.height = 10;
     }
-    this.label.visible = count !== null;
-    if (count !== null) {
-      this.label.text = String(count);
-      const w = Math.max(9, 4 + 5 * String(count).length);
-      g.roundRect(r * 0.75 - w / 2, r * 0.75 - 4.5, w, 9, 3).fill("#2b2a26");
-    }
+    this.flag.draw(nation, color);
+    this.setCount(count);
   }
+
+  /** Cambia solo il numero (il totale, quando il segnalino ne riunisce altri). */
+  setCount(count: number | null): void {
+    if (count === this.count) return;
+    this.count = count;
+    const g = this.countBox.clear();
+    this.label.visible = count !== null;
+    if (count === null) return;
+    this.label.text = String(count);
+    const w = Math.max(MARKER_FLAG_W + 1.2, 3 + 5 * String(count).length);
+    g.rect(MARKER_SIDE_X + MARKER_FLAG_W / 2 - w / 2, 0.6, w, MARKER_COUNT_H).fill("#2b2a26");
+  }
+}
+
+/** Segnalino piccolo di un'armata, squadriglia o flotta, per `gatherMarkers`. */
+export interface MarkerSpot {
+  owner: string;
+  /** Punto vero dell'unità, in km proiettati. */
+  x: number;
+  y: number;
+  /** Unità, aerei o navi; null = non si contano (convoglio mercantile). */
+  count: number | null;
+  /** Chi resta quando più segnalini si riuniscono: il più alto (selezionato, in battaglia), poi il più numeroso. */
+  rank: number;
+  container: Container;
+  marker: CompactMarker;
+}
+
+/** Segnalini della stessa nazione più vicini di così (pixel dello schermo) diventano uno solo. */
+const GATHER_PX = 20;
+
+/**
+ * Vista da lontano (13/12/2026): ogni segnalino sta sul suo punto, mai scostato, perché sul mondo intero pochi pixel sono
+ * centinaia di km e le unità sembravano di un altro paese. Quelli della stessa nazione che si coprirebbero diventano uno
+ * solo, sul punto del principale, con il totale. I convogli restano da soli. Restituisce i punti (km) di quelli che ne
+ * riuniscono più d'uno: toccandoli ci si avvicina.
+ */
+export function gatherMarkers(spots: MarkerSpot[], scale: number): [number, number][] {
+  const kept: { spot: MarkerSpot; total: number; more?: boolean }[] = [];
+  for (const spot of [...spots].sort((a, b) => b.rank - a.rank || (b.count ?? 0) - (a.count ?? 0))) {
+    const near =
+      spot.count === null
+        ? undefined
+        : kept.find((k) => k.spot.owner === spot.owner && k.spot.count !== null && Math.hypot(k.spot.x - spot.x, k.spot.y - spot.y) * scale < GATHER_PX);
+    spot.container.visible = !near;
+    if (near) {
+      near.total += spot.count!;
+      near.more = true;
+    } else kept.push({ spot, total: spot.count ?? 0 });
+  }
+  for (const { spot, total } of kept) spot.marker.setCount(spot.count === null ? null : total);
+  return kept.filter((k) => k.more).map((k) => [k.spot.x, k.spot.y]);
 }
 
 /** Icone del cartellino (le stesse delle categorie di Produzione). */
@@ -434,6 +493,10 @@ export function armyTagRows(units: Unit[]): TagRow[] {
 const TAG_ROW_H = 13;
 const TAG_W = 32;
 const TAG_INK = "#2b2a26";
+/** Bandierina attaccata a destra del cartellino, in basso (come nel gioco di riferimento): larghezza; l'altezza è 2/3. */
+const TAG_FLAG_W = 18;
+/** Bandierina del segnalino piccolo. */
+const MARKER_FLAG_W = 12;
 /** Colonna della salute a destra: tacche impilate, tre per riga. */
 const BAR_W = 4;
 const SEGMENTS_PER_ROW = 3;
@@ -443,7 +506,7 @@ const DIAMOND_R = 5.5;
 
 /**
  * Cartellino accanto alla figura: una riga per tipo di truppa (l'icona in un rombo bianco e il numero), a destra la salute
- * dell'armata a tacche (tre per riga: si contano quelle piene). Bordo giallo se selezionata, rosso in battaglia.
+ * dell'armata a tacche (tre per riga: si contano quelle piene), e attaccata fuori la bandiera della nazione. Bordo giallo se selezionata, rosso in battaglia.
  * Si mette con l'angolo in alto a sinistra sul punto `(x, y)` del contenitore.
  */
 export class UnitTag {
@@ -451,17 +514,21 @@ export class UnitTag {
   private readonly bg = new Graphics();
   private readonly icons: Sprite[] = [];
   private readonly labels: Text[] = [];
+  private readonly flag = new FlagBadge(TAG_FLAG_W);
   height = 0;
-  readonly width = TAG_W;
+  /** Con la bandierina. */
+  readonly width = TAG_W + 1 + TAG_FLAG_W;
 
   constructor() {
-    this.container.addChild(this.bg);
+    this.container.addChild(this.flag.container, this.bg);
   }
 
-  draw(rows: TagRow[], _color: string, health: number, border: { color: string; width: number }): void {
+  draw(rows: TagRow[], nation: string, color: string, health: number, border: { color: string; width: number }): void {
     const n = Math.max(1, rows.length);
     const h = n * TAG_ROW_H + 3;
     this.height = h;
+    this.flag.draw(nation, color);
+    this.flag.container.position.set(TAG_W + 1, h - this.flag.height);
     const g = this.bg.clear();
     // Ombra leggera, poi il cartoncino chiaro.
     g.roundRect(1, 1.5, TAG_W, h, 2).fill({ color: "#000000", alpha: 0.28 });
@@ -529,7 +596,62 @@ export class UnitTag {
 const tagIcons = new Map<TagIcon, Texture | null>();
 let tagIconsLoaded = 0;
 
-/** Quante icone del cartellino sono pronte: va nell'aspetto dei gettoni, così si ridisegnano quando arrivano. */
+// Bandiere come texture: le stesse dell'interfaccia (ui/Flag.tsx), alla data della partita.
+const flagTextures = new Map<string, Texture | null>();
+let flagDate = CALENDAR_START;
+
+/** Data della partita per le bandierine sulla mappa (la Germania cambia bandiera nel 1935). */
+export function setFlagDate(date: string): void {
+  if (date === flagDate) return;
+  flagDate = date;
+  tagIconsLoaded++;
+}
+
+/** Texture della bandiera della nazione, o null finché non è pronta o se la bandiera manca. */
+function flagTexture(nation: string): Texture | null {
+  const flag = flagAt(nation, flagDate);
+  if (!flag) return null;
+  const svg = renderToStaticMarkup(createElement("svg", { xmlns: "http://www.w3.org/2000/svg", width: 90, height: 60, viewBox: "0 0 30 20" }, flag));
+  const known = flagTextures.get(svg);
+  if (known !== undefined) return known;
+  flagTextures.set(svg, null);
+  const img = new Image();
+  img.onload = () => {
+    const texture = Texture.from(img);
+    texture.source.autoGenerateMipmaps = true;
+    texture.source.updateMipmaps();
+    flagTextures.set(svg, texture);
+    tagIconsLoaded++;
+  };
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  return null;
+}
+
+/** Bandierina con un filo scuro intorno; finché manca, un rettangolo col colore della nazione. */
+class FlagBadge {
+  readonly container = new Container();
+  readonly height: number;
+  private readonly bg = new Graphics();
+  private readonly sprite = new Sprite();
+
+  constructor(private readonly width: number) {
+    this.height = (width * 2) / 3;
+    this.container.addChild(this.bg, this.sprite);
+  }
+
+  draw(nation: string, color: string): void {
+    const [w, h] = [this.width, this.height];
+    this.bg.clear().rect(-0.6, -0.6, w + 1.2, h + 1.2).fill({ color: TAG_INK, alpha: 0.85 }).rect(0, 0, w, h).fill(color);
+    const texture = flagTexture(nation);
+    this.sprite.visible = texture !== null;
+    if (!texture) return;
+    this.sprite.texture = texture;
+    this.sprite.width = w;
+    this.sprite.height = h;
+  }
+}
+
+/** Quante icone del cartellino e bandiere sono pronte: va nell'aspetto dei gettoni, così si ridisegnano quando arrivano. */
 export function tagIconsReady(): number {
   return tagIconsLoaded;
 }

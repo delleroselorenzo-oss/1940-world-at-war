@@ -266,6 +266,12 @@
    "alliance": true
   },
   {
+   "_note": "Tannu Tuva, stato dipendente dall'URSS",
+   "a": "SOV",
+   "b": "TUV",
+   "alliance": true
+  },
+  {
    "_note": "Trattato anglo-egiziano (1936)",
    "a": "GBR",
    "b": "EGY",

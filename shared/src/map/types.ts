@@ -90,13 +90,13 @@ export interface ProvinceLink {
   ferry?: string;
   /** Stretto attraversato dal traghetto (id di `nav.sea.straits`), se c'è: chiuso a chi è in guerra con le rive. */
   strait?: string;
-  /** Per ogni tratto: true se è in mare (in traghetto, o l'ultimo tratto di un approdo). */
+  /** Per ogni tratto: true se è in mare (in traghetto). */
   sea?: boolean[];
   /** Km del percorso vero / km della linea (dritta): i tratti a terra durano quanto il percorso vero. Assente = 1. */
   stretch?: number;
   /**
-   * Approdo di una provincia costiera (allora `b` è vuoto): dal centro alla costa, dove le armate si imbarcano e
-   * sbarcano, e un ultimo tratto fino al punto in mare dove attraccano le navi.
+   * Approdo di una provincia costiera (allora `b` è vuoto): dal centro a un punto della costa, l'ultimo della linea, dove
+   * le armate si imbarcano e sbarcano. Le navi attraccano nella cella di mare lì davanti (`nav.sea.harbor`).
    */
   harbor?: boolean;
 }

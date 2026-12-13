@@ -21,6 +21,8 @@ export interface SeaRoute {
 export interface SeaRouteOptions {
   /** Stretti non percorribili, per indice in `nav.sea.straits`. */
   closedStraits?: ReadonlySet<number>;
+  /** Con la rete fissa: dall'ultimo punto della rete fino a `to`, in linea retta se il mare lo permette (un trasporto va dove si è toccato). */
+  exact?: boolean;
 }
 
 export function isNavigable(nav: NavData, cell: number): boolean {
@@ -74,7 +76,12 @@ export function findSeaRoute(nav: NavData, from: LngLat, to: LngLat, options: Se
   if (!nav.sea) return null;
   if (nav.sea.network) {
     if (nearestNavigable(nav, to) < 0) return null;
-    return findSeaNetworkRoute(nav.sea.network, from, to, options.closedStraits);
+    const route = findSeaNetworkRoute(nav.sea.network, from, to, options.closedStraits);
+    const end = route?.points.at(-1);
+    if (!route || !end || !options.exact) return route;
+    const km = flatKm(end, to);
+    const free = (cell: number) => isNavigable(nav, cell) && !(nav.sea!.strait[cell]! > 0 && options.closedStraits?.has(nav.sea!.strait[cell]! - 1));
+    return km > 0.5 && seaLineClear(nav, end, to, free) ? { points: [...route.points, to], km: route.km + km } : route;
   }
   const closed = options.closedStraits;
   const open = (cell: number) => {

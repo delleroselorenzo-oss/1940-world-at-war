@@ -467,7 +467,9 @@ async function main() {
       continue;
     }
   }
-  for (const p of provinces) p.coastal = (coast.get(p) ?? 0) >= MIN_COAST_CONTACTS;
+  // Costiera se tocca il mare la terra dove sta il suo centro: Arcangelo sud-ovest è dell'interno, anche se ha un pezzo di
+  // Novaja Zemlja, e il suo approdo finiva laggiù, a 370 km (13/12/2026).
+  provinces.forEach((p, i) => (p.coastal = (coast.get(p) ?? 0) >= MIN_COAST_CONTACTS && finalRaster.touchesSea(p.center, i + 1)));
   provinces.sort((a, b) => a.id.localeCompare(b.id));
 
   // 6. Output.

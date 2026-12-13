@@ -2,12 +2,12 @@ import { lerpLngLat, lngDelta } from "../geo.js";
 import { landShare, MOVEMENT, travelKmh } from "../data/movement.js";
 import { NAVAL } from "../data/naval.js";
 import { roadSpeedFactor } from "../data/terrain.js";
-import type { LngLat } from "../map/types.js";
+import type { LngLat, ProvinceLink } from "../map/types.js";
 import { cellAt, flatKm } from "./grid.js";
 import { MinHeap } from "./heap.js";
 import { findRoute, joinRoutes, type Route } from "./route.js";
 import { isNavigable } from "./sea.js";
-import type { NavData } from "./types.js";
+import type { Bridge, NavData } from "./types.js";
 
 // Marcia sulla rete fissa tra le province (`nav.links`, passo 2 di docs/proposta-rete-strade.md).
 //
@@ -19,8 +19,8 @@ import type { NavData } from "./types.js";
 //  - Un ponte distrutto interrompe il collegamento che lo attraversa, finché vicino non c'è un ponte di barche.
 //  - Negli stretti (Messina, Øresund…) il collegamento è un traghetto: sosta per imbarcarsi e traversata alla velocità
 //    dei trasporti; è chiuso se lo stretto è chiuso o se ci sono navi nemiche (`ferryOpen`).
-//  - Le province sulla costa hanno l'approdo (`harbor`): un collegamento che dal centro va alla costa (dove ci si imbarca
-//    e si sbarca) e finisce in mare; non porta a un'altra provincia (`b` = 0).
+//  - Le province sulla costa hanno l'approdo (`harbor`): un collegamento che dal centro va a un punto della costa disegnata,
+//    dove ci si imbarca e si sbarca (`landingPoint`); finisce lì, tutto a terra, e non porta a un'altra provincia (`b` = 0).
 //  - Le linee sono dritte ma i tempi sono quelli della strada vera: `stretch` allunga i tratti a terra.
 //  - Il treno si prende sui collegamenti con la ferrovia, alla velocità più bassa tra le due province; salire e
 //    scendere si fa nei centri delle province, o nel punto del collegamento dove la marcia parte o finisce (chi va a metà
@@ -96,6 +96,8 @@ interface Net {
   links: NetLink[];
   /** Centro (nodo) di ogni provincia che ha almeno un collegamento. */
   node: Map<number, LngLat>;
+  /** Punto di imbarco e sbarco di ogni provincia con un approdo: la fine della sua linea, sulla costa. */
+  landing: Map<number, LngLat>;
   adj: Map<number, number[]>;
 }
 
@@ -109,6 +111,7 @@ function networkOf(nav: NavData): Net | null {
     const bridgeOf = new Map(nav.bridges.map((b, i) => [b.id, i]));
     const links: NetLink[] = [];
     const node = new Map<number, LngLat>();
+    const landing = new Map<number, LngLat>();
     const adj = new Map<number, number[]>();
     for (const l of nav.links) {
       const a = indexOf.get(l.a);
@@ -142,10 +145,11 @@ function networkOf(nav: NavData): Net | null {
       const k = links.length;
       links.push({ a, b, points: l.points, cum, onRoad: l.onRoad ?? l.points.slice(1).map(() => l.road >= 0.5), samples, provinces: [...provinces], bridges, rail: (l.rail ?? false) && !l.ferry, stretch: l.stretch ?? 1, sea: l.sea ?? l.points.slice(1).map(() => false), ferry: ferryOf(l), box: [Math.min(...l.points.map((q) => q[0])), Math.min(...l.points.map((q) => q[1])), Math.max(...l.points.map((q) => q[0])), Math.max(...l.points.map((q) => q[1]))] });
       if (!node.has(a)) node.set(a, l.points[0]!);
+      if (l.harbor) landing.set(a, l.points[l.points.length - 1]!);
       if (b > 0 && !node.has(b)) node.set(b, l.points[l.points.length - 1]!);
       for (const p of b > 0 ? [a, b] : [a]) adj.set(p, [...(adj.get(p) ?? []), k]);
     }
-    net = { links, node, adj };
+    net = { links, node, landing, adj };
   }
   nets.set(nav, net);
   return net;
@@ -176,17 +180,45 @@ export function networkNode(nav: NavData, provinceIndex: number): LngLat | null 
 }
 
 /**
+ * Dove le armate della provincia si imbarcano e sbarcano: il puntino dell'approdo sulla costa, lo stesso disegnato sulla
+ * mappa (13/12/2026). Null se la provincia non ha un approdo sulla rete. `provinceIndex` è l'indice in `nav.provinceIds` + 1.
+ */
+export function landingPoint(nav: NavData, provinceIndex: number): LngLat | null {
+  return networkOf(nav)?.landing.get(provinceIndex) ?? null;
+}
+
+/**
+ * Unisce la rete fissa (`links.json`: collegamenti e ponti dove le linee passano i fiumi) alla rete di movimento. Da usare
+ * sempre quando si carica una mappa. Il puntino dell'approdo sta sulla riga della costa, quindi a metà tra terra e mare: se
+ * la sua cella della griglia risulta tutta mare passa alla provincia (le navi ci entrano lo stesso), così chi è sul puntino
+ * è in quella provincia e non "in mare". Non modifica `nav`.
+ */
+export function attachLinks(nav: NavData, file: { links: ProvinceLink[]; bridges?: Bridge[] }): NavData {
+  const province = nav.grid.province.slice();
+  const indexOf = new Map(nav.provinceIds.map((id, i) => [id, i + 1]));
+  for (const l of file.links) {
+    if (!l.harbor) continue;
+    const cell = cellAt(nav, l.points[l.points.length - 1]!);
+    if (cell >= 0 && province[cell] === 0) province[cell] = indexOf.get(l.a) ?? 0;
+  }
+  return { ...nav, grid: { ...nav.grid, province }, links: file.links, bridges: [...nav.bridges.filter((b) => !b.network), ...(file.bridges ?? [])] };
+}
+
+/**
  * Le armate stanno sempre sulla rete (deciso il 19/11/2026): il punto stesso se è già su un centro o su una strada,
- * altrimenti il centro della provincia (o, in mare o in una provincia senza centro, il punto di strada più vicino).
+ * altrimenti il centro della provincia (o, in mare, il punto di strada più vicino; in una provincia senza strade resta lì).
  * Senza rete (mappe di prova) il punto resta quello.
  */
 export function networkPoint(nav: NavData, p: LngLat): LngLat {
   const net = networkOf(nav);
   if (!net) return p;
-  const node = net.node.get(provinceAt(nav, p));
+  const here = provinceAt(nav, p);
+  const node = net.node.get(here);
   if (node && flatKm(node, p) < ON_LINK_KM) return node;
   if (nearestLink(net, p, ON_LINK_KM, true)) return p;
   if (node) return node;
+  // Un'isola senza strade né approdo: l'armata resta dov'è (la guarnigione di Malta finiva a Catania, 13/12/2026).
+  if (here > 0) return p;
   return nearestLink(net, p, 1000, true)?.at ?? p;
 }
 
@@ -270,11 +302,6 @@ export function snapToNetwork(nav: NavData, from: LngLat, at: LngLat): LngLat {
     const l = net.links[near.link]!;
     const total = l.cum[l.cum.length - 1]!;
     if (near.along <= SNAP_NODE_KM) return l.points[0]!;
-    // Approdo: la fine a terra è la costa (l'ultimo punto è in mare).
-    if (l.b === 0) {
-      const shore = l.cum[l.cum.length - 2]!;
-      return shore - near.along <= SNAP_NODE_KM ? l.points[l.points.length - 2]! : near.at;
-    }
     if (total - near.along <= SNAP_NODE_KM) return l.points[l.points.length - 1]!;
     return near.at;
   }
@@ -496,7 +523,7 @@ export function findNetworkRoute(nav: NavData, from: LngLat, to: LngLat, options
         [l.a, 0],
         [l.b, total],
       ] as const) {
-        if (end === 0) continue; // il mare in fondo a un approdo
+        if (end === 0) continue; // la costa in fondo a un approdo
         if (!pieceOpen(on.link, Math.min(on.along, d), Math.max(on.along, d))) continue;
         const pc = reverse ? piece(on.link, d, on.along) : piece(on.link, on.along, d);
         out.push({ node: end, minutes: pc.minutes, route: pc.route });

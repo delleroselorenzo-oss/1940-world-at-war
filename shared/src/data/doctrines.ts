@@ -22,6 +22,7 @@ const NATION_DOCTRINES: Record<string, DoctrineId> = {
   SVK: "nazi",
   SOV: "communist",
   MNG: "communist",
+  TUV: "communist",
   JPN: "japanese",
   MAN: "japanese",
 };

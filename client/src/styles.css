@@ -2701,20 +2701,24 @@ p.effect {
   align-items: start;
 }
 
+/* Caselle larghe uguali, che vanno a capo: il nome sta intero sotto la foto (due righe), il numero sulla foto. */
 .unit-tiles {
-  display: flex;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 72px);
+  gap: 5px;
   margin: 0;
   padding: 0 0 2px;
   list-style: none;
-  overflow-x: auto;
 }
 
 .unit-tile {
   display: grid;
-  gap: 2px;
-  width: 62px;
-  padding: 2px;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  padding: 2px 2px 3px;
   border: 1px solid var(--line);
   border-radius: 5px;
   background: var(--bg);
@@ -2729,20 +2733,32 @@ p.effect {
 }
 
 .unit-tile-photo {
-  display: grid;
-  place-items: center;
-  height: 36px;
+  position: relative;
+  height: 40px;
   overflow: hidden;
   border-radius: 3px;
   background: var(--surface);
-  font-size: 9px;
-  text-align: center;
 }
 
 .unit-tile-photo img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.unit-tile-count {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  min-width: 16px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgb(20 23 20 / 0.82);
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
 }
 
 .unit-tile .progress.mini {
@@ -2750,21 +2766,11 @@ p.effect {
   height: 3px;
 }
 
-.unit-tile-foot {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 2px;
-  font-size: 10px;
-  line-height: 1.1;
-}
-
 .unit-tile-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  font-size: 10px;
+  line-height: 1.15;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .army-banner-health {

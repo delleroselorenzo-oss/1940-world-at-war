@@ -24,11 +24,15 @@ import polylabel from "polylabel";
 import sharp from "sharp";
 import type { FeatureCollection, MultiPolygon, Point, Polygon } from "geojson";
 import {
+  buildSeaNetwork,
   cellAt,
+  cellCenter,
   encodeNav,
   flatKm,
   haversineKm,
+  lerpLngLat,
   millerProjection,
+  neighborCell,
   type LngLat,
   type MainResourceId,
   type MapData,
@@ -39,6 +43,8 @@ import {
 } from "@waw/shared";
 import { EMPTY, Raster, SEA } from "./lib/raster.js";
 import { provinceTopology } from "./lib/topology.js";
+import { insideRing, ringsOf } from "./lib/planar.js";
+import { buildWorldRoads, centerInside } from "./lib/worldRoads.js";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const OUT = join(ROOT, "maps", "world-1939");
@@ -63,7 +69,9 @@ const TOWN_NAME_MIN = 5_000;
 /** Distanza minima tra due città (km). */
 const CITY_GAP_KM = 60;
 /** Griglia della rete di movimento (gradi). */
-const NAV_STEP = 0.25;
+const NAV_STEP = 0.125;
+/** Un mare è aperto alle navi se ha almeno tante celle (il Mar Nero sì, una laguna no). */
+const OPEN_SEA_CELLS = 250;
 
 type Shape = Polygon | MultiPolygon;
 interface Config {
@@ -594,17 +602,36 @@ function main() {
 
   // 6. Rete di movimento, collegamenti, rilievo provvisorio.
   provinces.sort((a, b) => a.id.localeCompare(b.id));
+  const proj = millerProjection();
+  // Prima di tutto i centri dentro le forme disegnate: le coste semplificate lasciavano in mare 130 città.
+  const shapeOf = new Map(shapes.map((s) => [s.id, s]));
+  for (const p of provinces) p.center = round4(centerInside(p.center, shapeOf.get(p.id)!, proj, p.type === "urban" || p.isCapital));
   const nav = buildNav(shapeRaster, provinces, idOf);
   centersInTheirCells(nav, provinces);
-  const links: ProvinceLink[] = [];
-  for (const p of provinces)
-    for (const nb of p.neighbors) {
-      if (nb.id < p.id) continue;
-      const q = byId.get(nb.id)!;
-      const km = Math.round(flatKm(p.center, q.center) * 1.2);
-      links.push({ a: p.id, b: q.id, km, road: km, detour: false, points: [p.center, q.center] });
-    }
-  const proj = millerProjection();
+  carveStraits(nav);
+  const sea = openSeaCells(nav);
+  const indexOf = new Map(nav.provinceIds.map((id, i) => [id, i + 1]));
+  const free = (p: LngLat, id: string) => [0, indexOf.get(id)].includes(nav.grid.province[cellAt(nav, p)]);
+  const roads = buildWorldRoads(provinces, shapes, borders as { a: string; b: string; points: LngLat[] }[], proj, (p) => sea.has(cellAt(nav, p)), free, noFerry);
+  const { links } = roads;
+  roadsInTheirCells(nav, links);
+  const rings = shapes.flatMap((s) => ringsOf(s, proj)).map((ring) => ({ ring, xs: ring.map((p) => p[0]), ys: ring.map((p) => p[1]) }));
+  const boxes = rings.map(({ ring, xs, ys }) => ({ ring, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }));
+  const onLand = (p: LngLat) => {
+    const [x, y] = proj.project(p);
+    return boxes.some((b) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1 && insideRing([x, y], b.ring));
+  };
+  harborsOfRoads(nav, links, sea, onLand);
+  // Rete fissa delle rotte, come in Europa ma con maglie da oceano.
+  const channels = Object.fromEntries(STRAITS.map((s) => [s.id, s.channel]));
+  const started = Date.now();
+  const built = buildSeaNetwork(nav, { channels, spacingKm: 420, coastKm: 45, coastSpacingKm: 160, coastLinkKm: 330, maxEdgeKm: 1000, stretch: 1.15, coastPairKm: 0 });
+  nav.sea!.network = built.network;
+  console.log(`  rotte: ${built.network.nodes.length} punti, ${built.network.edges.length} tratti (${((Date.now() - started) / 1000).toFixed(0)} s)`);
+  for (const line of built.log) console.log(`    ${line.slice(0, 200)}`);
+  console.log(`· Strade: ${links.filter((l) => !l.harbor).length} (${roads.pruned} doppie tolte), ${roads.ferries.length} traghetti, ${links.filter((l) => l.harbor).length} approdi`);
+  console.log(`  traghetti: ${roads.ferries.join("; ")}`);
+  console.log(`  confinanti senza via di terra: ${roads.noWay.length} (${roads.noWay.join(", ")}); incroci: ${roads.crossings.length} ${roads.crossings.slice(0, 12).join("; ")}`);
   const [x0, y0] = proj.project([BBOX[0], BBOX[3]]);
   const [x1, y1] = proj.project([BBOX[2], BBOX[1]]);
 
@@ -1213,6 +1240,164 @@ function centersInTheirCells(nav: NavData, provinces: Province[]) {
   console.log(`  centri: ${stamped} celle passate alla provincia del centro, ${moved} centri spostati in una cella della loro provincia`);
 }
 
+/** Niente traghetti dove la storia li vieta: la Manica, Gibilterra, il Bab el-Mandeb, lo stretto di Bering, La Pérouse. */
+function noFerry(a: Province, b: Province): boolean {
+  if (a.nation === b.nation) return false;
+  const pair = [a.nation, b.nation].sort().join("|");
+  return !["DNK|SWE", "GER|DNK", "DNK|GER"].includes(pair);
+}
+
+/**
+ * Stretti e canali che la griglia tappa (o che contano per chi li controlla): le celle lungo il canale diventano
+ * navigabili, anche dove sono terra di una provincia, e portano lo stretto. Le rive sono le province che lo toccano:
+ * chi è in guerra con loro non passa (`closedStraits`).
+ */
+const STRAITS: { id: string; name: string; channel: LngLat[] }[] = [
+  { id: "gibraltar", name: "Stretto di Gibilterra", channel: [[-5.75, 35.95], [-5.35, 35.98]] },
+  { id: "oresund", name: "Øresund", channel: [[12.4, 56.35], [12.65, 56.04], [12.75, 55.6], [12.9, 55.2]] },
+  { id: "great-belt", name: "Grande Belt", channel: [[10.9, 55.95], [11.0, 55.35], [10.95, 54.85], [11.1, 54.5]] },
+  { id: "bosporus", name: "Bosforo", channel: [[29.2, 41.6], [29.06, 41.12], [28.85, 40.8]] },
+  { id: "dardanelles", name: "Dardanelli", channel: [[25.8, 39.95], [26.2, 40.05], [26.45, 40.22], [26.75, 40.45], [27.3, 40.7]] },
+  { id: "messina", name: "Stretto di Messina", channel: [[15.7, 38.4], [15.62, 38.2], [15.5, 37.9]] },
+  { id: "suez", name: "Canale di Suez", channel: [[32.4, 31.6], [32.3, 30.9], [32.35, 30.4], [32.56, 29.9], [32.75, 29.3], [33.2, 28.6], [33.9, 27.6]] },
+  { id: "panama", name: "Canale di Panama", channel: [[-80.0, 9.65], [-79.9, 9.2], [-79.6, 8.95], [-79.45, 8.6]] },
+  { id: "bab-el-mandeb", name: "Bab el-Mandeb", channel: [[42.6, 13.8], [43.1, 13.0], [43.35, 12.6], [43.9, 12.1], [44.3, 11.9]] },
+  { id: "kerch", name: "Stretto di Kerč", channel: [[36.5, 45.6], [36.6, 45.3], [36.5, 44.9]] },
+];
+/** Baie che la griglia chiude: si aprono soltanto, senza essere uno stretto da controllare. */
+const BAYS: LngLat[][] = [[[139.8, 35.55], [139.75, 35.3], [139.65, 35.0]]];
+
+function carveStraits(nav: NavData) {
+  const sea = nav.sea!;
+  for (const line of BAYS)
+    for (let i = 1; i < line.length; i++) {
+      const n = Math.ceil(flatKm(line[i - 1]!, line[i]!));
+      for (let t = 0; t <= n; t++) sea.zone[cellAt(nav, lerpLngLat(line[i - 1]!, line[i]!, t / n))] = 1;
+    }
+  STRAITS.forEach((s, k) => {
+    const shores = new Set<string>();
+    const cells: number[] = [];
+    for (let i = 1; i < s.channel.length; i++) {
+      const [a, b] = [s.channel[i - 1]!, s.channel[i]!];
+      const n = Math.ceil(flatKm(a, b));
+      for (let t = 0; t <= n; t++) {
+        const cell = cellAt(nav, lerpLngLat(a, b, t / n));
+        const last = cells.at(-1);
+        if (cell === last) continue;
+        // Mai in diagonale: le navi non tagliano gli angoli di terra.
+        if (last !== undefined && cell % nav.grid.width !== last % nav.grid.width && Math.floor(cell / nav.grid.width) !== Math.floor(last / nav.grid.width))
+          cells.push(Math.floor(last / nav.grid.width) * nav.grid.width + (cell % nav.grid.width));
+        cells.push(cell);
+      }
+    }
+    for (const cell of cells) {
+      sea.zone[cell] = 1;
+      sea.strait[cell] = k + 1;
+      for (const [dc, dr] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const n = neighborCell(nav, cell % nav.grid.width, Math.floor(cell / nav.grid.width), dc, dr);
+        const p = n < 0 ? 0 : nav.grid.province[n]!;
+        if (p) shores.add(nav.provinceIds[p - 1]!);
+      }
+    }
+    sea.straits.push({ id: s.id, name: s.name, at: s.channel[Math.floor(s.channel.length / 2)]!, provinces: [...shores].sort() });
+    console.log(`  ${s.name}: ${cells.length} celle, rive ${[...shores].join(", ")}`);
+  });
+}
+
+/** Celle del mare aperto: i mari grandi e collegati, non gli specchi d'acqua chiusi tra le province. */
+function openSeaCells(nav: NavData): Set<number> {
+  const zone = nav.sea!.zone;
+  const { width, height } = nav.grid;
+  const seen = new Uint8Array(zone.length);
+  const out = new Set<number>();
+  for (let i = 0; i < zone.length; i++) {
+    if (!zone[i] || seen[i]) continue;
+    const part = [i];
+    seen[i] = 1;
+    for (let k = 0; k < part.length; k++) {
+      const c = part[k]! % width;
+      const r = Math.floor(part[k]! / width);
+      for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const n = neighborCell(nav, c, r, dc, dr);
+        if (n < 0 || seen[n] || !zone[n] || r + dr >= height) continue;
+        seen[n] = 1;
+        part.push(n);
+      }
+    }
+    if (part.length >= OPEN_SEA_CELLS) for (const k of part) out.add(k);
+  }
+  return out;
+}
+
+/**
+ * Il motore legge il territorio dalla griglia: le celle dove passa una strada vanno a una delle sue due province, così
+ * un'armata sulla strada non risulta mai in un paese terzo perché la cella è a cavallo del confine.
+ */
+function roadsInTheirCells(nav: NavData, links: ProvinceLink[]) {
+  const index = new Map(nav.provinceIds.map((id, i) => [id, i + 1]));
+  const centers = new Set<number>();
+  const want = new Map<number, Map<number, number>>();
+  for (const l of links) {
+    const [a, b] = [index.get(l.a)!, index.get(l.b) ?? 0];
+    centers.add(cellAt(nav, l.points[0]!));
+    if (b) centers.add(cellAt(nav, l.points.at(-1)!));
+    const total = l.points.slice(1).reduce((s, q, i) => s + flatKm(l.points[i]!, q), 0);
+    let gone = 0;
+    for (let i = 1; i < l.points.length; i++) {
+      const [p, q] = [l.points[i - 1]!, l.points[i]!];
+      const km = flatKm(p, q);
+      const n = Math.max(1, Math.ceil(km));
+      if (!l.sea?.[i - 1])
+        for (let k = 0; k < n; k++) {
+          const cell = cellAt(nav, lerpLngLat(p, q, (k + 0.5) / n));
+          const now = nav.grid.province[cell]!;
+          // Nella cella di una delle due resta com'è; altrimenti alla più vicina lungo la strada.
+          const owner = now === a || now === b ? now : b && gone + (km * (k + 0.5)) / n > total / 2 ? b : a;
+          const votes = want.get(cell) ?? new Map<number, number>();
+          votes.set(owner, (votes.get(owner) ?? 0) + km / n);
+          want.set(cell, votes);
+        }
+      gone += km;
+    }
+  }
+  let moved = 0;
+  for (const [cell, votes] of want) {
+    if (centers.has(cell)) continue;
+    const best = [...votes].sort((x, y) => y[1] - x[1])[0]![0];
+    if (nav.grid.province[cell] === best) continue;
+    nav.grid.province[cell] = best;
+    moved++;
+  }
+  console.log(`  celle di confine date alla provincia della strada: ${moved}`);
+}
+
+/**
+ * L'approdo per le navi è la cella di mare aperto più vicina al puntino sulla costa, se si può con il centro fuori dalle
+ * province disegnate: lì si vede la flotta in porto.
+ */
+function harborsOfRoads(nav: NavData, links: ProvinceLink[], sea: Set<number>, onLand: (p: LngLat) => boolean) {
+  const harbor = nav.sea!.harbor;
+  harbor.fill(-1);
+  const index = new Map(nav.provinceIds.map((id, i) => [id, i]));
+  for (const l of links) {
+    if (!l.harbor) continue;
+    const at = l.points.at(-1)!;
+    const home = cellAt(nav, at);
+    const i = index.get(l.a)!;
+    let best = Infinity;
+    for (let dr = -5; dr <= 5; dr++)
+      for (let dc = -5; dc <= 5; dc++) {
+        const cell = neighborCell(nav, home % nav.grid.width, Math.floor(home / nav.grid.width), dc, dr);
+        if (cell < 0 || !sea.has(cell)) continue;
+        const km = flatKm(at, cellCenter(nav, cell));
+        if (km >= best) continue;
+        const cost = km + (onLand(cellCenter(nav, cell)) ? 30 : 0);
+        if (cost < best) [best, harbor[i]] = [cost, cell];
+      }
+    if (harbor[i]! < 0) console.log(`  ! approdo senza mare davanti: ${l.a}`);
+  }
+}
+
 // --- Varie ---------------------------------------------------------------------------------------------------------
 
 function report(provinces: Province[], nations: Nation[], borders: number, links: number) {
@@ -1281,6 +1466,10 @@ function uniqueId(base: string, used: Set<string>): string {
   for (let k = 2; used.has(id); k++) id = `${base}_${k}`;
   used.add(id);
   return id;
+}
+
+function round4(p: LngLat): LngLat {
+  return [Math.round(p[0] * 1e4) / 1e4, Math.round(p[1] * 1e4) / 1e4];
 }
 
 function round2(p: LngLat): LngLat {

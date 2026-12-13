@@ -3,6 +3,24 @@
 *Lista nata il 18/11/2026 confrontando il gioco con quello di riferimento. Prima finiamo l'aspetto grafico della mappa, poi
 si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si scrive nel game design o nel CLAUDE.md).*
 
+## 0. Mondo: cose aperte
+
+- [x] **Strade, approdi, coste, riquadri delle unità, guarnigioni delle isole, linee delle flotte, aerei** (13/12).
+- [x] **Bandiere secondo la data della partita** (13/12): Germania dal 15/9/1935, Spagna dal 1/4/1939; disegnate anche
+  quelle dei 24 stati minori del mondo.
+- [x] **Diplomazia**: nell'elenco solo le nazioni che partecipano (`activeNations`): 30 in Europa 1933, 71 nel mondo 1939
+  (Cecoslovacchia, Albania ed Etiopia sono occupate e tornano se riprendono una provincia) (13/12).
+- [x] **Tannu Tuva** stato a sé nel mondo del 1939, alleato dell'URSS (13/12).
+- [ ] Da decidere: pedine delle navi per Germania e Italia (mancano: la flotta resta un gettone anche da vicino).
+- [ ] Ferrovie, grandi fiumi e ponti, zone di mare con nome, porte dei convogli, edifici dello scenario (Maginot…), liste di
+  città a mano per URSS, USA, Giappone e Cina, eventi storici.
+
+- [x] **Approdi sulla costa** (13/12): il puntino d'imbarco sta sulla riga della costa in tutte le mappe, e le armate salgono e
+  scendono proprio lì (prima il puntino era al largo e l'imbarco vero altrove). Un test lo controlla.
+- [x] **Segnalini da lontano e bandierine** (13/12): da lontano ogni segnalino sta sul suo punto (prima si scostava di pochi pixel,
+  centinaia di km sul mondo) e quelli vicini della stessa nazione diventano uno con il totale; toccandolo ci si avvicina. Bandiera
+  della nazione accanto a ogni cartellino, come nel gioco di riferimento.
+
 ## 1. Aspetto della mappa (adesso)
 
 - [x] **Province-città** ritagliate (18/11, `docs/province-citta.md`).

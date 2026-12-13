@@ -114,6 +114,32 @@ export class Raster {
   }
 
   /**
+   * Il pezzo di terra (celle dello stesso valore, anche in diagonale) che contiene il punto tocca il mare? Se il punto non è
+   * su una cella con quel valore risponde di sì: non si può dire.
+   */
+  touchesSea(at: [number, number], value: number): boolean {
+    const { width, height, cells } = this;
+    const start = this.indexOf(at[0], at[1]);
+    if (start < 0 || cells[start] !== value) return true;
+    const seen = new Set([start]);
+    const stack = [start];
+    while (stack.length) {
+      const i = stack.pop()!;
+      const col = i % width;
+      const row = Math.floor(i / width);
+      for (let r = Math.max(0, row - 1); r <= Math.min(height - 1, row + 1); r++)
+        for (let c = Math.max(0, col - 1); c <= Math.min(width - 1, col + 1); c++) {
+          const n = r * width + c;
+          if (cells[n] === SEA) return true;
+          if (cells[n] !== value || seen.has(n)) continue;
+          seen.add(n);
+          stack.push(n);
+        }
+    }
+    return false;
+  }
+
+  /**
    * Conta i contatti tra valori diversi, guardando le celle vicine fino a `reach` passi
    * a destra e in basso (reach 2 scavalca le fessure larghe una cella).
    * Restituisce una mappa "a|b" -> numero di contatti, con a < b.

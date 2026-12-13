@@ -75,6 +75,16 @@ export function tradeBlocked(state: GameState, a: NationId, b: NationId): boolea
   return atWar(state, a, b) || hasEmbargo(state, a, b) || hasEmbargo(state, b, a);
 }
 
+/**
+ * Nazioni che partecipano alla partita: chi ha almeno una provincia, più chi ha perso tutto ma ha ancora forze in campo.
+ * Le altre (la Cecoslovacchia, l'Albania e l'Etiopia del 1939) tornano appena riprendono una provincia.
+ */
+export function activeNations(state: GameState): Set<NationId> {
+  const active = new Set<NationId>();
+  for (const items of [state.provinces, state.armies, state.fleets, state.squadrons]) for (const item of Object.values(items)) active.add(item.owner);
+  return active;
+}
+
 /** La nazione è guidata da un giocatore (per ora solo quello della partita locale); le altre sono bot. */
 export function isHuman(state: GameState, nation: NationId): boolean {
   return nation === state.playerNation;

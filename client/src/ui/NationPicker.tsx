@@ -22,7 +22,7 @@ import type { SavedGame } from "../game/storage.js";
 import type { LoadedMap } from "../map/loadMap.js";
 import europePicture from "../assets/modes/europe.jpg";
 import worldPicture from "../assets/modes/world.jpg";
-import { Flag } from "./Flag.js";
+import { Flag, FlagDate } from "./Flag.js";
 import { formatAmount } from "./format.js";
 import { initials, portraitUrl } from "./leaders.js";
 import { ResourceIcon } from "./ResourceIcon.js";
@@ -111,106 +111,108 @@ export function NationPicker({ map, maps, saved, onChangeMap, onResume, onPick }
   };
 
   return (
-    <div className="picker-backdrop">
-      <section className="picker" aria-labelledby="picker-title">
-        <h2 id="picker-title">Nuova partita</h2>
-        <div className="picker-body">
-          <div className="mode-cards" role="radiogroup" aria-label="Tipo di partita">
-            {MODES.map((m) => {
-              const ready = maps.includes(m.mapId);
-              const active = m === current;
-              const game = saved.find((s) => s.mapId === m.mapId);
-              return (
-                <div key={m.mode} className={active ? "mode-card active" : "mode-card"}>
-                  <button role="radio" aria-checked={active} disabled={!ready} onClick={() => !active && onChangeMap(m.mapId)}>
-                    <span className="mode-picture" style={{ backgroundImage: `url(${m.picture})` }}>
-                      <strong>{m.name}</strong>
-                      <span>{m.subtitle}</span>
-                    </span>
-                    <ul>
-                      {m.points.map((p) => (
-                        <li key={p}>{p}</li>
-                      ))}
-                    </ul>
-                    {!ready && <p className="mode-missing">La mappa del mondo non è ancora stata generata su questo computer (npm run build:world -w data).</p>}
-                  </button>
-                  {game && (
-                    <button className="mode-resume" onClick={() => onResume(m.mapId)}>
-                      Riprendi la partita in corso: {game.nationName}, giorno {game.day}
+    <FlagDate value={date}>
+      <div className="picker-backdrop">
+        <section className="picker" aria-labelledby="picker-title">
+          <h2 id="picker-title">Nuova partita</h2>
+          <div className="picker-body">
+            <div className="mode-cards" role="radiogroup" aria-label="Tipo di partita">
+              {MODES.map((m) => {
+                const ready = maps.includes(m.mapId);
+                const active = m === current;
+                const game = saved.find((s) => s.mapId === m.mapId);
+                return (
+                  <div key={m.mode} className={active ? "mode-card active" : "mode-card"}>
+                    <button role="radio" aria-checked={active} disabled={!ready} onClick={() => !active && onChangeMap(m.mapId)}>
+                      <span className="mode-picture" style={{ backgroundImage: `url(${m.picture})` }}>
+                        <strong>{m.name}</strong>
+                        <span>{m.subtitle}</span>
+                      </span>
+                      <ul>
+                        {m.points.map((p) => (
+                          <li key={p}>{p}</li>
+                        ))}
+                      </ul>
+                      {!ready && <p className="mode-missing">La mappa del mondo non è ancora stata generata su questo computer (npm run build:world -w data).</p>}
                     </button>
-                  )}
-                </div>
-              );
-            })}
+                    {game && (
+                      <button className="mode-resume" onClick={() => onResume(m.mapId)}>
+                        Riprendi la partita in corso: {game.nationName}, giorno {game.day}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <h3>Scegli la tua nazione</h3>
+            <ul className="nation-grid">
+              {choices.map((n) => {
+                const leader = leaderAt(n.id, date);
+                return (
+                  <li key={n.id}>
+                    <button className={mine === n.id ? "nation-card active" : "nation-card"} aria-pressed={mine === n.id} onClick={() => setMine(n.id)}>
+                      <Portrait nation={n} date={date} />
+                      <span className="nation-text">
+                        <strong>
+                          <Flag nation={n.id} fallback={n.color} title="" />
+                          {n.name}
+                        </strong>
+                        <span className="muted">{leader?.name ?? ""}</span>
+                        <span className="muted">
+                          {n.cities} città · {n.provinces} province
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {choices.length === 0 && <p className="muted">Nessuna nazione giocabile: spuntane almeno una nelle opzioni.</p>}
+
+            <details className="picker-options">
+              <summary>
+                Opzioni <span className="muted">· vittoria al {percent}% · {playable.size} nazioni giocabili</span>
+              </summary>
+              <label htmlFor="victory-percent">
+                <strong>Soglia di vittoria: {percent}%</strong>
+                <span className="muted">
+                  {" "}
+                  vince chi arriva a {target} punti su {total} (10 per città), o l'ultima nazione giocabile che ha ancora delle città
+                </span>
+              </label>
+              <input
+                id="victory-percent"
+                type="range"
+                min={VICTORY.minPercent}
+                max={VICTORY.maxPercent}
+                step={5}
+                value={percent}
+                onChange={(e) => setPercent(Number(e.target.value))}
+              />
+              <strong>Nazioni giocabili</strong>
+              <span className="muted"> possono vincere e le possono scegliere i giocatori; le altre le guida sempre il computer</span>
+              <div className="playable-list">
+                {nations.map((n) => (
+                  <label key={n.id}>
+                    <input type="checkbox" checked={playable.has(n.id)} onChange={() => toggle(n.id)} />
+                    <Flag nation={n.id} fallback={n.color} title="" />
+                    {n.name}
+                  </label>
+                ))}
+              </div>
+            </details>
           </div>
 
-          <h3>Scegli la tua nazione</h3>
-          <ul className="nation-grid">
-            {choices.map((n) => {
-              const leader = leaderAt(n.id, date);
-              return (
-                <li key={n.id}>
-                  <button className={mine === n.id ? "nation-card active" : "nation-card"} aria-pressed={mine === n.id} onClick={() => setMine(n.id)}>
-                    <Portrait nation={n} date={date} />
-                    <span className="nation-text">
-                      <strong>
-                        <Flag nation={n.id} fallback={n.color} title="" />
-                        {n.name}
-                      </strong>
-                      <span className="muted">{leader?.name ?? ""}</span>
-                      <span className="muted">
-                        {n.cities} città · {n.provinces} province
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          {choices.length === 0 && <p className="muted">Nessuna nazione giocabile: spuntane almeno una nelle opzioni.</p>}
-
-          <details className="picker-options">
-            <summary>
-              Opzioni <span className="muted">· vittoria al {percent}% · {playable.size} nazioni giocabili</span>
-            </summary>
-            <label htmlFor="victory-percent">
-              <strong>Soglia di vittoria: {percent}%</strong>
-              <span className="muted">
-                {" "}
-                vince chi arriva a {target} punti su {total} (10 per città), o l'ultima nazione giocabile che ha ancora delle città
-              </span>
-            </label>
-            <input
-              id="victory-percent"
-              type="range"
-              min={VICTORY.minPercent}
-              max={VICTORY.maxPercent}
-              step={5}
-              value={percent}
-              onChange={(e) => setPercent(Number(e.target.value))}
-            />
-            <strong>Nazioni giocabili</strong>
-            <span className="muted"> possono vincere e le possono scegliere i giocatori; le altre le guida sempre il computer</span>
-            <div className="playable-list">
-              {nations.map((n) => (
-                <label key={n.id}>
-                  <input type="checkbox" checked={playable.has(n.id)} onChange={() => toggle(n.id)} />
-                  <Flag nation={n.id} fallback={n.color} title="" />
-                  {n.name}
-                </label>
-              ))}
-            </div>
-          </details>
-        </div>
-
-        <footer className="picker-footer">
-          {chosen ? <StartSummary map={map} state={start} nation={chosen} playable={playableList} /> : <p className="muted">Scegli una nazione per vedere con che cosa parte.</p>}
-          <button className="button" disabled={!chosen} onClick={() => chosen && onPick(chosen.id, { victoryPercent: percent, playable: playableList, mode })}>
-            {chosen ? `Inizia con ${chosen.name}` : "Inizia"}
-          </button>
-        </footer>
-      </section>
-    </div>
+          <footer className="picker-footer">
+            {chosen ? <StartSummary map={map} state={start} nation={chosen} playable={playableList} /> : <p className="muted">Scegli una nazione per vedere con che cosa parte.</p>}
+            <button className="button" disabled={!chosen} onClick={() => chosen && onPick(chosen.id, { victoryPercent: percent, playable: playableList, mode })}>
+              {chosen ? `Inizia con ${chosen.name}` : "Inizia"}
+            </button>
+          </footer>
+        </section>
+      </div>
+    </FlagDate>
   );
 }
 

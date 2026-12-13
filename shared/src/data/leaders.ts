@@ -397,6 +397,9 @@ export const LEADER_TERMS: Record<string, LeaderTerm[]> = {
   MNG: [
     t("1939-03-24", "Khorloogiin Choibalsan", PM, "mng-khorloogiin-choibalsan"),
   ],
+  TUV: [
+    t("1932-03-06", "Salchak Toka", "Segretario generale", "tuv-salchak-toka"),
+  ],
   TIB: [
     t("1934-02-01", "Reting Rinpoche", "Reggente", "tib-reting-rinpoche"),
     t("1941-01-01", "Taktra Rinpoche", "Reggente", "tib-taktra-rinpoche"),

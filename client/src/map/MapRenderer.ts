@@ -18,6 +18,7 @@ import { NationLabels } from "./NationLabels.js";
 import type { LoadedMap } from "./loadMap.js";
 import { isNationBorder } from "./nationBorders.js";
 import { fillAlpha, moraleColor, STANDING_COLORS, type MapMode, type Standing } from "./mapModes.js";
+import { COMPACT_ZOOM, gatherMarkers } from "./tokens.js";
 import { nearX, project, unproject, wrapWidthKm } from "./projection.js";
 
 // Disegno della mappa con PixiJS e gestione di mouse, rotella e tocco.
@@ -46,6 +47,8 @@ export interface MapRendererCallbacks {
   onSelectFleet(id: string): void;
   /** Minuto di gioco attuale, letto a ogni fotogramma per far scorrere le armate. */
   now(): number;
+  /** Si sta scegliendo la meta di un ordine? */
+  targeting(): boolean;
   onHover(id: string | null): void;
   /** Posizione del puntatore sullo schermo, per il tooltip. */
   onPointerMove(x: number, y: number): void;
@@ -73,6 +76,8 @@ const DRAG_THRESHOLD = 5;
  * grandezza delle figure) non dipendono dalla grandezza della finestra. 0,2 è circa l'Europa intera su uno schermo da portatile.
  */
 const TOKEN_ZOOM_UNIT = 0.2;
+/** Raggio da toccare di un segnalino che riunisce più unità (pixel). */
+const GATHERED_HIT_PX = 11;
 /**
  * Sensibilità dello zoom con la rotella: uno scatto di rotella (100) ingrandisce di circa il 35% (prima il 16%, troppo
  * lento); il pizzico del trackpad un po' di più per evento, perché i suoi valori sono piccoli.
@@ -155,6 +160,8 @@ export class MapRenderer {
   private view: Viewport = { width: 1, height: 1 };
   private cam: Camera = { x: 0, y: 0, scale: 1 };
   private fitScale = 1;
+  /** Punti (km) dei segnalini che da lontano riuniscono più unità. */
+  private gathered: [number, number][] = [];
   private hovered: string | null = null;
   private selected: string | null = null;
   private highlighted: ReadonlySet<string> = new Set();
@@ -234,6 +241,7 @@ export class MapRenderer {
       this.armyLayer.update(this.cam, this.callbacks.now(), this.cam.scale / TOKEN_ZOOM_UNIT);
       this.squadronLayer.update(this.cam, this.callbacks.now(), this.cam.scale / TOKEN_ZOOM_UNIT);
       this.fleetLayer.update(this.cam, this.callbacks.now(), this.cam.scale / TOKEN_ZOOM_UNIT);
+      this.gathered = gatherMarkers([...this.armyLayer.markerSpots(), ...this.fleetLayer.markerSpots(), ...this.squadronLayer.markerSpots()], this.cam.scale);
     });
   }
 
@@ -711,6 +719,12 @@ export class MapRenderer {
       canvas.style.cursor = this.hovered ? "pointer" : "default";
       if (wasClick) {
         const pos = local(e);
+        // Un segnalino che riunisce più unità: ci si avvicina finché si separano (non mentre si sceglie una meta).
+        const crowd = this.callbacks.targeting() ? null : this.inCopies((cam) => this.gathered.find(([x, y]) => Math.hypot(x * cam.scale + cam.x - pos.x, y * cam.scale + cam.y - pos.y) < GATHERED_HIT_PX) ?? null);
+        if (crowd) {
+          this.animateTo(centerOn(TOKEN_ZOOM_UNIT * COMPACT_ZOOM * 1.3, crowd[0], crowd[1], this.view));
+          return;
+        }
         // Squadriglie, armate e flotte stanno sopra le province: hanno la precedenza.
         const squadron = this.inCopies((cam) => this.squadronLayer.squadronAt(cam, pos.x, pos.y));
         const army = squadron ? null : this.inCopies((cam) => this.armyLayer.armyAt(cam, pos.x, pos.y));

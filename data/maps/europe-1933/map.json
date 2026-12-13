@@ -11473,7 +11473,7 @@
         62.153
       ],
       "areaKm2": 112750,
-      "coastal": true,
+      "coastal": false,
       "neighbors": [
         {
           "id": "SOV_arcangelo_nord_ovest",

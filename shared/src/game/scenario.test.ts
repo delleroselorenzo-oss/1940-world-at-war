@@ -1,8 +1,9 @@
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { calendarDate } from "../data/leaders.js";
 import type { MapData } from "../map/types.js";
 import { SHIP_TYPES } from "../data/naval.js";
-import { atWar, relationOf } from "./diplomacy.js";
+import { activeNations, atWar, relationOf } from "./diplomacy.js";
 import { fleetIdle, nationUpkeepPerDay } from "./economy.js";
 import { advance, createGame } from "./engine.js";
 import type { Scenario } from "./scenario.js";
@@ -33,6 +34,41 @@ function world(withScenario = true) {
 }
 
 const options = { playerNation: "AAA", realNowMs: 0, seed: 0 };
+
+describe("nazioni che partecipano", () => {
+  const read = (path: string) => JSON.parse(readFileSync(new URL(`../../../data/maps/${path}`, import.meta.url), "utf8"));
+  const absent = (map: MapData, mode: "historic" | "fiction") => {
+    const active = activeNations(createGame(map, { ...options, playerNation: "ITA", mode }));
+    return map.nations.map((n) => n.id).filter((id) => !active.has(id)).sort();
+  };
+
+  it("chi non ha più territorio né forze non partecipa, e torna se riprende una provincia", () => {
+    const s = createGame(world().map, options);
+    expect(activeNations(s).has("CCC")).toBe(false);
+    s.provinces.A3 = { ...s.provinces.A3!, owner: "CCC" };
+    expect(activeNations(s).has("CCC")).toBe(true);
+  });
+
+  it("chi ha perso le province ma ha ancora un'armata partecipa", () => {
+    const s = createGame(world().map, options);
+    const army = Object.values(s.armies)[0]!;
+    s.armies.x = { ...army, id: "x", owner: "CCC" };
+    expect(activeNations(s).has("CCC")).toBe(true);
+  });
+
+  it("Europa 1933: partecipano tutte le nazioni della mappa", () => {
+    expect(absent(read("europe-1933/map.json"), "fiction")).toEqual([]);
+  });
+
+  // La mappa del mondo si genera sul computer (fuori da git).
+  it.skipIf(!existsSync(new URL("../../../data/maps/world-1939/map.json", import.meta.url)))(
+    "Mondo 1939: mancano solo gli stati già occupati il 1° giugno",
+    () => {
+      const map = { ...read("world-1939/map.json"), scenario: read("world-1939/scenario.json") };
+      expect(absent(map, "historic")).toEqual(["ALB", "CZE", "ETH"]);
+    },
+  );
+});
 
 describe("scenario di partenza", () => {
   it("le terre occupate le tiene l'occupante, ma restano della nazione d'origine", () => {

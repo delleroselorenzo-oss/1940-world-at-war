@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { hasAgreement } from "./diplomacy.js";
 import { createGame } from "./engine.js";
 import { alignWithMap } from "./migrate.js";
 import { testWorld } from "./testMaps.js";
@@ -21,5 +22,14 @@ describe("salvataggi di una mappa più vecchia", () => {
     expect(aligned.provinces.OLD_gone).toBeUndefined();
     // Le province che c'erano restano come erano nella partita.
     expect(aligned.provinces[first!.id]!.morale).toBe(40);
+  });
+
+  it("una nazione nuova entra con le sue scorte e i suoi rapporti di partenza", () => {
+    const map = { ...w.map, scenario: { name: "Prova", date: "1939-06-01", relations: [{ a: "AAA", b: "BBB", alliance: true }] } };
+    const full = createGame(map, { playerNation: "AAA", realNowMs: 0 });
+    const { BBB: _, ...nations } = full.nations;
+    const aligned = alignWithMap({ ...full, nations, relations: {} }, map);
+    expect(aligned.nations.BBB).toEqual(full.nations.BBB);
+    expect(hasAgreement(aligned, "AAA", "BBB", "alliance")).toBe(true);
   });
 });

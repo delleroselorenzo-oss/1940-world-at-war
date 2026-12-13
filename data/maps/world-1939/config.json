@@ -2,7 +2,7 @@
  "id": "world-1939",
  "name": "Mondo 1939",
  "date": "1939-06-01",
- "_note": "Mappa del mondo per la partita storica (docs/mappa-mondo.md). units: codice CShapes (gwcode) -> nazione padrona nel 1939 (colonie, mandati e protettorati alla madrepatria). adm0Fallback: terre che CShapes non copre, per codice del paese di Natural Earth. nations.<id>.home: il territorio della madrepatria (la sua capitale è la capitale della nazione). overrides: territori ritagliati dalle regioni di Natural Earth (per nome, o a est di una longitudine; o per paese), con un padrone diverso da CShapes (Manciukuò, Hong Kong, Macao, Slovacchia, Rutenia subcarpatica, Memel); onlyIn: solo dentro quei territori CShapes; cshapes: la forma di un territorio CShapes di un altra data (Danzica). nations.<id>.capital: capitale diversa da CShapes (Chungking) o di una nazione senza territorio CShapes (Manciukuò).",
+ "_note": "Mappa del mondo per la partita storica (docs/mappa-mondo.md). units: codice CShapes (gwcode) -> nazione padrona nel 1939 (colonie, mandati e protettorati alla madrepatria). adm0Fallback: terre che CShapes non copre, per codice del paese di Natural Earth. nations.<id>.home: il territorio della madrepatria (la sua capitale è la capitale della nazione). overrides: territori ritagliati dalle regioni di Natural Earth (per nome, o a est di una longitudine; o per paese), con un padrone diverso da CShapes (Manciukuò, Hong Kong, Macao, Slovacchia, Rutenia subcarpatica, Memel, Tannu Tuva, stato a sé fino al 1944 riconosciuto solo da URSS e Mongolia); onlyIn: solo dentro quei territori CShapes; cshapes: la forma di un territorio CShapes di un altra data (Danzica). nations.<id>.capital: capitale diversa da CShapes (Chungking) o di una nazione senza territorio CShapes (Manciukuò).",
  "nations": {
   "GBR": {
    "name": "Regno Unito",
@@ -313,6 +313,16 @@
   "MNG": {
    "name": "Mongolia",
    "home": 712
+  },
+  "TUV": {
+   "name": "Tannu Tuva",
+   "capital": {
+    "name": "Kyzyl",
+    "at": [
+     94.4,
+     51.71
+    ]
+   }
   },
   "TIB": {
    "name": "Tibet",
@@ -628,6 +638,16 @@
    ],
    "onlyIn": [
     368
+   ]
+  },
+  {
+   "owner": "TUV",
+   "name": "Tannu Tuva",
+   "regions": [
+    "Tuva"
+   ],
+   "onlyIn": [
+    365
    ]
   },
   {
@@ -1567,6 +1587,11 @@
     0.41,
     0.65,
     3500
+   ],
+   "Tannu Tuva": [
+    0.09,
+    0.1,
+    600
    ],
    "Dodecaneso": [
     0.13,
