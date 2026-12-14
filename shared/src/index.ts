@@ -62,3 +62,4 @@ export * from "./nav/network.js";
 export * from "./nav/sea.js";
 export * from "./nav/seaNetwork.js";
 export * from "./nav/heap.js";
+export * from "./net/protocol.js";

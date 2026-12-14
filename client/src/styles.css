@@ -3156,3 +3156,37 @@ strong.bad,
 .map-zoom-row button:hover {
   background: var(--bg);
 }
+
+/* Sala d'attesa della partita in rete: le nazioni già prese non si scelgono. */
+.nation-card:disabled {
+  opacity: 0.55;
+  cursor: default;
+  box-shadow: none;
+}
+
+.online-chip {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.online-game form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.online-game form label {
+  width: 100%;
+}
+
+.online-game input {
+  flex: 1;
+  min-width: 200px;
+  max-width: 420px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+}

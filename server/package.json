@@ -3,5 +3,14 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "dependencies": { "@waw/shared": "*" }
+  "scripts": {
+    "start": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@waw/shared": "*",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.2"
+  }
 }

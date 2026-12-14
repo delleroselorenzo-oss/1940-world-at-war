@@ -60,7 +60,8 @@ import { BuildingsPanel } from "./BuildingsPanel.js";
 import { DiplomacyPanel } from "./DiplomacyPanel.js";
 import { ListsPanel } from "./ListsPanel.js";
 import { ProductionPanel } from "./ProductionPanel.js";
-import { useLocalGame } from "./game/useLocalGame.js";
+import { useLocalGame, type LocalGame } from "./game/useLocalGame.js";
+import { serverUrlFromPage, switchServer, useServerGame, type ServerConnection } from "./game/useServerGame.js";
 import { availableMaps, initialMapId, loadMap, rememberMap, type LoadedMap } from "./map/loadMap.js";
 import { MapView, type MapViewHandle } from "./map/MapView.js";
 import type { RangeView } from "./map/RangeLayer.js";
@@ -68,6 +69,7 @@ import type { MapWorks } from "./map/TerrainLayer.js";
 import type { ProvinceStyle } from "./map/MapRenderer.js";
 import type { MapMode, Standing } from "./map/mapModes.js";
 import { MapModeSwitch } from "./ui/MapModeSwitch.js";
+import { ServerLobby } from "./ui/ServerLobby.js";
 import { ProvincePanel } from "./ProvincePanel.js";
 import { SquadronPanel, type SquadronMode } from "./SquadronPanel.js";
 import { FleetPanel, type FleetMode } from "./FleetPanel.js";
@@ -82,6 +84,14 @@ import { Dock, type DockItem } from "./ui/Dock.js";
 import { ArmyOrderBar } from "./ui/ArmyOrderBar.js";
 import { ResourceBar } from "./ui/ResourceBar.js";
 import { DayCounter, LeaderCard, VictoryChip } from "./ui/TopBar.js";
+
+/** Partita sul server (`?server=ws://…/ws`, milestone 5) invece di quella locale: si decide una volta, all'apertura della pagina. */
+const SERVER_URL = serverUrlFromPage();
+
+/** La partita: locale nel browser o condivisa sul server, con la stessa interfaccia. */
+function useGame(map: LoadedMap, fresh: boolean): LocalGame & { server?: ServerConnection } {
+  return SERVER_URL ? useServerGame(map, SERVER_URL) : useLocalGame(map, { fresh });
+}
 
 /** Velocità disponibili: x1 è quella vera; le altre servono solo per provare. */
 const SPEEDS = [1, 60, 600];
@@ -186,8 +196,13 @@ function Shell({ children, bar, date = CALENDAR_START }: { children: ReactNode; 
 }
 
 function Game({ map, fresh, onChangeMap, onResume }: { map: LoadedMap; fresh: boolean; onChangeMap(mapId: string): void; onResume(mapId: string): void }) {
-  const game = useLocalGame(map, { fresh });
+  const game = useGame(map, fresh);
   const { state } = game;
+  // In rete la mappa la decide la partita del server.
+  const serverMapId = game.server?.lobby?.mapId;
+  useEffect(() => {
+    if (serverMapId && serverMapId !== map.data.id) onResume(serverMapId);
+  }, [serverMapId, map, onResume]);
   const playing = state?.playerNation;
   useEffect(() => {
     if (playing) rememberNation(map.data.id, map.nations.get(playing)?.name ?? playing);
@@ -196,6 +211,11 @@ function Game({ map, fresh, onChangeMap, onResume }: { map: LoadedMap; fresh: bo
   const saved = useMemo(() => (playing ? [] : savedGames(availableMaps())), [playing]);
   const [selection, setSelection] = useState<Selection>(null);
   const [orderError, setOrderError] = useState<string | null>(null);
+  // In rete un ordine accettato qui può essere rifiutato dal server (un altro giocatore è arrivato prima): si mostra lo stesso.
+  const serverError = game.server?.error ?? null;
+  useEffect(() => {
+    if (serverError) setOrderError(serverError);
+  }, [serverError]);
   // Azione scelta nel pannello dell'armata: il prossimo tocco sulla mappa la esegue.
   const [armyMode, setArmyMode] = useState<ArmyMode>(null);
   const [delayMinutes, setDelayMinutes] = useState(0);
@@ -744,28 +764,44 @@ function Game({ map, fresh, onChangeMap, onResume }: { map: LoadedMap; fresh: bo
             ⚔ {enemies.map((id) => map.nations.get(id)?.name ?? id).join(", ")}
           </span>
         )}
-        <label className="speed" title="Velocità della partita: x60 e x600 servono solo per provare">
-          Velocità
-          <select value={state.clock.speed} onChange={(e) => game.setSpeed(Number(e.target.value))}>
-            {SPEEDS.map((s) => (
-              <option key={s} value={s}>
-                x{s}
-                {s > 1 ? " (prova)" : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          className="text-button"
-          onClick={() => {
-            if (window.confirm("Vuoi davvero abbandonare questa partita e iniziarne una nuova?")) {
-              select(null);
-              game.reset();
-            }
-          }}
-        >
-          Nuova partita
-        </button>
+        {game.server && (
+          <button
+            className="text-button online-chip"
+            title={`Partita in rete su ${game.server.url}: tocca per tornare alla partita sul tuo computer`}
+            onClick={() => {
+              // La nazione resta tua: rientrando dallo stesso browser si torna da soli al proprio posto.
+              if (window.confirm("Vuoi uscire dalla partita in rete e tornare a quella sul tuo computer?")) switchServer(null);
+            }}
+          >
+            {game.server.status === "playing" ? "● In rete" : "○ Riconnessione…"} · {game.server.lobby?.nations.filter((n) => n.online).length ?? 0} in gioco
+          </button>
+        )}
+        {!game.server && (
+          <label className="speed" title="Velocità della partita: x60 e x600 servono solo per provare">
+            Velocità
+            <select value={state.clock.speed} onChange={(e) => game.setSpeed(Number(e.target.value))}>
+              {SPEEDS.map((s) => (
+                <option key={s} value={s}>
+                  x{s}
+                  {s > 1 ? " (prova)" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {!game.server && (
+          <button
+            className="text-button"
+            onClick={() => {
+              if (window.confirm("Vuoi davvero abbandonare questa partita e iniziarne una nuova?")) {
+                select(null);
+                game.reset();
+              }
+            }}
+          >
+            Nuova partita
+          </button>
+        )}
       </div>
     </>
   );
@@ -1069,7 +1105,9 @@ function Game({ map, fresh, onChangeMap, onResume }: { map: LoadedMap; fresh: bo
         />
       )}
 
-      {!state && (
+      {!state && game.server && <ServerLobby map={map} server={game.server} />}
+
+      {!state && !game.server && (
         <NationPicker
           map={map}
           maps={availableMaps()}
