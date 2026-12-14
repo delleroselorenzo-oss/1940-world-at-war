@@ -139,7 +139,7 @@ describe("contraerea semovente", () => {
     expect(mobile.speedKmh).toBeGreaterThan(towed.speedKmh);
     expect(mobile.armor).toBe("light");
     expect(mobile.antiAir).toBeLessThan(towed.antiAir);
-    expect(mobile.building).toBe("tankFactory");
+    expect(mobile.building).toBe("artilleryFactory");
     expect(maxLevelOf("mobileAntiAir")).toBe(5);
     expect(modelName("nazi", "mobileAntiAir", 5)).toBe("Ostwind");
   });

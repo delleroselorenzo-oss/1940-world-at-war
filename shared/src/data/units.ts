@@ -238,7 +238,7 @@ const BASE_UNIT_TYPES: Record<UnitTypeId, UnitType> = {
   mobileAntiAir: {
     id: "mobileAntiAir",
     description: "Contraerea su camion o su scafo di carro (14/12/2026): segue le colonne motorizzate e corazzate. Un po' meno forte contro gli aerei della trainata, con una corazza leggera; ai livelli alti (Wirbelwind, Ostwind) è un mezzo versatile anche a terra.",
-    building: "tankFactory",
+    building: "artilleryFactory",
     name: "Contraerea semovente",
     speedKmh: 32,
     sightKm: 15,

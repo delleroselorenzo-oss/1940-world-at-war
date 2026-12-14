@@ -1,7 +1,8 @@
 # Foto dei modelli storici — Comunisti
 
 Foto da Wikimedia Commons, ritagliate a 640×360. Licenze libere (pubblico dominio o Creative Commons) secondo la
-pagina di ogni file: autore e licenza esatti si leggono lì (da riportare qui alla prima occasione).
+pagina di ogni file: autore e licenza esatti si leggono lì (da riportare qui alla prima occasione). Le foto trovate
+da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 
 | File | Modello | Foto su Commons |
 |---|---|---|
@@ -44,7 +45,12 @@ pagina di ogni file: autore e licenza esatti si leggono lì (da riportare qui al
 | antiAircraft-2.jpg | 72-K | [72-K.jpg](https://commons.wikimedia.org/wiki/File:72-K.jpg) |
 | antiAircraft-3.jpg | 61-K | [61-K_anti-aircraft_gun,_2007.jpg](https://commons.wikimedia.org/wiki/File:61-K_anti-aircraft_gun%2C_2007.jpg) |
 | antiAircraft-4.jpg | 52-K | [52-К.JPG](https://commons.wikimedia.org/wiki/File:52-%D0%9A.JPG) |
-| antiAircraft-5.jpg | ZSU-37 | [Soviet_and_Russian_vehicles_in_Kubinka_tank_museum_330.jpg](https://commons.wikimedia.org/wiki/File:Soviet_and_Russian_vehicles_in_Kubinka_tank_museum_330.jpg) |
+| antiAircraft-5.jpg | KS-19 (1947) | [National_Museum_of_Military_History,_Bulgaria,_Sofia_2012_PD_025.jpg](https://commons.wikimedia.org/wiki/File:National_Museum_of_Military_History%2C_Bulgaria%2C_Sofia_2012_PD_025.jpg) |
+| mobileAntiAir-1.jpg | GAZ-AAA con quadrinata Maxim | foto trovata da Lorenzo (fonte da annotare) |
+| mobileAntiAir-2.jpg | ZIS-5 con 72-K | foto trovata da Lorenzo (fonte da annotare) |
+| mobileAntiAir-3.jpg | M17 (affitti e prestiti) | [M17_MGMC_’36_white’_(26177913399).jpg](https://commons.wikimedia.org/wiki/File:M17_MGMC_%E2%80%9936_white%E2%80%99_%2826177913399%29.jpg) |
+| mobileAntiAir-4.jpg | ZSU-37 | [Soviet_and_Russian_vehicles_in_Kubinka_tank_museum_330.jpg](https://commons.wikimedia.org/wiki/File:Soviet_and_Russian_vehicles_in_Kubinka_tank_museum_330.jpg) |
+| mobileAntiAir-5.jpg | ZSU-57-2 (prototipo) | [ZSU-57-2_Hun_2010_02.jpg](https://commons.wikimedia.org/wiki/File:ZSU-57-2_Hun_2010_02.jpg) |
 | engineer-1.jpg | OT-130 | [OT-130_in_Museum_of_technique_2016-08-16.JPG](https://commons.wikimedia.org/wiki/File:OT-130_in_Museum_of_technique_2016-08-16.JPG) |
 | engineer-2.jpg | Lanciafiamme ROKS-2 | [ROKS-2_flamethrower.JPG](https://commons.wikimedia.org/wiki/File:ROKS-2_flamethrower.JPG) |
 | engineer-3.jpg | OT-34 | [Tank_T-34.JPG](https://commons.wikimedia.org/wiki/File:Tank_T-34.JPG) |

@@ -1,7 +1,8 @@
 # Foto dei modelli storici — Nazisti
 
 Foto da Wikimedia Commons, ritagliate a 640×360. Licenze libere (pubblico dominio o Creative Commons) secondo la
-pagina di ogni file: autore e licenza esatti si leggono lì (da riportare qui alla prima occasione).
+pagina di ogni file: autore e licenza esatti si leggono lì (da riportare qui alla prima occasione). Le foto trovate
+da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 
 | File | Modello | Foto su Commons |
 |---|---|---|
@@ -45,6 +46,11 @@ pagina di ogni file: autore e licenza esatti si leggono lì (da riportare qui al
 | antiAircraft-3.jpg | 8,8 cm FlaK | [Flak18-36(cropped).png](https://commons.wikimedia.org/wiki/File:Flak18-36%28cropped%29.png) |
 | antiAircraft-4.jpg | 2 cm Flakvierling 38 | foto trovata da Lorenzo (fonte da annotare) |
 | antiAircraft-5.jpg | 12,8 cm FlaK 40 | [German_12.8_cm_Flak_40_-_static_mount.jpg](https://commons.wikimedia.org/wiki/File:German_12.8_cm_Flak_40_-_static_mount.jpg) |
+| mobileAntiAir-1.jpg | Sd.Kfz. 10/4 | foto trovata da Lorenzo (fonte da annotare) |
+| mobileAntiAir-2.jpg | Sd.Kfz. 7/1 | foto trovata da Lorenzo (fonte da annotare) |
+| mobileAntiAir-3.jpg | Flakpanzer 38(t) | [IWM_(STT_7486)_-_Flakpanzer_38(t)_-_(Front_view).jpg](https://commons.wikimedia.org/wiki/File:IWM_%28STT_7486%29_-_Flakpanzer_38%28t%29_-_%28Front_view%29.jpg) |
+| mobileAntiAir-4.jpg | Wirbelwind | [Flakpanzer_IV_Wirbelwind_prototype.jpg](https://commons.wikimedia.org/wiki/File:Flakpanzer_IV_Wirbelwind_prototype.jpg) |
+| mobileAntiAir-5.jpg | Ostwind | [Ostwind.jpg](https://commons.wikimedia.org/wiki/File:Ostwind.jpg) |
 | engineer-1.jpg | Lanciafiamme 35 | [German_soldier_with_flamethrower_c1941.jpg](https://commons.wikimedia.org/wiki/File:German_soldier_with_flamethrower_c1941.jpg) |
 | engineer-2.jpg | Goliath | [Sdkfz302elektr.jpg](https://commons.wikimedia.org/wiki/File:Sdkfz302elektr.jpg) |
 | engineer-3.jpg | Borgward IV | [Schwerer_Sprengladungsträger_Borgward_IV_Panzermuseum_Munster.jpg](https://commons.wikimedia.org/wiki/File:Schwerer_Sprengladungstr%C3%A4ger_Borgward_IV_Panzermuseum_Munster.jpg) |

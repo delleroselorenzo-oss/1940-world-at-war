@@ -1,7 +1,8 @@
 # Foto dei modelli storici — Nipponici
 
 Foto da Wikimedia Commons, ritagliate a 640×360. Licenze libere (pubblico dominio o Creative Commons) secondo la
-pagina di ogni file: autore e licenza esatti si leggono lì (da riportare qui alla prima occasione).
+pagina di ogni file: autore e licenza esatti si leggono lì (da riportare qui alla prima occasione). Le foto trovate
+da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 
 | File | Modello | Foto su Commons |
 |---|---|---|
@@ -45,6 +46,11 @@ pagina di ogni file: autore e licenza esatti si leggono lì (da riportare qui al
 | antiAircraft-3.jpg | Type 96 25 mm | [Type_96_25_mm_MPG-AA-AT.jpg](https://commons.wikimedia.org/wiki/File:Type_96_25_mm_MPG-AA-AT.jpg) |
 | antiAircraft-4.jpg | Type 99 88 mm | [Type_99_88mm_AA.jpg](https://commons.wikimedia.org/wiki/File:Type_99_88mm_AA.jpg) |
 | antiAircraft-5.jpg | Type 3 12 cm | [Type_3_120_mm_aa-gun.jpg](https://commons.wikimedia.org/wiki/File:Type_3_120_mm_aa-gun.jpg) |
+| mobileAntiAir-1.jpg | Toyota KB con Type 98 20 mm | [1935_Toyoda_Model_G1_Truck_01.jpg](https://commons.wikimedia.org/wiki/File:1935_Toyoda_Model_G1_Truck_01.jpg) |
+| mobileAntiAir-2.jpg | Isuzu Type 94 con 25 mm | [Jap_type_98_20_mm_flak_auf_typ_94_6rad_einsatzbereit.jpg](https://commons.wikimedia.org/wiki/File:Jap_type_98_20_mm_flak_auf_typ_94_6rad_einsatzbereit.jpg) |
+| mobileAntiAir-3.jpg | Ho-Ki contraereo | [Type_1_Armored_Car_Ho-Ki,_manchuria_1944.jpg](https://commons.wikimedia.org/wiki/File:Type_1_Armored_Car_Ho-Ki%2C_manchuria_1944.jpg) |
+| mobileAntiAir-4.jpg | Semicingolato Type 98 | foto trovata da Lorenzo (fonte da annotare) |
+| mobileAntiAir-5.jpg | Ta-Se (prototipo) | [Type_98_Ta-Se_SPAAG.jpg](https://commons.wikimedia.org/wiki/File:Type_98_Ta-Se_SPAAG.jpg) |
 | engineer-1.jpg | Lanciafiamme Type 93 | [Type_93_flamethrower.jpg](https://commons.wikimedia.org/wiki/File:Type_93_flamethrower.jpg) |
 | engineer-2.jpg | Ka-Mi | [Type_2_Ka-Mi_amphibious_tank.jpg](https://commons.wikimedia.org/wiki/File:Type_2_Ka-Mi_amphibious_tank.jpg) |
 | engineer-3.jpg | Ka-Chi | [Ka-Chi1.jpg](https://commons.wikimedia.org/wiki/File:Ka-Chi1.jpg) |

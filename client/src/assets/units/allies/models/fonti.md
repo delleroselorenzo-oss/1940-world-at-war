@@ -1,7 +1,8 @@
 # Foto dei modelli storici — Alleati
 
 Foto da Wikimedia Commons, ritagliate a 640×360. Licenze libere (pubblico dominio o Creative Commons) secondo la
-pagina di ogni file: autore e licenza esatti si leggono lì (da riportare qui alla prima occasione).
+pagina di ogni file: autore e licenza esatti si leggono lì (da riportare qui alla prima occasione). Le foto trovate
+da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 
 | File | Modello | Foto su Commons |
 |---|---|---|
@@ -44,7 +45,12 @@ pagina di ogni file: autore e licenza esatti si leggono lì (da riportare qui al
 | antiAircraft-2.jpg | Bofors 40 mm | [Bofors-p004596.jpg](https://commons.wikimedia.org/wiki/File:Bofors-p004596.jpg) |
 | antiAircraft-3.jpg | QF 3.7-inch AA gun | [Hyde_Park_Anti-aircraft_guns_H_993.jpg](https://commons.wikimedia.org/wiki/File:Hyde_Park_Anti-aircraft_guns_H_993.jpg) |
 | antiAircraft-4.jpg | 90 mm M1 | [90mm_M1_AAgun_CFB_Borden.jpg](https://commons.wikimedia.org/wiki/File:90mm_M1_AAgun_CFB_Borden.jpg) |
-| antiAircraft-5.jpg | M16 MGMC | [A_M16_MGMC.jpg](https://commons.wikimedia.org/wiki/File:A_M16_MGMC.jpg) |
+| antiAircraft-5.jpg | 120 mm M1 | [120mmM1AAgun.JPG](https://commons.wikimedia.org/wiki/File:120mmM1AAgun.JPG) |
+| mobileAntiAir-1.jpg | M13 MGMC | [White_M3A1_halftrack_pic3.JPG](https://commons.wikimedia.org/wiki/File:White_M3A1_halftrack_pic3.JPG) |
+| mobileAntiAir-2.jpg | M15 CGMC | [M-15A1_Combination_Gun_Motor_Carriage.jpg](https://commons.wikimedia.org/wiki/File:M-15A1_Combination_Gun_Motor_Carriage.jpg) |
+| mobileAntiAir-3.jpg | M16 MGMC | [A_M16_MGMC.jpg](https://commons.wikimedia.org/wiki/File:A_M16_MGMC.jpg) |
+| mobileAntiAir-4.jpg | Skink | [Skink_SPAAG.png](https://commons.wikimedia.org/wiki/File:Skink_SPAAG.png) |
+| mobileAntiAir-5.jpg | M19 MGMC | [A_retired_M19A1_Self_Propelled_Anti_Aircraft_Artillery_on_display_at_Vintage_Park_(53210900069).jpg](https://commons.wikimedia.org/wiki/File:A_retired_M19A1_Self_Propelled_Anti_Aircraft_Artillery_on_display_at_Vintage_Park_%2853210900069%29.jpg) |
 | engineer-1.jpg | Ponte Bailey | [Bailey_Bridge_La_Reunion.jpg](https://commons.wikimedia.org/wiki/File:Bailey_Bridge_La_Reunion.jpg) |
 | engineer-2.jpg | Lanciafiamme M2 | [USm2flamethrower.jpg](https://commons.wikimedia.org/wiki/File:USm2flamethrower.jpg) |
 | engineer-3.jpg | Churchill AVRE | [Tanks_and_Afvs_of_the_British_Army_1939-45_KID898.jpg](https://commons.wikimedia.org/wiki/File:Tanks_and_Afvs_of_the_British_Army_1939-45_KID898.jpg) |

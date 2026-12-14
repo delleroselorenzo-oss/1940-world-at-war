@@ -408,7 +408,7 @@ Valori decisi il 25/10/2026: attacco / difesa ogni 30 minuti di combattimento, c
 | Artiglieria | non corazzata | 10 | 3 / 4 | 1,5 / 3 | 1 / 2 | 0,5 | gittata 12 km, navi 1 / 1, edifici 2, morale 0,1 |
 | Anticarro | non corazzata | 10 | 1,5 / 3 | 2 / 4 | 1,5 / 4,5 | 0,5 | — |
 | Antiaerea | non corazzata | 10 | 1 / 2,5 | 0,5 / 2 | 0,5 / 2 | 4 | — |
-| Contraerea semovente | armatura leggera | 14 | 1,25 / 2 | 0,5 / 1,25 | 0,25 / 1 | 3 | 32 km/h, fabbrica di mezzi corazzati, consuma petrolio (14/12/2026) |
+| Contraerea semovente | armatura leggera | 14 | 1,25 / 2 | 0,5 / 1,25 | 0,25 / 1 | 3 | 32 km/h, fabbrica di artiglieria (come la trainata, anche per la ricerca), consuma petrolio (14/12/2026) |
 | Genio | non corazzata | 12 | 1 / 1,5 | 0,5 / 0,75 | 0,25 / 0,5 | 0,25 | edifici 1 |
 | Sanità | non corazzata | 10 | 0,5 / 1 | 0,25 / 0,5 | 0 / 0,25 | 0 | — |
 
