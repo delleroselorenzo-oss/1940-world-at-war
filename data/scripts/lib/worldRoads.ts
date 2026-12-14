@@ -72,6 +72,8 @@ export interface WorldRoads {
   /** Coppie confinanti senza una via di terra dentro le loro forme (confine su un altro pezzo della provincia). */
   noWay: string[];
   pruned: number;
+  /** Strade affiancate fatte confluire (`mergeSideBySide`). */
+  merged: number;
   ferries: string[];
   crossings: string[];
 }
@@ -261,7 +263,10 @@ export function buildWorldRoads(
     links.push({ a: id, b: "", km: Math.round(trueKm(points)), road: 1, detour: false, points, onRoad: points.slice(1).map(() => true), harbor: true });
   }
   joinHeads(links, proj);
-  return { links, noWay, pruned, ferries, crossings: crossingsOf(links, proj) };
+  const merged = mergeSideBySide(links, proj, paths, free);
+  // Un bivio nuovo può tagliare un'altra strada dallo stesso centro: si uniscono anche quelle.
+  if (merged) joinHeads(links, proj);
+  return { links, noWay, pruned, merged, ferries, crossings: crossingsOf(links, proj) };
 }
 
 /**
@@ -300,6 +305,112 @@ function joinHeads(links: ProvinceLink[], proj: MapProjection): void {
           loser.km = Math.round(points.slice(1).reduce((s, q, k) => s + flatKm(points[k]!, q), 0));
           loser.onRoad = points.slice(1).map((_, k) => !loser.sea?.[k]);
         }
+}
+
+/** Strade affiancate: si confluisce se due strade dallo stesso centro restano più vicine di così (km) per almeno tanto. */
+const SIDE_KM = 14;
+const SIDE_SHARE = 0.18;
+const SIDE_MIN_KM = 40;
+const SIDE_STEP = 5;
+
+/** Il punto a `d` km dall'inizio della linea, o null se è più corta. */
+function pointAt(pts: Pt[], d: number): Pt | null {
+  for (let i = 1; i < pts.length; i++) {
+    const s = dist(pts[i - 1]!, pts[i]!);
+    if (d <= s) return s === 0 ? pts[i]! : [pts[i - 1]![0] + ((pts[i]![0] - pts[i - 1]![0]) * d) / s, pts[i - 1]![1] + ((pts[i]![1] - pts[i - 1]![1]) * d) / s];
+    d -= s;
+  }
+  return null;
+}
+
+/** La linea dall'inizio fino a `d` km (compreso il punto lì), e da `d` km alla fine. */
+function cutAt(pts: Pt[], d: number): { head: Pt[]; tail: Pt[] } {
+  let left = d;
+  for (let i = 1; i < pts.length; i++) {
+    const s = dist(pts[i - 1]!, pts[i]!);
+    if (left <= s) {
+      const p = pointAt([pts[i - 1]!, pts[i]!], left)!;
+      return { head: [...pts.slice(0, i), p], tail: [p, ...pts.slice(i)] };
+    }
+    left -= s;
+  }
+  return { head: pts, tail: [pts[pts.length - 1]!] };
+}
+
+/**
+ * Strade dallo stesso centro che partono quasi nella stessa direzione e corrono affiancate per decine di km (le linee doppie
+ * sui grandi spazi vuoti, Tibet, Sinkiang, Canada): confluiscono. La più corta resta com'è, l'altra la segue fino al bivio,
+ * dove le due si sono allontanate, e da lì riprende la sua via; solo se resta dentro le sue due province (forme e celle).
+ * Modifica `links`.
+ */
+function mergeSideBySide(links: ProvinceLink[], proj: MapProjection, paths: Map<string, Paths>, free: (p: LngLat, id: string) => boolean): number {
+  const roads = links.filter((l) => l.b && !l.sea?.some(Boolean));
+  const of = new Map<string, ProvinceLink[]>();
+  for (const l of roads) for (const id of [l.a, l.b]) of.set(id, [...(of.get(id) ?? []), l]);
+  const round = (p: Pt) => proj.unproject(p).map((v) => Math.round(v * 1e4) / 1e4) as LngLat;
+  const len = (pts: Pt[]) => pts.slice(1).reduce((s, q, k) => s + dist(pts[k]!, q), 0);
+  // Dentro (o sul bordo) della provincia di partenza o di quella d'arrivo, ogni 2 km, sia nelle forme sia nelle celle della
+  // griglia, che sono più grosse: una cella di un'altra nazione sul tronco in comune chiuderebbe la strada (Zulia, Siam).
+  const fits = (pts: Pt[], l: ProvinceLink) => {
+    const rings = [paths.get(l.a)?.ring, paths.get(l.b)?.ring].filter((r): r is Pt[] => !!r);
+    return pts.slice(1).every((q, k) => {
+      const p = pts[k]!;
+      const n = Math.max(1, Math.ceil(dist(p, q) / 2));
+      for (let i = 0; i <= n; i++) {
+        const x: Pt = [p[0] + ((q[0] - p[0]) * i) / n, p[1] + ((q[1] - p[1]) * i) / n];
+        if (!rings.some((r) => insideRing(x, r) || nearestOnRing(x, r).km < 0.4)) return false;
+        const at = proj.unproject(x);
+        if (!free(at, l.a) && !free(at, l.b)) return false;
+      }
+      return true;
+    });
+  };
+  let merged = 0;
+  for (let pass = 0; pass < 8; pass++) {
+    let changed = false;
+    for (const [id, list] of of)
+      for (let i = 0; i < list.length; i++)
+        for (let j = i + 1; j < list.length; j++) {
+          const [l, m] = [list[i]!, list[j]!];
+          const out = (x: ProvinceLink) => (x.a === id ? x.points : [...x.points].reverse()).map((p) => proj.project(p));
+          const [P, Q] = [out(l), out(m)];
+          // Il tratto già in comune, poi quanto restano vicine.
+          let d = 0;
+          for (;;) {
+            const [p, q] = [pointAt(P, d + SIDE_STEP), pointAt(Q, d + SIDE_STEP)];
+            if (!p || !q || dist(p, q) > 0.5) break;
+            d += SIDE_STEP;
+          }
+          const start = d;
+          let fork = start;
+          for (;;) {
+            const [p, q] = [pointAt(P, d + SIDE_STEP), pointAt(Q, d + SIDE_STEP)];
+            if (!p || !q || dist(p, q) > SIDE_KM + SIDE_SHARE * (d + SIDE_STEP)) break;
+            d += SIDE_STEP;
+            fork = d;
+          }
+          if (fork - start < SIDE_MIN_KM) continue;
+          const [W, loser, L] = len(P) <= len(Q) ? [P, m, Q] : [Q, l, P];
+          // Il bivio più lontano da cui la strada che cede resta nelle sue province.
+          for (let at = fork; at >= start + SIDE_MIN_KM / 2; at -= SIDE_STEP) {
+            const gap = dist(pointAt(W, at)!, pointAt(L, at)!);
+            const { head } = cutAt(W, at);
+            const { tail } = cutAt(L, at + Math.max(10, gap * 2));
+            const pts = [...head, ...tail];
+            if (!fits(pts, loser)) continue;
+            const points = pts.map(round);
+            if (loser.b === id) points.reverse();
+            loser.points = points;
+            loser.km = Math.round(points.slice(1).reduce((s, q, k) => s + flatKm(points[k]!, q), 0));
+            loser.onRoad = points.slice(1).map(() => true);
+            merged++;
+            changed = true;
+            break;
+          }
+        }
+    if (!changed) break;
+  }
+  return merged;
 }
 
 /** Coppie di strade che si incrociano (non ai centri in comune). */

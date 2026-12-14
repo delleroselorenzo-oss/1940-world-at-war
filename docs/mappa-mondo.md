@@ -96,7 +96,11 @@ semplice e regole automatiche**.
 3. **Rete**: linee tra le province, grandi fiumi e ponti, ferrovie. **Strade fatte il 13/12/2026** (`lib/worldRoads.ts`):
    ogni strada va dal centro al confine in comune e all'altro centro per la via più corta dentro le due province (mai in mare
    né in paesi terzi); quelle doppie si tolgono (giro da una provincia della stessa nazione entro 1,22 volte); traghetti negli
-   stretti sotto i 24 km; un approdo per ogni provincia costiera, con il puntino sulla riga della costa. Circa 3.100 strade (prima 4.041), nessun incrocio. Griglia
+   stretti sotto i 24 km; un approdo per ogni provincia costiera, con il puntino sulla riga della costa. Circa 3.100 strade (prima 4.041), nessun incrocio.
+   **Strade affiancate** (14/12/2026, `mergeSideBySide`): due strade dallo stesso centro che restano a meno di 14 km (+18%
+   della distanza dal centro) per almeno 40 km confluiscono: la più corta resta, l'altra la segue fino al bivio, solo se resta
+   nelle sue due province (erano 125 coppie: Tibet e Sinkiang, Canada, Sahara, Groenlandia…; dopo restano gli stessi 3 problemi di `check:world` e nessun incrocio). Il client disegna una volta
+   sola il tratto in comune (`ownPieces` in `LinkLayer.ts`), altrimenti due tratteggi sfasati sembrano una linea piena. Griglia
    a 0,125° (era 0,25°), e le celle dove passa una strada vanno a una delle sue due province. Controllo con `npm run
    check:world -w data`. Mancano fiumi, ponti e ferrovie.
 4. **Mare** (rotte e stretti fatti il 13/12/2026: 10 stretti che si chiudono a chi è in guerra con le rive, Suez e Panama
