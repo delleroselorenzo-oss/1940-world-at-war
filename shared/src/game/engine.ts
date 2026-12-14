@@ -23,6 +23,8 @@ import { botAttack } from "./botAttack.js";
 import { botEconomy } from "./botEconomy.js";
 import { navalFight } from "./navalCombat.js";
 import { embark, nextTransportEvent, transportOps } from "./amphibious.js";
+import { completeResearch, nextResearchEvent } from "./research.js";
+import { buildingStrength, maxHpOf } from "../data/research.js";
 import { dockedFleet, harborPoint, navalOps, newFleet, newShip, nextNavalEvent } from "./navy.js";
 import { applyCapitalFall, applyCityTaken, militiaStrength, moraleContext, moraleTarget, nextMorale } from "./morale.js";
 import { buildingLevel, downgradeBuildings, fortDamageFactor, startProductionLines } from "./buildings.js";
@@ -56,7 +58,7 @@ import { damageBuildings } from "./buildings.js";
 import { terrainAt } from "./terrain.js";
 import { marchPlanVia, replanMarches } from "./waypoints.js";
 import type { Army, ArmyId, GameState, ResourceAmounts, Squadron } from "./state.js";
-import { countRole, nearestRiverCrossing, targetStillValid, WORK_BUILDINGS } from "./works.js";
+import { countRole, nearestRiverCrossing, roleSpeed, targetStillValid, WORK_BUILDINGS } from "./works.js";
 
 // Motore della partita: funzioni pure, nessun accesso a orologio di sistema o rete.
 // Chi le usa (oggi il browser, domani il server) passa il tempo dall'esterno.
@@ -220,12 +222,13 @@ export function advance(state: GameState, world: EngineWorld, until: number, eco
       if (a.task && a.task.finishesAt < t) t = a.task.finishesAt;
       if (a.departure && a.departure.at < t) t = a.departure.at;
     }
-    t = Math.min(t, nextAirEvent(s), nextTransferEvent(s), nextNavalEvent(s), nextTransportEvent(s), nextConvoyEvent(s));
+    t = Math.min(t, nextResearchEvent(s), nextAirEvent(s), nextTransferEvent(s), nextNavalEvent(s), nextTransportEvent(s), nextConvoyEvent(s));
     if (t > until) break;
     s.time = t;
 
     let changed = completeProduction(s, world, t);
     changed = completeConstruction(s, t) || changed;
+    changed = completeResearch(s, t) || changed;
     changed = completeWorks(s, world, t) || changed;
     depart(s, world, t);
     changed = airOps(s, world, t) || changed;
@@ -298,14 +301,14 @@ function completeProduction(s: GameState, world: EngineWorld, t: number): boolea
       if (isAircraftType(done.unitType)) {
         // Gli aerei escono nella squadriglia a terra nella città (la fabbrica aeronautica fa da base).
         const sq = Object.values(s.squadrons).find((x) => x.owner === owner && x.base === provinceId && !x.flight) ?? newSquadron(s, owner, provinceId);
-        sq.aircraft.push(newAircraft(s, done.unitType));
+        sq.aircraft.push(newAircraft(s, done.unitType, done.level));
       } else if (isShipType(done.unitType)) {
         const fleet = dockedFleet(s, owner, provinceId) ?? newFleet(s, owner, harborPoint(map, world.nav, provinceId), provinceId);
-        fleet.ships.push(newShip(s, done.unitType));
+        fleet.ships.push(newShip(s, done.unitType, done.level));
       } else {
         const at = world.nav ? networkPoint(world.nav, center) : center;
         const army = idleArmyNear(s, owner, at) ?? newArmy(s, owner, at);
-        army.units.push(newUnit(s, done.unitType));
+        army.units.push(newUnit(s, done.unitType, done.level));
       }
       // Il suo edificio passa alla prossima unità in attesa.
       startProductionLines(queue, finishedAt);
@@ -579,7 +582,7 @@ function fight(s: GameState, world: EngineWorld, t: number): boolean {
     }
     if (!target) continue;
     // Chi va all'assalto colpisce anche gli edifici (il "danno offensivo agli edifici" del riferimento).
-    const building = isAttacking(a) ? buildingDamage(a.units.map((u) => UNIT_TYPES[u.type].vsBuilding), efficiency(armyHealth(a))) : 0;
+    const building = isAttacking(a) ? buildingDamage(a.units.map((u) => UNIT_TYPES[u.type].vsBuilding * buildingStrength(u)), efficiency(armyHealth(a))) : 0;
     hits.push(...splashHits(s, a, shooter, target, pos, isAttacking(a), terrainAt(world.nav, pos.get(a.id)!), 0, building));
   }
   // Chi difende in una propria provincia fortificata subisce meno danni; in casa (province core) si colpisce di più e si
@@ -650,7 +653,7 @@ function forcedMarchWear(a: Army): boolean {
   const hours = ECONOMY.tickMinutes / 60;
   let changed = false;
   for (const u of a.units) {
-    const max = UNIT_TYPES[u.type].hp;
+    const max = maxHpOf(u);
     const floor = max * MOVEMENT.forcedMarchMinHealth;
     if (u.hp <= floor) continue;
     u.hp = Math.max(floor, u.hp - max * MOVEMENT.forcedMarchHpPerHour * hours);
@@ -685,14 +688,14 @@ function rangedFire(s: GameState, world: EngineWorld, a: Army, pos: Map<ArmyId, 
     // Nessuna armata a tiro: bombarda gli edifici della provincia nemica più vicina, anche vuota (non con "rispondi al fuoco").
     if ((a.fire ?? "free") === "return") return [];
     const site = buildingTargetInRange(s, world, a.owner, pos.get(a.id)!, range);
-    const amount = buildingDamage(guns.units.map((u) => UNIT_TYPES[u.type].vsBuilding), efficiency(armyHealth(guns)));
+    const amount = buildingDamage(guns.units.map((u) => UNIT_TYPES[u.type].vsBuilding * buildingStrength(u)), efficiency(armyHealth(guns)));
     return site && damageBuildings(s, site.id, amount) ? "bombarded" : [];
   }
   const morale = moraleDamage(
     guns.units.map((u) => UNIT_TYPES[u.type].moraleDamage ?? 0),
     efficiency(armyHealth(guns)),
   );
-  const building = buildingDamage(guns.units.map((u) => UNIT_TYPES[u.type].vsBuilding), efficiency(armyHealth(guns)));
+  const building = buildingDamage(guns.units.map((u) => UNIT_TYPES[u.type].vsBuilding * buildingStrength(u)), efficiency(armyHealth(guns)));
   return splashHits(s, a, guns, target, pos, true, terrainAt(world.nav, pos.get(a.id)!), morale, building);
 }
 
@@ -743,7 +746,7 @@ function healRate(s: GameState, world: EngineWorld, a: Army): number {
     const id = provinceIdAt(world.nav, a.position);
     if (id && s.provinces[id]?.owner === a.owner) rate = COMBAT.healPerTick;
   }
-  if (countRole(a, "medic") > 0) rate = Math.max(rate, COMBAT.medicHealPerTick);
+  if (countRole(a, "medic") > 0) rate = Math.max(rate, COMBAT.medicHealPerTick * roleSpeed(a, "medic"));
   const hospital = Object.values(s.hospitals).some(
     (h) => h.owner === a.owner && flatKm(h.at, a.position) <= ENGINEERING.hospitalRadiusKm,
   );
@@ -982,8 +985,8 @@ function newArmy(s: GameState, owner: NationId, position: LngLat): Army {
   return army;
 }
 
-function newUnit(s: GameState, type: UnitTypeId) {
-  return { id: `u${s.nextId++}`, type, hp: UNIT_TYPES[type].hp };
+function newUnit(s: GameState, type: UnitTypeId, level = 1) {
+  return { id: `u${s.nextId++}`, type, hp: maxHpOf({ type, level }), ...(level > 1 ? { level } : {}) };
 }
 
 function newSquadron(s: GameState, owner: NationId, base: string): Squadron {
@@ -992,6 +995,6 @@ function newSquadron(s: GameState, owner: NationId, base: string): Squadron {
   return sq;
 }
 
-function newAircraft(s: GameState, type: AircraftTypeId) {
-  return { id: `u${s.nextId++}`, type, hp: AIRCRAFT_TYPES[type].hp };
+function newAircraft(s: GameState, type: AircraftTypeId, level = 1) {
+  return { id: `u${s.nextId++}`, type, hp: maxHpOf({ type, level }), ...(level > 1 ? { level } : {}) };
 }

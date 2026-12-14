@@ -25,12 +25,34 @@ export interface NationState {
   imports?: Partial<Record<ResourceId, number>>;
   /** Nazioni sotto embargo da parte di questa: niente scambi in borsa e niente importazioni attraverso di loro. */
   embargo?: NationId[];
+  /** Ricerca (`game/research.ts`): assente = tutte le linee al livello 1, nessuna ricerca in corso. */
+  research?: NationResearch;
+}
+
+/** Ricerca di una nazione. */
+export interface NationResearch {
+  /** Livello raggiunto da ogni linea (assente = 1). */
+  levels: Partial<Record<ProducibleId, number>>;
+  /** Ricerche in corso (al massimo `RESEARCH.slots`). */
+  active: ResearchProject[];
+}
+
+export interface ResearchProject {
+  line: ProducibleId;
+  /** Livello che la linea avrà a fine ricerca. */
+  level: number;
+  startedAt: number;
+  finishesAt: number;
+  /** Risorse pagate (restituite se si annulla). */
+  cost: Partial<Record<ResourceId, number>>;
 }
 
 export type ArmyId = string;
 
 export interface Unit {
   id: string;
+  /** Livello dell'unità (ricerca, `data/research.ts`); assente = 1. */
+  level?: number;
   type: UnitTypeId;
   hp: number;
 }
@@ -178,6 +200,8 @@ export type SquadronId = string;
 /** Aereo di una squadriglia. */
 export interface Aircraft {
   id: string;
+  /** Livello dell'unità (ricerca, `data/research.ts`); assente = 1. */
+  level?: number;
   type: AircraftTypeId;
   hp: number;
 }
@@ -239,6 +263,8 @@ export type FleetId = string;
 
 export interface Ship {
   id: string;
+  /** Livello dell'unità (ricerca, `data/research.ts`); assente = 1. */
+  level?: number;
   type: ShipTypeId;
   hp: number;
 }
@@ -428,6 +454,8 @@ export type GameEvent =
   | { time: number; type: "capitalFallen"; province: ProvinceId; from: NationId; to: NationId }
   /** Edificio completato (dalla provincia o dal genio). */
   | { time: number; type: "built"; by: NationId; province: ProvinceId; building: BuildingId; level: number }
+  /** Ricerca completata: la linea `line` è arrivata al livello `level`. */
+  | { time: number; type: "researched"; by: NationId; line: ProducibleId; level: number }
   | { time: number; type: "armyDestroyed"; owner: NationId; by: NationId; at: LngLat; province: ProvinceId | null }
   /** La partita è vinta: soglia di punti vittoria raggiunta, o ultima nazione giocabile con delle città. */
   | { time: number; type: "victory"; nation: NationId; points: number }
@@ -477,6 +505,8 @@ export type GameEvent =
 export interface ProductionItem {
   /** Unità di terra, aereo (esce in una squadriglia) o nave (esce in una flotta nel porto della città). */
   unitType: ProducibleId;
+  /** Livello con cui uscirà (quello ricercato quando è stata ordinata); assente = 1. */
+  level?: number;
   durationMinutes: number;
   /** Solo per l'unità in lavorazione nel suo edificio: quando sarà pronta (null = in attesa). */
   finishesAt: number | null;

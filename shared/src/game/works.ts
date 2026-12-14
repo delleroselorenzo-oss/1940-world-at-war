@@ -1,3 +1,4 @@
+import { supportSpeed } from "../data/research.js";
 import { lerpLngLat, lngDelta } from "../geo.js";
 import { hasOilWells } from "./fiction.js";
 import { hasNetwork } from "../nav/network.js";
@@ -54,6 +55,11 @@ export interface WorkOption {
   level: number | null;
 }
 
+/** Velocità del lavoro del ruolo nell'armata: quella dell'unità di livello più alto (ricerca; 1 senza unità del ruolo). */
+export function roleSpeed(army: Army, role: "engineer" | "medic"): number {
+  return supportSpeed(Math.max(1, ...army.units.filter((u) => UNIT_TYPES[u.type].role === role).map((u) => u.level ?? 1)));
+}
+
 /** Quante unità dell'armata hanno il ruolo indicato. */
 export function countRole(army: Army, role: "engineer" | "medic"): number {
   return army.units.filter((u) => UNIT_TYPES[u.type].role === role).length;
@@ -63,7 +69,7 @@ export function countRole(army: Army, role: "engineer" | "medic"): number {
  * Durata di un lavoro: il genio lavora più in fretta se è più numeroso (fino a un limite).
  * Per gli edifici conta il livello da costruire.
  */
-export function workMinutes(work: WorkType, engineers: number, level = 1): number {
+export function workMinutes(work: WorkType, engineers: number, level = 1, speed = 1): number {
   if (work === "demolish") return ENGINEERING.demolishMinutes;
   if (work === "sabotageWells") return ENGINEERING.sabotageWellsMinutes;
   const building = WORK_BUILDINGS[work];
@@ -74,7 +80,7 @@ export function workMinutes(work: WorkType, engineers: number, level = 1): numbe
       : work === "pontoon"
         ? ENGINEERING.pontoonMinutes
         : ENGINEERING.hospitalMinutes;
-  return base / Math.max(1, Math.min(engineers, ENGINEERING.maxEngineers));
+  return base / Math.max(1, Math.min(engineers, ENGINEERING.maxEngineers)) / speed;
 }
 
 /** Tutti i lavori, ciascuno con il bersaglio più vicino e il motivo per cui non si può fare (se c'è). */
@@ -82,6 +88,7 @@ export function availableWorks(state: GameState, world: { map: MapData; nav: Nav
   const { nav } = world;
   const at = armyPosition(army, now);
   const engineers = countRole(army, "engineer");
+  const speed = roleSpeed(army, "engineer");
   const moving = army.move !== null || army.halted !== null;
   const busy = army.task !== null;
   const general = moving ? "L'armata deve essere ferma." : busy ? "L'armata sta già lavorando." : null;
@@ -112,7 +119,7 @@ export function availableWorks(state: GameState, world: { map: MapData; nav: Nav
   options.push({
     work: "repair",
     target: broken ? { kind: "bridge", id: broken.id, at: broken.at } : null,
-    minutes: workMinutes("repair", engineers),
+    minutes: workMinutes("repair", engineers, 1, speed),
     missing: general ?? noEngineer ?? (broken ? null : `Nessun ponte distrutto entro ${ENGINEERING.bridgeRadiusKm} km.`),
     river: broken?.river ?? null,
     cost: null,
@@ -126,7 +133,7 @@ export function availableWorks(state: GameState, world: { map: MapData; nav: Nav
   options.push({
     work: "pontoon",
     target: crossing ? { kind: "river", cells: crossing.cells, at: crossing.at, river: crossing.river } : null,
-    minutes: workMinutes("pontoon", engineers),
+    minutes: workMinutes("pontoon", engineers, 1, speed),
     missing: general ?? noEngineer ?? (crossing ? null : `Nessun fiume da attraversare entro ${ENGINEERING.riverRadiusKm} km.`),
     river: crossing?.river ?? null,
     cost: null,
@@ -139,7 +146,7 @@ export function availableWorks(state: GameState, world: { map: MapData; nav: Nav
   options.push({
     work: "hospital",
     target: { kind: "here", at },
-    minutes: workMinutes("hospital", engineers),
+    minutes: workMinutes("hospital", engineers, 1, speed),
     missing:
       general ??
       noEngineer ??
@@ -166,7 +173,7 @@ export function availableWorks(state: GameState, world: { map: MapData; nav: Nav
     options.push({
       work,
       target: province ? { kind: "province", id: province.id, at } : null,
-      minutes: workMinutes(work, engineers, level),
+      minutes: workMinutes(work, engineers, level, speed),
       missing:
         general ??
         noEngineer ??
@@ -218,7 +225,7 @@ export function availableWorks(state: GameState, world: { map: MapData; nav: Nav
   options.push({
     work: "repairWells",
     target: wells ? { kind: "province", id: wells.id, at } : null,
-    minutes: workMinutes("repairWells", engineers),
+    minutes: workMinutes("repairWells", engineers, 1, speed),
     missing:
       general ??
       noEngineer ??
