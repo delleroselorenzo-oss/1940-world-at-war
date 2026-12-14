@@ -216,7 +216,7 @@ export function NationPicker({ map, maps, saved, onChangeMap, onResume, onPick }
   );
 }
 
-function Portrait({ nation, date }: { nation: Nation; date: string }) {
+export function Portrait({ nation, date }: { nation: Nation; date: string }) {
   const leader = leaderAt(nation.id, date);
   const photo = leader && portraitUrl(leader.portrait);
   return photo ? (

@@ -85,9 +85,9 @@ export function activeNations(state: GameState): Set<NationId> {
   return active;
 }
 
-/** La nazione è guidata da un giocatore (per ora solo quello della partita locale); le altre sono bot. */
+/** La nazione è guidata da un giocatore (quelli della partita sul server, o l'unico della partita locale); le altre sono bot. */
 export function isHuman(state: GameState, nation: NationId): boolean {
-  return nation === state.playerNation;
+  return state.humans ? state.humans.includes(nation) : nation === state.playerNation;
 }
 
 /**

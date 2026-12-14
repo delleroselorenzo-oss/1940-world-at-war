@@ -52,7 +52,7 @@ Lo scopo è avere una versione privata da giocare con un piccolo gruppo di amici
 2. ✅ **Stato di gioco locale**: province con proprietario e risorse; produzione a tick (`shared/src/game/`, partita salvata nel browser).
 3. ✅ **Unità e movimento**: creare un esercito, spostarlo tra province con tempo di viaggio (arruolamento nelle città, marcia nel proprio territorio).
 4. ✅ **Combattimento** base e conquista delle province (dichiarazione di guerra, battaglie automatiche, ritirata, conquista passando dal nodo della provincia, morale e rivolte), genio e sanità (ponti distruggibili, ponti di barche, ospedali da campo), treno, partenze ritardate, pannello dell'armata con le azioni Muovi/Attacca, **edifici** (caserma, fabbriche, industria, ufficio di reclutamento; fortificazioni, aeroporto e porto costruiti dal genio).
-5. **Server multiplayer**: partita condivisa, login, più giocatori via WebSocket.
+5. **Server multiplayer**: ✅ partita condivisa e più giocatori via WebSocket (`server/`, `npm run server`, client con `?server=ws://…/ws`, 14/12/2026); da fare: login e salvataggi su Supabase, stato filtrato per nazione (nebbia e chat), lobby per creare la partita dal browser.
 6. **Ricerca, diplomazia, nebbia di guerra** (✅ nebbia di guerra e modalità della mappa; edifici: danni con combattimenti e bombardamenti e tasto Ripara).
    **Marina** (in corso, 6 passi nel §8 del game design): ✅ il mare sulla mappa (zone, stretti, approdi, rotte); ✅ navi e flotte; ✅ combattimento navale (anche aerei contro navi e portaerei); ✅ sottomarini; ✅ trasporti e sbarchi; ✅ blocco navale e convogli mercantili.
 7. Rifiniture: notifiche, velocità partita, IA per nazioni libere.
@@ -76,6 +76,7 @@ quando aggiungi o cambi un modulo aggiorna lì la sua descrizione (non qui).
 - `shared/src/game/` — motore di gioco puro e deterministico (`engine.ts` con `createGame` e `advance`, `orders.ts` con
   tutte le validazioni, combattimento, economia, morale, diplomazia, bot, marina, aviazione, scenario di partenza); test
   accanto ai file. Valori di bilanciamento in `shared/src/data/`.
+- `server/src/` — server della partita in rete: `match.ts` (partita, ingresso delle nazioni, ordini), `server.ts` (WebSocket), `index.ts` (avvio e salvataggio su file); messaggi in `shared/src/net/protocol.ts`.
 - `shared/src/nav/` — rete di movimento: griglia, rete fissa tra le province, mare, percorsi.
 - `data/` — script che generano le mappe (`data/scripts/`) e mappe generate (`data/maps/europe-1933/`,
   `data/maps/world-1939/`); dati grezzi scaricati in `data/raw/` (fuori da git).
@@ -89,6 +90,7 @@ Monorepo con npm workspaces (`shared`, `data`, `client`, `server`), Node 24. Det
 
 - `./start.command` (o `npm start`) — avvia tutto; `--check` test e tipi, `--map` rigenera la mappa.
 - `npm install`, `npm run dev` (client su http://localhost:5173), `npm test`, `npm run typecheck`.
+- `npm run server` — server della partita in rete su ws://localhost:8790/ws (opzioni `--mode`, `--nations`, `--speed`, `--new`…); si gioca da http://localhost:5173/?server=ws://localhost:8790/ws.
 - `npm run map:build` — mappa Europa 1933; `npm run build:world -w data` — mappa del mondo 1939 (fuori da git).
 - `npm run build:links -w data`, `build:cities`, `build:terrain`, `build:tokens` — rete delle strade, città disegnate,
   terreno dipinto, pedine; `check:world` — controlla strade e approdi del mondo dopo `build:world`; `check:landings` — controlla che gli approdi di ogni mappa stiano sulla costa disegnata; `fetch:world` e `build:terrain:world` — dati e terreno dipinto del mondo (circa un'ora).

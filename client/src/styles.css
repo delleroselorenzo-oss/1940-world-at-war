@@ -3156,3 +3156,15 @@ strong.bad,
 .map-zoom-row button:hover {
   background: var(--bg);
 }
+
+/* Sala d'attesa della partita in rete: le nazioni già prese non si scelgono. */
+.nation-card:disabled {
+  opacity: 0.55;
+  cursor: default;
+  box-shadow: none;
+}
+
+.online-chip {
+  font-size: 13px;
+  white-space: nowrap;
+}

@@ -498,7 +498,13 @@ export interface GameState {
   clock: GameClock;
   /** Minuti di gioco già elaborati. */
   time: number;
+  /** Nazione di chi guarda (nella partita locale l'unico giocatore; il server la mette a ogni giocatore nella sua copia). */
   playerNation: NationId;
+  /**
+   * Nazioni guidate da giocatori nella partita sul server (milestone 5): per tutte le altre decidono i bot.
+   * Assente nella partita locale, dove l'unico giocatore è `playerNation`.
+   */
+  humans?: NationId[];
   /** Tipo di partita: storica (di partenza, anche nei salvataggi vecchi) o fiction, tutti alla pari (`game/fiction.ts`). */
   mode?: "historic" | "fiction";
   /** Primo giorno del calendario, "AAAA-MM-GG" (dallo scenario della mappa; assente = `CALENDAR_START`, giugno 1933). */
