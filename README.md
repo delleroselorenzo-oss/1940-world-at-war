@@ -9,16 +9,22 @@ There are two kinds of game:
 - **Historical**: the whole world on 1 June 1939, colonies included, with the borders, armies, fleets, air forces, oil reserves and leaders of that day. The eight great powers are playable (United Kingdom, France, Germany, Italy, Soviet Union, United States, Japan, China); every other nation is run by a bot.
 - **Fiction**: Europe with its 1933 borders, where the playable nations start as equals in production, stockpiles and land army, and the bots have no historical character.
 
+![The New game screen: Historical or Fiction, then the nation to play](docs/screenshots/new-game.jpg)
+
 It is a hobby project, built to play with a small group of friends. **No in-game purchases and no way to pay to get ahead.**
 
 **▶ Play the demo:** <https://delleroselorenzo-oss.github.io/1940-world-at-war/> (single player, runs entirely in your browser; the interface is in Italian; the demo has the Europe map only, so Fiction games)
 
-![Europe in June 1933: nations, provinces and cities](docs/screenshots/europe.jpg)
+![A Historical game on the world map, zoomed in on Europe on 1 June 1939: nations, provinces, capitals, roads and forces](docs/screenshots/europe.jpg)
 
 | | |
 |---|---|
-| ![Painted tokens for the British armies, cities and their emblems](docs/screenshots/tokens.jpg) | ![The London province panel](docs/screenshots/province.jpg) |
-| Armies are painted miniatures that stand on the map, with a tag showing troops and health. | Every province has its own population, resources, buildings and morale. |
+| ![Painted tokens for British, French and Belgian armies, aircraft and a fleet around the English Channel](docs/screenshots/tokens.jpg) | ![The London province panel](docs/screenshots/province.jpg) |
+| Armies, squadrons and fleets are painted miniatures on a painted terrain, with a tag showing troops, health and flag. | Every province has its own population, resources, buildings and morale. |
+
+![The Production panel with the armoured units and their costs](docs/screenshots/production.jpg)
+
+*The Production panel: pick a unit, see its cost and training time, then choose where to recruit it.*
 
 ## What is in it
 
