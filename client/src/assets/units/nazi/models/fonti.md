@@ -16,7 +16,7 @@ pagina di ogni file: autore e licenza esatti si leggono lì (da riportare qui al
 | motorized-4.jpg | Sd.Kfz. 250 | [Bundesarchiv_Bild_101I-236-1036-31,_Russland,_Schützenpanzer_auf_Feld.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-236-1036-31%2C_Russland%2C_Sch%C3%BCtzenpanzer_auf_Feld.jpg) |
 | motorized-5.jpg | Sd.Kfz. 251 | [Bundesarchiv_Bild_101I-801-0664-37,_Berlin,_Unter_den_Linden,_Schützenpanzer.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-801-0664-37%2C_Berlin%2C_Unter_den_Linden%2C_Sch%C3%BCtzenpanzer.jpg) |
 | armoredCar-1.jpg | Sd.Kfz. 221 | [The_British_Army_in_North_Africa_1941_E3776.jpg](https://commons.wikimedia.org/wiki/File:The_British_Army_in_North_Africa_1941_E3776.jpg) |
-| armoredCar-2.jpg | Sd.Kfz. 222 | [The_British_Army_in_North_Africa_1941_E3776.jpg](https://commons.wikimedia.org/wiki/File:The_British_Army_in_North_Africa_1941_E3776.jpg) |
+| armoredCar-2.jpg | Sd.Kfz. 222 | foto trovata da Lorenzo (fonte da annotare) |
 | armoredCar-3.jpg | Sd.Kfz. 231 | [Wehrtechnische_Studiensammlung_Koblenz_29_(9798141945).jpg](https://commons.wikimedia.org/wiki/File:Wehrtechnische_Studiensammlung_Koblenz_29_%289798141945%29.jpg) |
 | armoredCar-4.jpg | AB 41 | [Autoblinda-AB-41-haugh-1.jpg](https://commons.wikimedia.org/wiki/File:Autoblinda-AB-41-haugh-1.jpg) |
 | armoredCar-5.jpg | Sd.Kfz. 234 Puma | [Sd.Kfz_234-2_front-diagonal_view.jpg](https://commons.wikimedia.org/wiki/File:Sd.Kfz_234-2_front-diagonal_view.jpg) |
@@ -43,7 +43,7 @@ pagina di ogni file: autore e licenza esatti si leggono lì (da riportare qui al
 | antiAircraft-1.jpg | 2 cm FlaK 30 | [2cmFlak30IWMApril2008.jpg](https://commons.wikimedia.org/wiki/File:2cmFlak30IWMApril2008.jpg) |
 | antiAircraft-2.jpg | 3,7 cm FlaK | [Bundesarchiv_Bild_101I-478-2162-26,_Italien,_Flak.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-478-2162-26%2C_Italien%2C_Flak.jpg) |
 | antiAircraft-3.jpg | 8,8 cm FlaK | [Flak18-36(cropped).png](https://commons.wikimedia.org/wiki/File:Flak18-36%28cropped%29.png) |
-| antiAircraft-4.jpg | 2 cm Flakvierling 38 | [2cmFlak30IWMApril2008.jpg](https://commons.wikimedia.org/wiki/File:2cmFlak30IWMApril2008.jpg) |
+| antiAircraft-4.jpg | 2 cm Flakvierling 38 | foto trovata da Lorenzo (fonte da annotare) |
 | antiAircraft-5.jpg | 12,8 cm FlaK 40 | [German_12.8_cm_Flak_40_-_static_mount.jpg](https://commons.wikimedia.org/wiki/File:German_12.8_cm_Flak_40_-_static_mount.jpg) |
 | engineer-1.jpg | Lanciafiamme 35 | [German_soldier_with_flamethrower_c1941.jpg](https://commons.wikimedia.org/wiki/File:German_soldier_with_flamethrower_c1941.jpg) |
 | engineer-2.jpg | Goliath | [Sdkfz302elektr.jpg](https://commons.wikimedia.org/wiki/File:Sdkfz302elektr.jpg) |
