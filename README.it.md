@@ -4,14 +4,14 @@
 
 **Demo giocabile:** <https://delleroselorenzo-oss.github.io/1940-world-at-war/> (in solitaria, nel browser; c'è solo la mappa dell'Europa, quindi le partite Fiction)
 
-![Una partita Storica sulla mappa del mondo, inquadrata sull'Europa del 1° giugno 1939](docs/screenshots/europe.jpg)
+![Una partita Storica sulla mappa del mondo, inquadrata sull'Europa del 1° giugno 1939](docs/screenshots/europe-1939.jpg)
 
 | | |
 |---|---|
-| ![Pedine dipinte di armate, aerei e flotte intorno alla Manica](docs/screenshots/tokens.jpg) | ![Il pannello della provincia di Londra](docs/screenshots/province.jpg) |
+| ![Pedine dipinte di armate, aerei e flotte intorno alla Manica](docs/screenshots/tokens-1939.jpg) | ![Il pannello della provincia di Londra](docs/screenshots/province-1939.jpg) |
 | Armate, squadriglie e flotte sono miniature dipinte sul terreno, con un cartellino che mostra truppe, salute e bandiera. | Ogni provincia ha popolazione, risorse, edifici e morale propri. |
 
-![Il pannello Produzione con i mezzi corazzati e i loro costi](docs/screenshots/production.jpg)
+![Il pannello Produzione con i mezzi corazzati e i loro costi](docs/screenshots/production-1939.jpg)
 
 *Il pannello Produzione: si sceglie l'unità, con costo e tempo di addestramento, poi dove arruolarla.*
 
@@ -22,7 +22,7 @@ Ci sono due tipi di partita:
 - **Storica**: tutto il mondo al 1° giugno 1939, colonie comprese, con i confini, gli eserciti, le flotte, le aviazioni, le riserve di petrolio e i capi di quel giorno. Si giocano le otto grandi potenze (Regno Unito, Francia, Germania, Italia, Unione Sovietica, Stati Uniti, Giappone, Cina); le altre nazioni le guidano i bot.
 - **Fiction**: l'Europa con i confini del 1933, dove le nazioni giocabili partono alla pari per produzione, scorte ed esercito di terra, e i bot non hanno caratteri storici.
 
-![La schermata Nuova partita: Storica o Fiction, poi la nazione](docs/screenshots/new-game.jpg)
+![La schermata Nuova partita: Storica o Fiction, poi la nazione](docs/screenshots/new-game-1939.jpg)
 
 È un progetto amatoriale, nato per giocare con un piccolo gruppo di amici. **Niente acquisti nel gioco e niente modi di andare avanti pagando**: vince chi gioca meglio.
 
