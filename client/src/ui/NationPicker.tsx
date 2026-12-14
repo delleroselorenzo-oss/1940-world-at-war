@@ -19,6 +19,7 @@ import {
   type ResourceAmounts,
 } from "@waw/shared";
 import type { SavedGame } from "../game/storage.js";
+import { lastServer, normalizeServerUrl, switchServer } from "../game/useServerGame.js";
 import type { LoadedMap } from "../map/loadMap.js";
 import europePicture from "../assets/modes/europe.jpg";
 import worldPicture from "../assets/modes/world.jpg";
@@ -202,6 +203,7 @@ export function NationPicker({ map, maps, saved, onChangeMap, onResume, onPick }
                 ))}
               </div>
             </details>
+            <OnlineGame />
           </div>
 
           <footer className="picker-footer">
@@ -268,4 +270,48 @@ function fictionVocation(map: LoadedMap, state: GameState, playable: NationId[],
   // Serve almeno una provincia che la produca (nazioni piccole spuntate a mano).
   const best = vocationOf(own, average);
   return map.data.provinces.some((p) => state.provinces[p.id]!.owner === nation && provinceResource(p, state.provinces[p.id]) === best) ? best : null;
+}
+
+/** Partita in rete con gli amici: l'indirizzo del server (quello che dà chi lo ha avviato) e si entra nella sua sala d'attesa. */
+function OnlineGame() {
+  const [address, setAddress] = useState(lastServer);
+  const [invalid, setInvalid] = useState(false);
+  const enter = () => {
+    try {
+      normalizeServerUrl(address);
+    } catch {
+      setInvalid(true);
+      return;
+    }
+    switchServer(address);
+  };
+  return (
+    <details className="picker-options online-game" open={address !== ""}>
+      <summary>
+        Partita in rete <span className="muted">· con gli amici, sul server di chi la ospita</span>
+      </summary>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          enter();
+        }}
+      >
+        <label htmlFor="server-address">Indirizzo del server</label>
+        <input
+          id="server-address"
+          type="text"
+          placeholder="partita.esempio.it"
+          value={address}
+          onChange={(e) => {
+            setAddress(e.target.value);
+            setInvalid(false);
+          }}
+        />
+        <button className="button" type="submit" disabled={address.trim() === ""}>
+          Entra
+        </button>
+      </form>
+      {invalid && <p className="error-text">Indirizzo non valido.</p>}
+    </details>
+  );
 }

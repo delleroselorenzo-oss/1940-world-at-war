@@ -1,5 +1,5 @@
 import { calendarDate, leaderAt } from "@waw/shared";
-import type { ServerConnection } from "../game/useServerGame.js";
+import { switchServer, type ServerConnection } from "../game/useServerGame.js";
 import type { LoadedMap } from "../map/loadMap.js";
 import { Flag, FlagDate } from "./Flag.js";
 import { Portrait } from "./NationPicker.js";
@@ -49,11 +49,12 @@ export function ServerLobby({ map, server }: { map: LoadedMap; server: ServerCon
               </>
             )}
           </div>
-          {error && (
-            <footer className="picker-footer">
-              <p className="error-text">{error}</p>
-            </footer>
-          )}
+          <footer className="picker-footer">
+            {error ? <p className="error-text">{error}</p> : <span />}
+            <button className="text-button" onClick={() => switchServer(null)}>
+              Torna alla partita sul tuo computer
+            </button>
+          </footer>
         </section>
       </div>
     </FlagDate>

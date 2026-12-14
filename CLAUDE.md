@@ -63,6 +63,7 @@ Lo scopo è avere una versione privata da giocare con un piccolo gruppo di amici
 - `docs/architettura.md` — mappa dettagliata del codice (client, motore, rete di movimento) e comandi in dettaglio.
 - `docs/game-design.md` — meccaniche di gioco e valori di bilanciamento di partenza. Leggilo prima di lavorare sulla logica di gioco.
 - `docs/da-fare.md` — lista delle cose emerse da fare (prima l'aspetto della mappa, poi le altre una alla volta).
+- `docs/server-in-rete.md` — come mettere il server in linea (VPS o Mac di casa) e farci entrare gli amici.
 - `docs/confronto-riferimento.md` — come il gioco di riferimento ha risolto comandi, pannelli e liste, i tempi osservati e le meccaniche che ci mancano (giro del 30/11/2026).
 
 ## Dove sta il codice

@@ -9,6 +9,8 @@ import type { Match } from "./match.js";
 
 export interface ServerOptions {
   port: number;
+  /** Indirizzo su cui ascoltare (di partenza tutti; `127.0.0.1` dietro a un proxy come Caddy). */
+  host?: string;
   /** Ogni quanto si manda lo stato a tutti anche senza ordini (ms). */
   broadcastMs?: number;
   /** Ogni quanto la partita avanza sul server (ms). */
@@ -135,7 +137,7 @@ export function startServer(match: Match, options: ServerOptions): Promise<GameS
   const broadcast = setInterval(broadcastState, options.broadcastMs ?? 10_000);
 
   return new Promise((resolve) => {
-    http.listen(options.port, () => {
+    http.listen(options.port, options.host, () => {
       const address = http.address();
       const port = typeof address === "object" && address ? address.port : options.port;
       resolve({

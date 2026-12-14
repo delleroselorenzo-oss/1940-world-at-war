@@ -61,7 +61,7 @@ import { DiplomacyPanel } from "./DiplomacyPanel.js";
 import { ListsPanel } from "./ListsPanel.js";
 import { ProductionPanel } from "./ProductionPanel.js";
 import { useLocalGame, type LocalGame } from "./game/useLocalGame.js";
-import { serverUrlFromPage, useServerGame, type ServerConnection } from "./game/useServerGame.js";
+import { serverUrlFromPage, switchServer, useServerGame, type ServerConnection } from "./game/useServerGame.js";
 import { availableMaps, initialMapId, loadMap, rememberMap, type LoadedMap } from "./map/loadMap.js";
 import { MapView, type MapViewHandle } from "./map/MapView.js";
 import type { RangeView } from "./map/RangeLayer.js";
@@ -765,9 +765,16 @@ function Game({ map, fresh, onChangeMap, onResume }: { map: LoadedMap; fresh: bo
           </span>
         )}
         {game.server && (
-          <span className="online-chip" title={`Partita in rete su ${game.server.url}`}>
+          <button
+            className="text-button online-chip"
+            title={`Partita in rete su ${game.server.url}: tocca per tornare alla partita sul tuo computer`}
+            onClick={() => {
+              // La nazione resta tua: rientrando dallo stesso browser si torna da soli al proprio posto.
+              if (window.confirm("Vuoi uscire dalla partita in rete e tornare a quella sul tuo computer?")) switchServer(null);
+            }}
+          >
             {game.server.status === "playing" ? "● In rete" : "○ Riconnessione…"} · {game.server.lobby?.nations.filter((n) => n.online).length ?? 0} in gioco
-          </span>
+          </button>
         )}
         {!game.server && (
           <label className="speed" title="Velocità della partita: x60 e x600 servono solo per provare">

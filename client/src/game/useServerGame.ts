@@ -37,9 +37,55 @@ export interface ServerGame extends LocalGame {
   server: ServerConnection;
 }
 
-/** Indirizzo del server dall'indirizzo della pagina (`?server=ws://casa:8790/ws`); null = partita locale. */
+/** Indirizzo del server dall'indirizzo della pagina (`?server=partita.esempio.it` o `?server=ws://casa:8790/ws`); null = partita locale. */
 export function serverUrlFromPage(): string | null {
-  return new URLSearchParams(window.location.search).get("server");
+  const raw = new URLSearchParams(window.location.search).get("server");
+  return raw ? normalizeServerUrl(raw) : null;
+}
+
+/**
+ * Indirizzo completo del WebSocket da quello che scrive il giocatore: `partita.esempio.it` diventa
+ * `wss://partita.esempio.it/ws`; `localhost:8790` e gli indirizzi di casa restano senza cifratura (`ws://`).
+ */
+export function normalizeServerUrl(input: string): string {
+  let url = input
+    .trim()
+    .replace(/^https:\/\//, "wss://")
+    .replace(/^http:\/\//, "ws://");
+  if (!/^wss?:\/\//.test(url)) {
+    const local = /^(localhost|127\.|192\.168\.|10\.|[^.:/]+(:|\/|$))/.test(url);
+    url = `${local ? "ws" : "wss"}://${url}`;
+  }
+  const parsed = new URL(url);
+  if (parsed.pathname === "/" || parsed.pathname === "") parsed.pathname = "/ws";
+  return parsed.toString();
+}
+
+const LAST_SERVER_KEY = "waw.last-server";
+
+/** L'ultimo server usato, per proporlo di nuovo nella Nuova partita. */
+export function lastServer(): string {
+  try {
+    return localStorage.getItem(LAST_SERVER_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+/** Ricarica la pagina nella partita in rete di `input` (null = torna alla partita locale). */
+export function switchServer(input: string | null): void {
+  const params = new URLSearchParams(window.location.search);
+  if (input) {
+    const url = normalizeServerUrl(input);
+    params.set("server", url);
+    try {
+      localStorage.setItem(LAST_SERVER_KEY, url);
+    } catch {
+      // Pazienza: la prossima volta si riscrive.
+    }
+  } else params.delete("server");
+  const query = params.toString();
+  window.location.href = `${window.location.pathname}${query ? `?${query}` : ""}`;
 }
 
 const tokenKey = (url: string) => `waw.server.${url}`;

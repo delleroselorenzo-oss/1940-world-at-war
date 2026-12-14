@@ -8,7 +8,7 @@ import { loadMatch, saveMatch } from "./storage.js";
 
 // Avvio del server della partita condivisa (milestone 5):
 //   npm run server -- [--mode fiction|historic] [--map id] [--speed 1] [--nations GER,FRA] [--port 8790]
-//                             [--save saves/partita.json] [--new]
+//                             [--host 127.0.0.1] [--save saves/partita.json] [--new]
 // Se il salvataggio esiste si riprende quella partita (le opzioni della partita nuova vengono ignorate), altrimenti se ne
 // crea una. `--new` ricomincia da capo sovrascrivendo il salvataggio.
 
@@ -22,6 +22,7 @@ const { values } = parseArgs({
     nations: { type: "string" },
     victory: { type: "string" },
     port: { type: "string", default: String(process.env.PORT ?? DEFAULT_SERVER_PORT) },
+    host: { type: "string" },
     save: { type: "string", default: "saves/partita.json" },
     new: { type: "boolean", default: false },
   },
@@ -72,7 +73,12 @@ const saveSoon = () => {
 await save();
 setInterval(() => void save(), 60_000);
 
-const server = await startServer(match, { port: Number(values.port), onChange: saveSoon, log: (line) => console.log(line) });
+const server = await startServer(match, {
+  port: Number(values.port),
+  ...(values.host ? { host: values.host } : {}),
+  onChange: saveSoon,
+  log: (line) => console.log(line),
+});
 console.log(`Server in ascolto su ws://localhost:${server.port}/ws (salvataggio in ${savePath}).`);
 console.log(`Per giocare: avvia il client e apri http://localhost:5173/?server=ws://localhost:${server.port}/ws`);
 
