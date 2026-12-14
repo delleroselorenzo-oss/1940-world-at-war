@@ -18,9 +18,12 @@ import { applyScenario } from "./scenario.js";
 import { convoyOps, dispatchConvoys, nextConvoyEvent } from "./convoys.js";
 import { botDiplomacy } from "./bots.js";
 import { botDefense } from "./botDefense.js";
-import { BOT_ATTACK, BOT_DEFENSE, BOT_ECONOMY } from "../data/bots.js";
+import { BOT_ATTACK, BOT_DEFENSE, BOT_ECONOMY, BOT_FORCES, BOT_SUPPORT } from "../data/bots.js";
 import { botAttack } from "./botAttack.js";
 import { botEconomy } from "./botEconomy.js";
+import { botForces } from "./botForces.js";
+import { botNavy } from "./botNavy.js";
+import { botAir } from "./botAir.js";
 import { navalFight } from "./navalCombat.js";
 import { embark, nextTransportEvent, transportOps } from "./amphibious.js";
 import { dockedFleet, harborPoint, navalOps, newFleet, newShip, nextNavalEvent } from "./navy.js";
@@ -126,7 +129,7 @@ export function createGame(map: MapData, options: NewGameOptions, economy: Econo
     if (p.type !== "urban") continue;
     const packs = equal?.has(p.nation) ? (equal.get(p.nation)!.get(p.id) ?? 0) : 1;
     if (packs === 0) continue;
-    const army = newArmy(state, p.nation, p.center);
+    const army = newArmy(state, p.nation, (options.nav && provinceNodes(options.nav).get(p.id)) || p.center);
     const add = (units: Partial<Record<UnitTypeId, number>>) => {
       for (const [type, count] of Object.entries(units) as [UnitTypeId, number][])
         for (let i = 0; i < count; i++) army.units.push(newUnit(state, type));
@@ -241,6 +244,10 @@ export function advance(state: GameState, world: EngineWorld, until: number, eco
       if (t % BOT_DEFENSE.everyMinutes === 0) changed = botDefense(s, world, t) || changed;
       // Attacco dei bot in guerra (botAttack.ts), dopo la difesa.
       if (t % BOT_ATTACK.everyMinutes === 0) changed = botAttack(s, world, t) || changed;
+      // Marina e aviazione dei bot (botNavy.ts, botAir.ts), poi la produzione militare (botForces.ts).
+      if (t % BOT_SUPPORT.everyMinutes === 0) changed = botNavy(s, world, t) || changed;
+      if (t % BOT_SUPPORT.everyMinutes === 0) changed = botAir(s, world, t) || changed;
+      if (t % BOT_FORCES.everyMinutes === 0) changed = botForces(s, world) || changed;
       // Economia dei bot (botEconomy.ts), ogni 6 ore.
       if (t % BOT_ECONOMY.everyMinutes === 0) changed = botEconomy(s, world, t) || changed;
       // Basi perse (conquista, alleanza finita): gli aerei a terra se ne vanno o vanno persi.
@@ -303,7 +310,9 @@ function completeProduction(s: GameState, world: EngineWorld, t: number): boolea
         const fleet = dockedFleet(s, owner, provinceId) ?? newFleet(s, owner, harborPoint(map, world.nav, provinceId), provinceId);
         fleet.ships.push(newShip(s, done.unitType));
       } else {
-        const at = world.nav ? networkPoint(world.nav, center) : center;
+        // Sul nodo della città: il suo centro può cadere in una cella di un'altra provincia (Stoccolma finiva a Västerås,
+        // e la difesa dei bot non vedeva mai la guarnigione e arruolava senza fine, 14/12/2026).
+        const at = world.nav ? (provinceNodes(world.nav).get(provinceId) ?? networkPoint(world.nav, center)) : center;
         const army = idleArmyNear(s, owner, at) ?? newArmy(s, owner, at);
         army.units.push(newUnit(s, done.unitType));
       }

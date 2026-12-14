@@ -1,5 +1,5 @@
 import { BOT_DEFENSE, BOT_ECONOMY } from "../data/bots.js";
-import { BUILDINGS, type BuildingId } from "../data/buildings.js";
+import { BUILDING_TYPES, BUILDINGS, type BuildingId } from "../data/buildings.js";
 import { MARKET } from "../data/diplomacy.js";
 import { RESOURCE_IDS, TRADE } from "../data/economy.js";
 import { UNIT_TYPES } from "../data/units.js";
@@ -8,7 +8,7 @@ import { flatKm } from "../nav/grid.js";
 import type { NavData } from "../nav/types.js";
 import { provinceCentres } from "./bombard.js";
 import { affordsWithReserve } from "./botDefense.js";
-import { buildingLevel, buildOptions, effectiveBuildings } from "./buildings.js";
+import { buildingCost, buildingLevel, buildOptions, effectiveBuildings } from "./buildings.js";
 import { atWar, isHuman } from "./diplomacy.js";
 import { netPerDayByNation, nationUpkeepPerDay, provinceProductionPerDay } from "./economy.js";
 import { armyPosition } from "./movement.js";
@@ -17,12 +17,15 @@ import type { GameState, ResourceAmounts } from "./state.js";
 import { importCapacityPerDay, TRADABLE, tradePerDay } from "./trade.js";
 import { availableWorks, countRole } from "./works.js";
 
+const BUILDINGS_MAX_INDUSTRY = BUILDING_TYPES.industry.maxLevel;
+
 // Bot, strato 3: economia (5/12/2026, docs/game-design.md §11). Ogni `BOT_ECONOMY.everyMinutes` ogni bot:
 //  1. guarda il saldo giornaliero di ogni risorsa (produzione − mantenimento + importazioni e carburante sintetico);
 //  2. mercato estero: un contratto per coprire una risorsa in rosso; lo riduce quando avanza molto;
 //  3. costruisce una cosa secondo il bisogno, solo oltre la riserva: fortificazioni al fronte (col genio), propaganda dove
 //     il morale è basso, ufficio di reclutamento se manca manodopera, carburante sintetico se manca petrolio e avanza
-//     metallo, altrimenti industria dove rende di più (la risorsa più in rosso, o il denaro);
+//     metallo, altrimenti industria dove rende di più (la risorsa più in rosso, o il denaro), un livello alla volta e solo
+//     dove si ripaga entro `BOT_ECONOMY.industryPaybackDays`;
 //  4. borsa: vende parte di quello che avanza molto, compra quello che manca e i contratti non coprono.
 // Tutto con gli stessi ordini dei giocatori.
 
@@ -147,9 +150,30 @@ function construction(state: GameState, world: { map: MapData; nav: NavData }, b
     if (plant) return plant;
   }
 
-  // e. Industria dove rende di più: per la risorsa più in rosso, o per il denaro.
+  // e. Industria dove rende di più: per la risorsa più in rosso, o per il denaro. Un livello alla volta, e solo dove si ripaga.
+  if (mine.some((p) => state.construction[p.id]?.building === "industry")) return null;
   const short = (["food", "goods", "metal", "oil"] as ResourceId[]).filter((r) => balance[r] < 0).sort((a, b) => balance[a] - balance[b])[0] ?? "money";
-  return tryBuild([...mine].sort((a, b) => produce(b)[short] - produce(a)[short] || (a.id < b.id ? -1 : 1)), "industry");
+  return tryBuild(
+    mine.filter((p) => paysBack(state, p)).sort((a, b) => produce(b)[short] - produce(a)[short] || (a.id < b.id ? -1 : 1)),
+    "industry",
+  );
+}
+
+/** Valore di risorse e denaro (al prezzo del mercato estero; la manodopera non si compra). */
+function worth(amounts: Partial<Record<ResourceId, number>>): number {
+  let n = 0;
+  for (const [r, v] of Object.entries(amounts) as [ResourceId, number][]) n += (v ?? 0) * (r === "money" ? 1 : r === "manpower" ? 0 : (TRADE.prices[r] ?? 1));
+  return n;
+}
+
+/** Il prossimo livello d'industria della provincia ripaga il suo costo entro `BOT_ECONOMY.industryPaybackDays`? */
+export function paysBack(state: GameState, p: Province): boolean {
+  const level = buildingLevel(state, p.id, "industry");
+  if (level >= BUILDINGS_MAX_INDUSTRY) return false;
+  const ps = state.provinces[p.id]!;
+  const now = effectiveBuildings(state, p.id) ?? {};
+  const gain = worth(provinceProductionPerDay(p, ps, { ...now, industry: (now.industry ?? 0) + 1 })) - worth(provinceProductionPerDay(p, ps, now));
+  return gain * BOT_ECONOMY.industryPaybackDays >= worth(buildingCost("industry", level + 1));
 }
 
 /** Giro dell'economia dei bot al minuto `t`. Modifica `s` (con gli stessi ordini dei giocatori). True se è cambiato qualcosa. */
