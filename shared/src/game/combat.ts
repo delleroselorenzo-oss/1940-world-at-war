@@ -1,4 +1,4 @@
-import { maxHpOf, unitStrength } from "../data/research.js";
+import { damageStrength, maxHpOf, unitStrength } from "../data/research.js";
 import { lerpLngLat, lngDelta } from "../geo.js";
 import { COMBAT } from "../data/combat.js";
 import { ARMOR_CLASSES, UNIT_TYPES, type ArmorClass } from "../data/units.js";
@@ -35,7 +35,7 @@ export function isAttacking(army: Army): boolean {
  */
 export function armyDamage(army: Army, vs: ArmorClass, offensive = isAttacking(army), terrain: Terrain | null = null): number {
   const values = army.units
-    .map((u) => (offensive ? UNIT_TYPES[u.type].attack : UNIT_TYPES[u.type].defense)[vs] * terrainStrength(u.type, terrain) * unitStrength(u))
+    .map((u) => (offensive ? UNIT_TYPES[u.type].attack : UNIT_TYPES[u.type].defense)[vs] * terrainStrength(u.type, terrain) * damageStrength(u, vs, offensive))
     .sort((a, b) => b - a);
   let total = 0;
   values.forEach((v, i) => (total += v * groupWeight(i)));

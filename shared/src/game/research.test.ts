@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RESEARCH, levelStrength, maxHpOf, researchCost, unitCostAt } from "../data/research.js";
+import { RESEARCH, buildingStrength, levelStrength, maxHpOf, researchCost, unitCostAt } from "../data/research.js";
 import { UNIT_TYPES } from "../data/units.js";
 import { applyDamage, armyDamage } from "./combat.js";
 import { researchChoice } from "./botEconomy.js";
@@ -117,5 +117,16 @@ describe("genio e sanità", () => {
     const eng = army([{ id: "e", type: "engineer", hp: UNIT_TYPES.engineer.hp, level: 3 }]);
     expect(roleSpeed(eng, "engineer")).toBeCloseTo(1.5);
     expect(workMinutes("pontoon", 1, 1, roleSpeed(eng, "engineer"))).toBeCloseTo(workMinutes("pontoon", 1) / 1.5);
+  });
+});
+
+describe("guastatori", () => {
+  it("il genio di livello 3 attacca i corazzati più forte, ma non difende meglio", () => {
+    const e1 = army([{ id: "e", type: "engineer", hp: UNIT_TYPES.engineer.hp }]);
+    const e3 = army([{ id: "e", type: "engineer", hp: UNIT_TYPES.engineer.hp, level: 3 }]);
+    expect(armyDamage(e3, "heavy", true)).toBeCloseTo(armyDamage(e1, "heavy", true) * 1.5);
+    expect(armyDamage(e3, "soft", true)).toBeCloseTo(armyDamage(e1, "soft", true));
+    expect(armyDamage(e3, "heavy", false)).toBeCloseTo(armyDamage(e1, "heavy", false));
+    expect(buildingStrength({ type: "engineer", level: 3 })).toBe(2);
   });
 });

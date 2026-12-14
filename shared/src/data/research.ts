@@ -24,6 +24,12 @@ export const RESEARCH = {
    * livello oltre il primo +25% di velocità (la sanità cura più in fretta, il genio finisce prima i lavori).
    */
   supportPerLevel: 0.25,
+  /**
+   * Guastatori (14/12/2026, idea di Lorenzo): ogni livello del genio oltre il primo dà +50% di danno agli edifici e +25%
+   * all'attacco contro i mezzi corazzati (cariche da demolizione); in difesa niente.
+   */
+  sapperBuildingPerLevel: 0.5,
+  sapperArmorPerLevel: 0.25,
   /** Ogni livello oltre il primo: +25% sul costo dell'unità (il doppio al livello 5). Il tempo cresce con `UNIT_LEVELS`. */
   costPerLevel: 0.25,
   /** Giorno di partita (1 = il primo) da cui si può ricercare il livello. */
@@ -92,6 +98,18 @@ export function isSupportLine(id: string): boolean {
 /** Moltiplicatore di combattimento di un'unità, di un aereo o di una nave (1 per genio e sanità a ogni livello). */
 export function unitStrength(item: { type: string; level?: number }): number {
   return isSupportLine(item.type) ? 1 : levelStrength(item.level);
+}
+
+/** Moltiplicatore del danno agli edifici: il livello, e per il genio i guastatori. */
+export function buildingStrength(item: { type: string; level?: number }): number {
+  if (item.type === "engineer") return 1 + RESEARCH.sapperBuildingPerLevel * (clampLevel(item.level) - 1);
+  return unitStrength(item);
+}
+
+/** Moltiplicatore dell'attacco o della difesa contro la classe `vs`: il livello, e per il genio all'attacco i guastatori. */
+export function damageStrength(item: { type: string; level?: number }, vs: "soft" | "light" | "heavy", offensive: boolean): number {
+  if (item.type === "engineer" && offensive && vs !== "soft") return 1 + RESEARCH.sapperArmorPerLevel * (clampLevel(item.level) - 1);
+  return unitStrength(item);
 }
 
 /** Velocità del lavoro di genio o sanità al livello dato (1 al livello 1). */

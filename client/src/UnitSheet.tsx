@@ -134,8 +134,11 @@ export function UnitSheet({ unit, doctrine, stock, onRecruit, onClose, level = 1
           <p>{type.description}</p>
           {support && level > 1 && (
             <p className="small">
-              Livello {level}: {ground?.role === "medic" ? "cura" : "lavora"} il {Math.round(RESEARCH.supportPerLevel * (level - 1) * 100)}% più in fretta (attacco, difesa e
-              vita restano quelli del livello 1).
+              Livello {level}: {ground?.role === "medic" ? "cura" : "lavora"} il {Math.round(RESEARCH.supportPerLevel * (level - 1) * 100)}% più in fretta
+              {unit === "engineer"
+                ? ` e, da guastatore, fa il ${Math.round(RESEARCH.sapperBuildingPerLevel * (level - 1) * 100)}% di danno in più agli edifici e attacca i mezzi corazzati il ${Math.round(RESEARCH.sapperArmorPerLevel * (level - 1) * 100)}% più forte`
+                : ""}{" "}
+              (per il resto valgono i valori del livello 1).
             </p>
           )}
 

@@ -24,7 +24,7 @@ import { botEconomy } from "./botEconomy.js";
 import { navalFight } from "./navalCombat.js";
 import { embark, nextTransportEvent, transportOps } from "./amphibious.js";
 import { completeResearch, nextResearchEvent } from "./research.js";
-import { maxHpOf, unitStrength } from "../data/research.js";
+import { buildingStrength, maxHpOf } from "../data/research.js";
 import { dockedFleet, harborPoint, navalOps, newFleet, newShip, nextNavalEvent } from "./navy.js";
 import { applyCapitalFall, applyCityTaken, militiaStrength, moraleContext, moraleTarget, nextMorale } from "./morale.js";
 import { buildingLevel, downgradeBuildings, fortDamageFactor, startProductionLines } from "./buildings.js";
@@ -582,7 +582,7 @@ function fight(s: GameState, world: EngineWorld, t: number): boolean {
     }
     if (!target) continue;
     // Chi va all'assalto colpisce anche gli edifici (il "danno offensivo agli edifici" del riferimento).
-    const building = isAttacking(a) ? buildingDamage(a.units.map((u) => UNIT_TYPES[u.type].vsBuilding * unitStrength(u)), efficiency(armyHealth(a))) : 0;
+    const building = isAttacking(a) ? buildingDamage(a.units.map((u) => UNIT_TYPES[u.type].vsBuilding * buildingStrength(u)), efficiency(armyHealth(a))) : 0;
     hits.push(...splashHits(s, a, shooter, target, pos, isAttacking(a), terrainAt(world.nav, pos.get(a.id)!), 0, building));
   }
   // Chi difende in una propria provincia fortificata subisce meno danni; in casa (province core) si colpisce di più e si
@@ -688,14 +688,14 @@ function rangedFire(s: GameState, world: EngineWorld, a: Army, pos: Map<ArmyId, 
     // Nessuna armata a tiro: bombarda gli edifici della provincia nemica più vicina, anche vuota (non con "rispondi al fuoco").
     if ((a.fire ?? "free") === "return") return [];
     const site = buildingTargetInRange(s, world, a.owner, pos.get(a.id)!, range);
-    const amount = buildingDamage(guns.units.map((u) => UNIT_TYPES[u.type].vsBuilding * unitStrength(u)), efficiency(armyHealth(guns)));
+    const amount = buildingDamage(guns.units.map((u) => UNIT_TYPES[u.type].vsBuilding * buildingStrength(u)), efficiency(armyHealth(guns)));
     return site && damageBuildings(s, site.id, amount) ? "bombarded" : [];
   }
   const morale = moraleDamage(
     guns.units.map((u) => UNIT_TYPES[u.type].moraleDamage ?? 0),
     efficiency(armyHealth(guns)),
   );
-  const building = buildingDamage(guns.units.map((u) => UNIT_TYPES[u.type].vsBuilding * unitStrength(u)), efficiency(armyHealth(guns)));
+  const building = buildingDamage(guns.units.map((u) => UNIT_TYPES[u.type].vsBuilding * buildingStrength(u)), efficiency(armyHealth(guns)));
   return splashHits(s, a, guns, target, pos, true, terrainAt(world.nav, pos.get(a.id)!), morale, building);
 }
 
