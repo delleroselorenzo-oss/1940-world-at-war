@@ -52,6 +52,7 @@ import {
   scheduleRoute,
   formatGameTime,
   countRole,
+  roleSpeed,
   workMinutes,
   type Order,
 } from "@waw/shared";
@@ -399,7 +400,7 @@ function Game({ map, fresh, onChangeMap, onResume }: { map: LoadedMap; fresh: bo
       const from = armyPosition(selectedArmy, now);
       const engineers = countRole(selectedArmy, "engineer");
       const moverFor = (kind: Crossing) =>
-        moverOf(selectedArmy, rail, kind === "ford", kind === "build" && engineers > 0 ? workMinutes("pontoon", engineers) : undefined);
+        moverOf(selectedArmy, rail, kind === "ford", kind === "build" && engineers > 0 ? workMinutes("pontoon", engineers, 1, roleSpeed(selectedArmy, "engineer")) : undefined);
       const option = (kind: Crossing) => {
         const plan = marchPlanVia(state, map.nav, state.playerNation, from, via, at, moverFor(kind));
         if (typeof plan === "string") return null;

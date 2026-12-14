@@ -3,6 +3,7 @@ import {
   AIRCRAFT_TYPE_IDS,
   AIRCRAFT_TYPES,
   doctrineOf,
+  modelName,
   isAircraftType,
   isShipType,
   BUILDING_TYPES,
@@ -180,11 +181,14 @@ export function ProductionPanel({ map, game, now, only, order, onFocusProvince, 
                 return (
                   <li key={t} className="unit-row">
                     <button className="unit-row-info" onClick={() => setInfo(t)} aria-label={`Caratteristiche: ${u.name}`}>
-                      <UnitThumb src={unitImageUrl(doctrine, t)} />
+                      <UnitThumb src={unitImageUrl(doctrine, t, lv)} />
                       <span className="unit-row-text">
                         <strong>
                           {u.name}
-                          {lv > 1 && <span className="muted small"> · liv. {lv}</span>}
+                          <span className="muted small">
+                            {" "}
+                            · {modelName(doctrine, t, lv) ?? ""} liv. {lv}
+                          </span>
                         </strong>
                         <CostList cost={unitCostAt(t, lv)} stock={stock} />
                         <span className="muted small time">
@@ -263,7 +267,7 @@ export function ProductionPanel({ map, game, now, only, order, onFocusProvince, 
         <UnitSheet
           unit={info}
           level={levelOf(info)}
-          image={unitImageUrl(doctrine, info)}
+          doctrine={doctrine}
           stock={stock}
           onRecruit={() => {
             setUnit(info);

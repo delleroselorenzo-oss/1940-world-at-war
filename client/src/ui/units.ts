@@ -1,4 +1,4 @@
-import { levelStrength, maxHpOf, UNIT_TYPES, type Unit, type UnitTypeId } from "@waw/shared";
+import { maxHpOf, unitStrength, UNIT_TYPES, type Unit, type UnitTypeId } from "@waw/shared";
 
 /**
  * "3× Fanteria, 1× Artiglieria", nell'ordine dei tipi di unità, con i punti salute sommati, la vita piena del gruppo,
@@ -15,7 +15,7 @@ export function groupUnits(
     g.hp += u.hp;
     g.maxHp += maxHpOf(u);
     g.levels = [Math.min(g.levels[0], level), Math.max(g.levels[1], level)];
-    g.strength += levelStrength(level);
+    g.strength += unitStrength(u);
     groups.set(u.type, g);
   }
   return (Object.keys(UNIT_TYPES) as UnitTypeId[])

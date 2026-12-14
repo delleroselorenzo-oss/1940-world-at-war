@@ -1,4 +1,4 @@
-import { levelStrength, maxHpOf } from "../data/research.js";
+import { levelStrength, maxHpOf, unitStrength } from "../data/research.js";
 import { lngDelta } from "../geo.js";
 import { buildingDamage, buildingTargetInRange, hitBuildingsAt } from "./bombard.js";
 import { damageBuildings } from "./buildings.js";
@@ -128,13 +128,13 @@ export function cargoDamage(target: Army, total: number): ReturnType<typeof noDa
 export function artilleryDamageTo(army: Army, target: Fleet, km: number): Record<ShipClass, number> {
   if (target.transport || target.convoy) {
     const guns = army.units.filter((u) => (UNIT_TYPES[u.type].rangeKm ?? 0) >= km);
-    return { surface: weighted(guns.map((u) => (UNIT_TYPES[u.type].vsShip?.attack ?? 0) * levelStrength(u.level))) * efficiency(armyHealth(army)), sub: 0 };
+    return { surface: weighted(guns.map((u) => (UNIT_TYPES[u.type].vsShip?.attack ?? 0) * unitStrength(u))) * efficiency(armyHealth(army)), sub: 0 };
   }
   const guns = army.units.filter((u) => (UNIT_TYPES[u.type].rangeKm ?? 0) >= km);
   const n = target.ships.length;
   const surface = target.ships.filter((s) => shipClass(s.type) === "surface").length;
   if (guns.length === 0 || n === 0 || surface === 0) return { surface: 0, sub: 0 };
-  const total = weighted(guns.map((u) => (UNIT_TYPES[u.type].vsShip?.attack ?? 0) * levelStrength(u.level))) * efficiency(armyHealth(army));
+  const total = weighted(guns.map((u) => (UNIT_TYPES[u.type].vsShip?.attack ?? 0) * unitStrength(u))) * efficiency(armyHealth(army));
   return { surface: total * (surface / n), sub: 0 };
 }
 

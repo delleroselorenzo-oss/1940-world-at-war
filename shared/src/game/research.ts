@@ -1,5 +1,5 @@
 import type { ProducibleId } from "../data/air.js";
-import { RESEARCH, RESEARCH_BASE, researchCost } from "../data/research.js";
+import { maxLevelOf, RESEARCH, RESEARCH_BASE, researchCost } from "../data/research.js";
 import type { NationId, ResourceId } from "../map/types.js";
 import { logEvent } from "./diplomacy.js";
 import { canAfford, pay, refund } from "./economy.js";
@@ -36,7 +36,7 @@ export interface ResearchOption {
 /** Prossimo livello della linea, con costo e durata; null se la linea è già al massimo. */
 export function nextResearch(state: Pick<GameState, "nations">, nation: NationId, line: ProducibleId): ResearchOption | null {
   const level = researchLevel(state, nation, line) + 1;
-  if (level > RESEARCH.maxLevel) return null;
+  if (level > maxLevelOf(line)) return null;
   const { cost, hours } = researchCost(line, level);
   return { level, cost, minutes: Math.round(hours * 60), availableDay: RESEARCH.availableDay[level] ?? 1 };
 }

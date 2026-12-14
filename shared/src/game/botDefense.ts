@@ -1,4 +1,4 @@
-import { levelStrength, maxHpOf } from "../data/research.js";
+import { maxHpOf, unitStrength } from "../data/research.js";
 import { BOT_DEFENSE } from "../data/bots.js";
 import { UNIT_TYPES, type UnitTypeId } from "../data/units.js";
 import type { LngLat, MapData, NationId, ProvinceId, ResourceId } from "../map/types.js";
@@ -30,7 +30,7 @@ type Danger = "peace" | "tension" | "war";
 /** Forza di un'armata vista dal bot: attacco + difesa contro i non corazzati per la vita (stimata se non la conosce). */
 export function armyStrength(army: Army, known = true): number {
   if (!known) return army.units.length * BOT_DEFENSE.unknownUnitPower;
-  return army.units.reduce((n, u) => n + (UNIT_TYPES[u.type].attack.soft + UNIT_TYPES[u.type].defense.soft) * levelStrength(u.level) * (u.hp / maxHpOf(u)), 0);
+  return army.units.reduce((n, u) => n + (UNIT_TYPES[u.type].attack.soft + UNIT_TYPES[u.type].defense.soft) * unitStrength(u) * (u.hp / maxHpOf(u)), 0);
 }
 
 /** Pericolo del bot: in guerra, in tensione con un vicino più forte che gli è ostile, o in pace. */

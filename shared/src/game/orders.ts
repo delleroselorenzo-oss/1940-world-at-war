@@ -35,7 +35,7 @@ import { seaImportsPerDay, sendTopUpConvoy } from "./convoys.js";
 import { botAnswer } from "./botMind.js";
 import { unitCostAt } from "../data/research.js";
 import { cancelResearch, researchLevel, researchMissing, startResearch } from "./research.js";
-import { availableWorks, countRole, workMinutes } from "./works.js";
+import { availableWorks, countRole, roleSpeed, workMinutes } from "./works.js";
 import { haltTransport, planTransport, startTransport } from "./amphibious.js";
 import { MAX_WAYPOINTS, marchPlanVia, remainingVia, replanMarches, validWaypoints } from "./waypoints.js";
 import { fleetPosition, haltFleet, planVoyage, startVoyage } from "./navy.js";
@@ -470,7 +470,7 @@ function move(
   const from = armyPosition(army, state.time);
   const engineers = countRole(army, "engineer");
   if (crossing.build && engineers === 0) return fail("Per costruire un ponte di barche serve il genio.");
-  const buildPontoons = crossing.build ? workMinutes("pontoon", engineers) : undefined;
+  const buildPontoons = crossing.build ? workMinutes("pontoon", engineers, 1, roleSpeed(army, "engineer")) : undefined;
   const mover = moverOf(army, useRail, crossing.ford, buildPontoons);
   const plan = marchPlanVia(state, nav, nation, from, via, target, mover);
   if (typeof plan === "string") return fail(plan);

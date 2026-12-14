@@ -30,7 +30,7 @@ import { levelLabel, levelsOf } from "./ui/units.js";
 import type { LoadedMap } from "./map/loadMap.js";
 import { CostList } from "./ui/CostList.js";
 import { BottomPanel, CommandBar, CommandButton, ICONS, InfoSheet, SplitWindow, UnitTiles } from "./ui/BottomPanel.js";
-import { unitImageUrl } from "./ui/unitImages.js";
+import { topLevel, unitImageUrl } from "./ui/unitImages.js";
 import { UnitSheet } from "./UnitSheet.js";
 import { formatAmount, formatCountdown, formatDelay, realKmh } from "./ui/format.js";
 
@@ -330,7 +330,7 @@ export function SquadronPanel({
               <p className="muted small-print">Il rifornimento non costa altro: è compreso nel mantenimento.</p>
             </InfoSheet>
           )}
-          {sheet && <UnitSheet unit={sheet as ProducibleId} image={unitImageUrl(doctrine, sheet)} onClose={() => setSheet(null)} />}
+          {sheet && <UnitSheet unit={sheet as ProducibleId} doctrine={doctrine} level={topLevel(sq.aircraft, sheet)} onClose={() => setSheet(null)} />}
         </>
       }
     >
@@ -341,7 +341,7 @@ export function SquadronPanel({
             name: levelLabel(levelsOf(aircraft)) ? `${AIRCRAFT_TYPES[type].name} (${levelLabel(levelsOf(aircraft))})` : AIRCRAFT_TYPES[type].name,
             count: aircraft.length,
             health: aircraft.reduce((n, a) => n + a.hp, 0) / aircraft.reduce((n, a) => n + maxHpOf(a), 0),
-            image: unitImageUrl(doctrine, type),
+            image: unitImageUrl(doctrine, type, topLevel(aircraft, type)),
           }))}
           onOpen={setSheet}
         />

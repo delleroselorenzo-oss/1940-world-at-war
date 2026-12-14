@@ -12,11 +12,18 @@ export const RESEARCH = {
   /** Ricerche contemporanee per nazione. */
   slots: 2,
   maxLevel: UNIT_LEVELS.max,
+  /** Linee con meno livelli (14/12/2026, scelta di Lorenzo): genio e sanità ne hanno 3, sono unità di supporto. */
+  lineMaxLevel: { engineer: 3, medic: 3 } as Partial<Record<ProducibleId, number>>,
   /**
    * Ogni livello oltre il primo: +25% di attacco, difesa, contraerea, danni a navi ed edifici e punti vita. Al livello 5
    * un'unità ha il doppio della vita e fa il doppio dei danni: in combattimento vale circa 4 unità di livello 1.
    */
   strengthPerLevel: 0.25,
+  /**
+   * Genio e sanità (14/12/2026, scelta di Lorenzo): il livello non li rafforza in combattimento ma nel loro lavoro: ogni
+   * livello oltre il primo +25% di velocità (la sanità cura più in fretta, il genio finisce prima i lavori).
+   */
+  supportPerLevel: 0.25,
   /** Ogni livello oltre il primo: +25% sul costo dell'unità (il doppio al livello 5). Il tempo cresce con `UNIT_LEVELS`. */
   costPerLevel: 0.25,
   /** Giorno di partita (1 = il primo) da cui si può ricercare il livello. */
@@ -62,6 +69,11 @@ export const RESEARCH_BASE: Record<ProducibleId, ResearchBase> = {
   carrier: { hours: 10, cost: { money: 5000, goods: 1500, metal: 3000 } },
 };
 
+/** Livello massimo della linea (5, o meno per genio e sanità). */
+export function maxLevelOf(line: ProducibleId): number {
+  return RESEARCH.lineMaxLevel[line] ?? RESEARCH.maxLevel;
+}
+
 /** Tutte le linee di ricerca, nell'ordine di unità di terra, aerei e navi. */
 export const RESEARCH_LINES = Object.keys(RESEARCH_BASE) as ProducibleId[];
 
@@ -72,11 +84,26 @@ export function levelStrength(level?: number): number {
   return 1 + RESEARCH.strengthPerLevel * (clampLevel(level) - 1);
 }
 
+/** Unità di supporto (genio e sanità): il livello migliora il lavoro, non attacco, difesa e vita. */
+export function isSupportLine(id: string): boolean {
+  return id in UNIT_TYPES && UNIT_TYPES[id as keyof typeof UNIT_TYPES].role !== undefined;
+}
+
+/** Moltiplicatore di combattimento di un'unità, di un aereo o di una nave (1 per genio e sanità a ogni livello). */
+export function unitStrength(item: { type: string; level?: number }): number {
+  return isSupportLine(item.type) ? 1 : levelStrength(item.level);
+}
+
+/** Velocità del lavoro di genio o sanità al livello dato (1 al livello 1). */
+export function supportSpeed(level?: number): number {
+  return 1 + RESEARCH.supportPerLevel * (clampLevel(level) - 1);
+}
+
 /** Vita piena di un'unità, di un aereo o di una nave, secondo il suo livello. */
 export function maxHpOf(item: { type: string; level?: number }): number {
   const id = item.type as ProducibleId;
   const base = id in UNIT_TYPES ? UNIT_TYPES[id as keyof typeof UNIT_TYPES].hp : isShipType(id) ? SHIP_TYPES[id].hp : AIRCRAFT_TYPES[id as keyof typeof AIRCRAFT_TYPES].hp;
-  return base * levelStrength(item.level);
+  return base * unitStrength(item);
 }
 
 /** Costo di arruolamento di un'unità al livello dato. */

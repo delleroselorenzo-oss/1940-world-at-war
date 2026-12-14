@@ -43,7 +43,7 @@ import { CostList } from "./ui/CostList.js";
 import { formatAmount, formatCountdown, formatDelay, realKmh } from "./ui/format.js";
 import { Flag } from "./ui/Flag.js";
 import { UnitTiles } from "./ui/BottomPanel.js";
-import { unitImageUrl } from "./ui/unitImages.js";
+import { topLevel, unitImageUrl } from "./ui/unitImages.js";
 import { UnitSheet } from "./UnitSheet.js";
 import { groupUnits, levelLabel } from "./ui/units.js";
 
@@ -173,7 +173,7 @@ export function ArmyPanel(props: ArmyPanelProps) {
                 name: levelLabel(g.levels) ? `${g.name} (${levelLabel(g.levels)})` : g.name,
                 count: g.count,
                 health: g.hp / g.maxHp,
-                image: unitImageUrl(doctrine, g.type),
+                image: unitImageUrl(doctrine, g.type, g.levels[1]),
               }))}
               onOpen={(type) => setSheet(type as UnitTypeId)}
             />
@@ -293,7 +293,7 @@ export function ArmyPanel(props: ArmyPanelProps) {
       </section>
 
       {info && <ArmyInfo army={army} terrain={terrain} speed={speed} onClose={() => setInfo(false)} />}
-      {sheet && <UnitSheet unit={sheet} image={unitImageUrl(doctrine, sheet)} onClose={() => setSheet(null)} />}
+      {sheet && <UnitSheet unit={sheet} doctrine={doctrine} level={topLevel(army.units, sheet)} onClose={() => setSheet(null)} />}
     </div>
   );
 }

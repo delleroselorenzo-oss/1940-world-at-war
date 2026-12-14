@@ -14,7 +14,11 @@ import {
   MOVEMENT,
   roadSpeedFactor,
   UNIT_TYPES,
-  levelStrength,
+  isSupportLine,
+  RESEARCH,
+  unitStrength,
+  modelName,
+  type DoctrineId,
   productionHoursAt,
   unitCostAt,
   type Terrain,
@@ -23,6 +27,7 @@ import {
   type ResourceAmounts,
 } from "@waw/shared";
 import { CostList } from "./ui/CostList.js";
+import { unitImageUrl } from "./ui/unitImages.js";
 import { formatAmount, formatDelay } from "./ui/format.js";
 
 // Scheda dell'unità: colonna al centro dello schermo con l'immagine e tutte le caratteristiche.
@@ -30,8 +35,8 @@ import { formatAmount, formatDelay } from "./ui/format.js";
 
 interface UnitSheetProps {
   unit: ProducibleId;
-  /** Foto dell'unità nella dottrina del giocatore. */
-  image: string | undefined;
+  /** Dottrina di chi la possiede: decide foto e nome del modello storico. */
+  doctrine: DoctrineId;
   /** Scorte per colorare i costi; senza, i costi senza confronto. */
   stock?: ResourceAmounts;
   /** Senza (scheda aperta da un'armata) niente pulsante Arruola. */
@@ -57,7 +62,9 @@ const percent = (factor: number) => {
   return p === 0 ? "—" : `${p > 0 ? "+" : "−"}${Math.abs(p)}%`;
 };
 
-export function UnitSheet({ unit, image, stock, onRecruit, onClose, level = 1 }: UnitSheetProps) {
+export function UnitSheet({ unit, doctrine, stock, onRecruit, onClose, level = 1 }: UnitSheetProps) {
+  const image = unitImageUrl(doctrine, unit, level);
+  const model = modelName(doctrine, unit, level);
   useEffect(() => {
     // In cattura e senza propagare: Esc chiude solo la scheda, non il pannello sotto.
     const onKey = (e: KeyboardEvent) => {
@@ -99,7 +106,8 @@ export function UnitSheet({ unit, image, stock, onRecruit, onClose, level = 1 }:
         ["Edifici", air!.vsBuilding ?? null, null],
         ["Morale della provincia", air!.moraleDamage ?? null, null],
       ];
-  const strength = levelStrength(level);
+  const strength = unitStrength({ type: unit, level });
+  const support = isSupportLine(unit);
   // Il livello rafforza i danni, non i punti di morale tolti.
   const value = (n: number | null, label = "") =>
     n ? (Math.round(n * (label.startsWith("Morale") ? 1 : strength) * 100) / 100).toLocaleString("it-IT") : "—";
@@ -110,7 +118,10 @@ export function UnitSheet({ unit, image, stock, onRecruit, onClose, level = 1 }:
         <header className="sheet-header">
           <h2>
             {type.name}
-            {level > 1 && <span className="muted"> · livello {level}</span>}
+            <span className="muted">
+              {" "}
+              · {model ? `${model}, ` : ""}livello {level}
+            </span>
           </h2>
           <button className="icon-button" onClick={onClose} aria-label="Chiudi">
             ×
@@ -121,6 +132,12 @@ export function UnitSheet({ unit, image, stock, onRecruit, onClose, level = 1 }:
             {image ? <img src={image} alt="" /> : "Immagine in arrivo"}
           </div>
           <p>{type.description}</p>
+          {support && level > 1 && (
+            <p className="small">
+              Livello {level}: {ground?.role === "medic" ? "cura" : "lavora"} il {Math.round(RESEARCH.supportPerLevel * (level - 1) * 100)}% più in fretta (attacco, difesa e
+              vita restano quelli del livello 1).
+            </p>
+          )}
 
           <h3>Combattimento</h3>
           <table className="stats">

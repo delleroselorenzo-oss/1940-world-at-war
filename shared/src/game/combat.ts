@@ -1,4 +1,4 @@
-import { levelStrength, maxHpOf } from "../data/research.js";
+import { maxHpOf, unitStrength } from "../data/research.js";
 import { lerpLngLat, lngDelta } from "../geo.js";
 import { COMBAT } from "../data/combat.js";
 import { ARMOR_CLASSES, UNIT_TYPES, type ArmorClass } from "../data/units.js";
@@ -35,7 +35,7 @@ export function isAttacking(army: Army): boolean {
  */
 export function armyDamage(army: Army, vs: ArmorClass, offensive = isAttacking(army), terrain: Terrain | null = null): number {
   const values = army.units
-    .map((u) => (offensive ? UNIT_TYPES[u.type].attack : UNIT_TYPES[u.type].defense)[vs] * terrainStrength(u.type, terrain) * levelStrength(u.level))
+    .map((u) => (offensive ? UNIT_TYPES[u.type].attack : UNIT_TYPES[u.type].defense)[vs] * terrainStrength(u.type, terrain) * unitStrength(u))
     .sort((a, b) => b - a);
   let total = 0;
   values.forEach((v, i) => (total += v * groupWeight(i)));
@@ -51,7 +51,7 @@ export function groupWeight(i: number): number {
 
 /** Contraerea dell'armata contro gli aerei che la attaccano: come il danno, con il limite di gruppo e l'efficienza per salute. */
 export function armyAntiAir(army: Army): number {
-  const values = army.units.map((u) => UNIT_TYPES[u.type].antiAir * levelStrength(u.level)).sort((a, b) => b - a);
+  const values = army.units.map((u) => UNIT_TYPES[u.type].antiAir * unitStrength(u)).sort((a, b) => b - a);
   let total = 0;
   values.forEach((v, i) => (total += v * groupWeight(i)));
   return total * efficiency(armyHealth(army));

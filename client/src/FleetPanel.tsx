@@ -40,7 +40,7 @@ import { levelLabel, levelsOf } from "./ui/units.js";
 import type { LoadedMap } from "./map/loadMap.js";
 import { CostList } from "./ui/CostList.js";
 import { BottomPanel, CommandBar, CommandButton, ICONS, InfoSheet, SplitWindow, UnitTiles } from "./ui/BottomPanel.js";
-import { unitImageUrl } from "./ui/unitImages.js";
+import { topLevel, unitImageUrl } from "./ui/unitImages.js";
 import { UnitSheet } from "./UnitSheet.js";
 import { ResourceIcon } from "./ui/ResourceIcon.js";
 import { formatAmount, formatCountdown, realKmh } from "./ui/format.js";
@@ -198,13 +198,13 @@ function TransportPanel({ map, fleet, game, now, mode, onMode, onStop, onSelectP
           </>
         )
       }
-      overlays={sheet && <UnitSheet unit={sheet as ProducibleId} image={unitImageUrl(doctrine, sheet)} onClose={() => setSheet(null)} />}
+      overlays={sheet && <UnitSheet unit={sheet as ProducibleId} doctrine={doctrine} level={topLevel(tr.army.units, sheet)} onClose={() => setSheet(null)} />}
     >
       <div className="army-banner-body">
         <UnitTiles
           groups={units.map(({ type, n }) => {
             const of = tr.army.units.filter((u) => u.type === type);
-            return { type, name: UNIT_TYPES[type].name, count: n, health: of.reduce((x, u) => x + u.hp, 0) / of.reduce((x, u) => x + maxHpOf(u), 0), image: unitImageUrl(doctrine, type) };
+            return { type, name: UNIT_TYPES[type].name, count: n, health: of.reduce((x, u) => x + u.hp, 0) / of.reduce((x, u) => x + maxHpOf(u), 0), image: unitImageUrl(doctrine, type, topLevel(of, type)) };
           })}
           onOpen={setSheet}
         />
@@ -410,7 +410,7 @@ function WarFleetPanel({ map, fleet, game, now, error, mode, onMode, onSail, onS
               <CostList cost={upkeep} />
             </InfoSheet>
           )}
-          {sheet && <UnitSheet unit={sheet as ProducibleId} image={unitImageUrl(doctrine, sheet)} onClose={() => setSheet(null)} />}
+          {sheet && <UnitSheet unit={sheet as ProducibleId} doctrine={doctrine} level={topLevel(fleet.ships, sheet)} onClose={() => setSheet(null)} />}
         </>
       }
     >
@@ -421,7 +421,7 @@ function WarFleetPanel({ map, fleet, game, now, error, mode, onMode, onSail, onS
             name: levelLabel(levelsOf(ships)) ? `${SHIP_TYPES[type].name} (${levelLabel(levelsOf(ships))})` : SHIP_TYPES[type].name,
             count: ships.length,
             health: ships.reduce((n, x) => n + x.hp, 0) / ships.reduce((n, x) => n + maxHpOf(x), 0),
-            image: unitImageUrl(doctrine, type),
+            image: unitImageUrl(doctrine, type, topLevel(ships, type)),
           }))}
           onOpen={setSheet}
         />

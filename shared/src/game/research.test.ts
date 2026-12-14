@@ -8,6 +8,7 @@ import { applyOrder, type Order } from "./orders.js";
 import { nextResearch, researchLevel, researchMissing } from "./research.js";
 import type { Army, GameState } from "./state.js";
 import { testWorld } from "./testMaps.js";
+import { roleSpeed, workMinutes } from "./works.js";
 
 const world = testWorld();
 const DAY = 1440;
@@ -96,5 +97,25 @@ describe("ricerca", () => {
       },
     };
     expect(researchChoice(bots, "BBB")).toBe("infantry");
+  });
+});
+
+describe("linee corte", () => {
+  it("genio e sanità si fermano al livello 3", () => {
+    let game = newGame();
+    game = { ...game, nations: { ...game.nations, AAA: { ...game.nations.AAA!, research: { levels: { medic: 3, engineer: 2 }, active: [] } } } };
+    expect(nextResearch(game, "AAA", "medic")).toBeNull();
+    expect(nextResearch(game, "AAA", "engineer")!.level).toBe(3);
+  });
+});
+
+describe("genio e sanità", () => {
+  it("il livello non cambia combattimento e vita, ma accelera il lavoro", () => {
+    const medic = { id: "m", type: "medic" as const, hp: UNIT_TYPES.medic.hp, level: 3 };
+    expect(maxHpOf(medic)).toBe(UNIT_TYPES.medic.hp);
+    expect(armyDamage(army([medic]), "soft")).toBeCloseTo(armyDamage(army([{ ...medic, level: 1 }]), "soft"));
+    const eng = army([{ id: "e", type: "engineer", hp: UNIT_TYPES.engineer.hp, level: 3 }]);
+    expect(roleSpeed(eng, "engineer")).toBeCloseTo(1.5);
+    expect(workMinutes("pontoon", 1, 1, roleSpeed(eng, "engineer"))).toBeCloseTo(workMinutes("pontoon", 1) / 1.5);
   });
 });
