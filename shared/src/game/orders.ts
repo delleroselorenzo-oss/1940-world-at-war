@@ -33,6 +33,8 @@ import type { AgreementKind, Army, ArmyId, FireMode, Fleet, FleetId, GameState, 
 import { importCapacityPerDay } from "./trade.js";
 import { seaImportsPerDay, sendTopUpConvoy } from "./convoys.js";
 import { botAnswer } from "./botMind.js";
+import { unitCostAt } from "../data/research.js";
+import { cancelResearch, researchLevel, researchMissing, startResearch } from "./research.js";
 import { availableWorks, countRole, workMinutes } from "./works.js";
 import { haltTransport, planTransport, startTransport } from "./amphibious.js";
 import { MAX_WAYPOINTS, marchPlanVia, remainingVia, replanMarches, validWaypoints } from "./waypoints.js";
@@ -117,7 +119,10 @@ export type Order =
   | { type: "sendMessage"; to: NationId; text: string }
   /** Ordine in borsa: vendere o comprare `amount` unità a `price` di denaro l'una. */
   | { type: "placeMarketOrder"; side: "buy" | "sell"; resource: MainResourceId; amount: number; price: number }
-  | { type: "cancelMarketOrder"; id: string };
+  | { type: "cancelMarketOrder"; id: string }
+  /** Ricerca del prossimo livello di una linea (un'unità, un aereo o una nave), e il suo annullamento. */
+  | { type: "research"; line: ProducibleId }
+  | { type: "cancelResearch"; line: ProducibleId };
 
 export type OrderResult = { ok: true; state: GameState } | { ok: false; error: string };
 
@@ -231,6 +236,15 @@ export function applyOrder(state: GameState, world: World, nation: NationId, ord
       return marketOrder(state, nation, order.side, order.resource, order.amount, order.price);
     case "cancelMarketOrder":
       return cancelOrder(state, nation, order.id);
+    case "research": {
+      if (!isProducible(order.line)) return fail("Linea di ricerca sconosciuta.");
+      const missing = researchMissing(state, nation, order.line);
+      return missing ? fail(missing) : ok(startResearch(state, nation, order.line));
+    }
+    case "cancelResearch": {
+      const next = isProducible(order.line) ? cancelResearch(state, nation, order.line) : null;
+      return next ? ok(next) : fail("Nessuna ricerca in corso per questa unità.");
+    }
   }
 }
 
@@ -243,12 +257,15 @@ function recruit(state: GameState, map: MapData, nation: NationId, provinceId: P
   const missing = recruitMissing(state, provinceId, unitType);
   if (missing) return fail(missing);
   const stock = state.nations[nation]!.stock;
-  if (!canAfford(stock, type.cost)) return fail("Risorse insufficienti.");
+  // L'unità nasce al livello ricercato ora, con il suo costo e il suo tempo.
+  const level = researchLevel(state, nation, unitType);
+  const cost = unitCostAt(unitType, level);
+  if (!canAfford(stock, cost)) return fail("Risorse insufficienti.");
 
   const nextStock = { ...stock };
-  pay(nextStock, type.cost);
+  pay(nextStock, cost);
   const queue = (state.production[provinceId] ?? []).map((item) => ({ ...item }));
-  queue.push({ unitType, durationMinutes: recruitMinutes(state, provinceId, unitType), finishesAt: null });
+  queue.push({ unitType, ...(level > 1 ? { level } : {}), durationMinutes: recruitMinutes(state, provinceId, unitType, level), finishesAt: null });
   startProductionLines(queue, state.time);
   return ok({
     ...state,

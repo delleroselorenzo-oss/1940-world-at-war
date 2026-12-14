@@ -1,3 +1,4 @@
+import { levelStrength, maxHpOf } from "../data/research.js";
 import { lngDelta } from "../geo.js";
 import { buildingDamage, buildingTargetInRange, hitBuildingsAt } from "./bombard.js";
 import { damageBuildings } from "./buildings.js";
@@ -71,12 +72,12 @@ export function fleetDamageTo(fleet: Fleet, target: Fleet, km: number): Record<S
   const eff = efficiency(fleetHealth(fleet));
   // Contro un convoglio sparano tutte le navi, all'attacco: si avvicinano quanto serve.
   if (target.convoy) {
-    out.surface = weighted(fleet.ships.map((s) => SHIP_TYPES[s.type].vsShip.attack)) * eff;
+    out.surface = weighted(fleet.ships.map((s) => SHIP_TYPES[s.type].vsShip.attack * levelStrength(s.level))) * eff;
     return out;
   }
   // Un trasporto conta come una nave di superficie: il danno va alle unità a bordo.
   if (target.transport) {
-    out.surface = weighted(shooters.map((s) => (offensive ? SHIP_TYPES[s.type].vsShip.attack : SHIP_TYPES[s.type].vsShip.defense))) * eff;
+    out.surface = weighted(shooters.map((s) => (offensive ? SHIP_TYPES[s.type].vsShip.attack : SHIP_TYPES[s.type].vsShip.defense) * levelStrength(s.level))) * eff;
     return out;
   }
   const n = target.ships.length;
@@ -86,7 +87,7 @@ export function fleetDamageTo(fleet: Fleet, target: Fleet, km: number): Record<S
     if (count === 0) continue;
     const values = shooters.map((s) => {
       const v = c === "sub" ? SHIP_TYPES[s.type].vsSub : SHIP_TYPES[s.type].vsShip;
-      return offensive ? v.attack : v.defense;
+      return (offensive ? v.attack : v.defense) * levelStrength(s.level);
     });
     out[c] = weighted(values) * eff * (count / n);
   }
@@ -102,7 +103,7 @@ export function shoreDamageTo(fleet: Fleet, target: Army, km: number): ReturnTyp
   const eff = efficiency(fleetHealth(fleet));
   for (const c of ARMOR_CLASSES) {
     const count = target.units.filter((u) => UNIT_TYPES[u.type].armor === c).length;
-    if (count > 0) out[c] = weighted(guns.map((s) => SHIP_TYPES[s.type].shore[c])) * eff * (count / n);
+    if (count > 0) out[c] = weighted(guns.map((s) => SHIP_TYPES[s.type].shore[c] * levelStrength(s.level))) * eff * (count / n);
   }
   return out;
 }
@@ -127,13 +128,13 @@ export function cargoDamage(target: Army, total: number): ReturnType<typeof noDa
 export function artilleryDamageTo(army: Army, target: Fleet, km: number): Record<ShipClass, number> {
   if (target.transport || target.convoy) {
     const guns = army.units.filter((u) => (UNIT_TYPES[u.type].rangeKm ?? 0) >= km);
-    return { surface: weighted(guns.map((u) => UNIT_TYPES[u.type].vsShip?.attack ?? 0)) * efficiency(armyHealth(army)), sub: 0 };
+    return { surface: weighted(guns.map((u) => (UNIT_TYPES[u.type].vsShip?.attack ?? 0) * levelStrength(u.level))) * efficiency(armyHealth(army)), sub: 0 };
   }
   const guns = army.units.filter((u) => (UNIT_TYPES[u.type].rangeKm ?? 0) >= km);
   const n = target.ships.length;
   const surface = target.ships.filter((s) => shipClass(s.type) === "surface").length;
   if (guns.length === 0 || n === 0 || surface === 0) return { surface: 0, sub: 0 };
-  const total = weighted(guns.map((u) => UNIT_TYPES[u.type].vsShip?.attack ?? 0)) * efficiency(armyHealth(army));
+  const total = weighted(guns.map((u) => (UNIT_TYPES[u.type].vsShip?.attack ?? 0) * levelStrength(u.level))) * efficiency(armyHealth(army));
   return { surface: total * (surface / n), sub: 0 };
 }
 
@@ -146,7 +147,6 @@ export function applyShipDamage(ships: Ship[], damage: Record<ShipClass, number>
     spreadDamage(
       ships.filter((x) => shipClass(x.type) === c),
       damage[c],
-      (t) => SHIP_TYPES[t as Ship["type"]].hp,
     );
   return ships.filter((s) => s.hp > 1e-6);
 }
@@ -233,7 +233,7 @@ export function navalFight(s: GameState, world: { map: MapData; nav?: NavData },
     const shoreGuns = f.ships.filter((x) => firesAtShore(x.type));
     const building = (km: number) =>
       buildingDamage(
-        shoreGuns.filter((x) => SHIP_TYPES[x.type].rangeKm >= km).map((x) => SHIP_TYPES[x.type].vsBuilding),
+        shoreGuns.filter((x) => SHIP_TYPES[x.type].rangeKm >= km).map((x) => SHIP_TYPES[x.type].vsBuilding * levelStrength(x.level)),
         efficiency(fleetHealth(f)),
       );
     if (shore) {
@@ -338,7 +338,7 @@ export function navalFight(s: GameState, world: { map: MapData; nav?: NavData },
   // Riparazioni in porto.
   for (const f of Object.values(s.fleets)) {
     if (!f.port || f.voyage || hitFleets.has(f.id) || s.provinces[f.port]?.owner !== f.owner) continue;
-    for (const ship of f.ships) ship.hp = Math.min(SHIP_TYPES[ship.type].hp, ship.hp + SHIP_TYPES[ship.type].hp * NAVAL.repairPerTick);
+    for (const ship of f.ships) ship.hp = Math.min(maxHpOf(ship), ship.hp + maxHpOf(ship) * NAVAL.repairPerTick);
   }
   return changed;
 }

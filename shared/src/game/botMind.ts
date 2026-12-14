@@ -1,3 +1,4 @@
+import { levelStrength, maxHpOf } from "../data/research.js";
 import { BOTS, PERSONALITIES, personalityOf, type PersonalityRules } from "../data/bots.js";
 import { UNIT_TYPES } from "../data/units.js";
 import type { NationId } from "../map/types.js";
@@ -19,7 +20,7 @@ export function nationPower(state: GameState, nation: NationId): number {
     if (a.owner !== nation) continue;
     for (const u of a.units) {
       const t = UNIT_TYPES[u.type];
-      power += (t.attack.soft + t.defense.soft) * (u.hp / t.hp);
+      power += (t.attack.soft + t.defense.soft) * levelStrength(u.level) * (u.hp / maxHpOf(u));
     }
   }
   for (const f of Object.values(state.fleets)) if (f.owner === nation) power += f.ships.length * BOTS.shipPower;

@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { BUILDING_TYPES, formatGameTime, type GameEvent, type GameState, type ProvinceId } from "@waw/shared";
+import { BUILDING_TYPES, formatGameTime, productionType, type GameEvent, type GameState, type ProvinceId } from "@waw/shared";
 import type { LoadedMap } from "../map/loadMap.js";
 import { PROPOSAL_NAMES } from "./diplomacyText.js";
 import { formatAmount } from "./format.js";
 
 // Notizie della partita che riguardano il giocatore: guerre, battaglie (anche navali), conquiste, rivolte, armate e flotte distrutte,
-// lavori del genio, edifici completati.
+// lavori del genio, edifici completati, ricerche finite.
 
 const SHOWN = 4;
 
@@ -108,6 +108,9 @@ export function describeEvent(
       const level = BUILDING_TYPES[e.building].maxLevel > 1 ? ` (livello ${e.level})` : "";
       return { text: `Costruzione finita: ${name}${level}, ${province(e.province)}`, tone: "good", province: e.province };
     }
+    case "researched":
+      if (e.by !== me) return null;
+      return { text: `Ricerca finita: ${productionType(e.line).name} livello ${e.level}`, tone: "good", province: null };
     case "victory":
       return e.nation === me
         ? { text: `Vittoria! Hai raggiunto ${e.points} punti vittoria`, tone: "good", province: null }

@@ -24,7 +24,9 @@ import {
   type Squadron,
   squadronIdle,
   upkeepNow,
+  maxHpOf,
 } from "@waw/shared";
+import { levelLabel, levelsOf } from "./ui/units.js";
 import type { LoadedMap } from "./map/loadMap.js";
 import { CostList } from "./ui/CostList.js";
 import { BottomPanel, CommandBar, CommandButton, ICONS, InfoSheet, SplitWindow, UnitTiles } from "./ui/BottomPanel.js";
@@ -95,7 +97,7 @@ export function SquadronPanel({
       </button>
     );
   const groups = AIRCRAFT_TYPE_IDS.map((t) => ({ type: t, aircraft: sq.aircraft.filter((a) => a.type === t) })).filter((g) => g.aircraft.length > 0);
-  const hp = sq.aircraft.reduce((n, a) => n + a.hp, 0) / sq.aircraft.reduce((n, a) => n + AIRCRAFT_TYPES[a.type].hp, 0);
+  const hp = sq.aircraft.reduce((n, a) => n + a.hp, 0) / sq.aircraft.reduce((n, a) => n + maxHpOf(a), 0);
   const upkeep: Record<string, number> = {};
   for (const a of sq.aircraft) for (const [r, n] of Object.entries(upkeepNow(AIRCRAFT_TYPES[a.type].upkeepPerDay, squadronIdle(sq)))) upkeep[r] = (upkeep[r] ?? 0) + (n ?? 0);
 
@@ -133,7 +135,7 @@ export function SquadronPanel({
   const [split, setSplit] = useState(false);
   const doctrine = doctrineOf(sq.owner);
   const hpNow = sq.aircraft.reduce((n, a) => n + a.hp, 0);
-  const hpMax = sq.aircraft.reduce((n, a) => n + AIRCRAFT_TYPES[a.type].hp, 0);
+  const hpMax = sq.aircraft.reduce((n, a) => n + maxHpOf(a), 0);
   const hint =
     mode === "fly"
       ? "Tocca una tua base: quelle evidenziate sono entro la portata, le altre con scali o a terra come convoglio"
@@ -301,7 +303,7 @@ export function SquadronPanel({
                 <tbody>
                   {groups.map(({ type, aircraft }) => {
                     const t = AIRCRAFT_TYPES[type];
-                    const health = aircraft.reduce((n, a) => n + a.hp, 0) / (aircraft.length * t.hp);
+                    const health = aircraft.reduce((n, a) => n + a.hp, 0) / aircraft.reduce((n, a) => n + maxHpOf(a), 0);
                     return (
                       <tr key={type}>
                         <td>
@@ -336,9 +338,9 @@ export function SquadronPanel({
         <UnitTiles
           groups={groups.map(({ type, aircraft }) => ({
             type,
-            name: AIRCRAFT_TYPES[type].name,
+            name: levelLabel(levelsOf(aircraft)) ? `${AIRCRAFT_TYPES[type].name} (${levelLabel(levelsOf(aircraft))})` : AIRCRAFT_TYPES[type].name,
             count: aircraft.length,
-            health: aircraft.reduce((n, a) => n + a.hp, 0) / (aircraft.length * AIRCRAFT_TYPES[type].hp),
+            health: aircraft.reduce((n, a) => n + a.hp, 0) / aircraft.reduce((n, a) => n + maxHpOf(a), 0),
             image: unitImageUrl(doctrine, type),
           }))}
           onOpen={setSheet}

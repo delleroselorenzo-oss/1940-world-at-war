@@ -1,3 +1,4 @@
+import { levelStrength, maxHpOf } from "../data/research.js";
 import { MORALE } from "../data/morale.js";
 import { OPINION } from "../data/diplomacy.js";
 import { UNIT_TYPES } from "../data/units.js";
@@ -61,7 +62,7 @@ export function garrisonStrengthOf(army: Army): number {
   let strength = 0;
   for (const u of army.units) {
     const type = UNIT_TYPES[u.type];
-    strength += type.defense.soft * (u.hp / type.hp);
+    strength += type.defense.soft * levelStrength(u.level) * (u.hp / maxHpOf(u));
   }
   return strength;
 }

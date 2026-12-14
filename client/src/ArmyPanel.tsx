@@ -36,6 +36,7 @@ import {
   type LngLat,
   type WorkType,
   remainingVia,
+  maxHpOf,
 } from "@waw/shared";
 import type { LoadedMap } from "./map/loadMap.js";
 import { CostList } from "./ui/CostList.js";
@@ -44,7 +45,7 @@ import { Flag } from "./ui/Flag.js";
 import { UnitTiles } from "./ui/BottomPanel.js";
 import { unitImageUrl } from "./ui/unitImages.js";
 import { UnitSheet } from "./UnitSheet.js";
-import { groupUnits } from "./ui/units.js";
+import { groupUnits, levelLabel } from "./ui/units.js";
 
 /**
  * Cosa farà il prossimo tocco sulla mappa (barra degli ordini, `ui/ArmyOrderBar.tsx`): muoversi, attaccare, o aggiungere
@@ -85,7 +86,7 @@ export function ArmyPanel(props: ArmyPanelProps) {
   const mine = army.owner === game.playerNation;
   const health = armyHealth(army);
   const hp = army.units.reduce((n, u) => n + u.hp, 0);
-  const maxHp = army.units.reduce((n, u) => n + UNIT_TYPES[u.type].hp, 0);
+  const maxHp = army.units.reduce((n, u) => n + maxHpOf(u), 0);
   const range = armyRangeKm(army);
   // Sulle schede la gittata vera (il gioco usa quella allungata dalla scala di gioco).
   const realRange = Math.max(0, ...army.units.map((u) => UNIT_TYPES[u.type].realRangeKm ?? 0));
@@ -169,9 +170,9 @@ export function ArmyPanel(props: ArmyPanelProps) {
             <UnitTiles
               groups={groupUnits(army.units).map((g) => ({
                 type: g.type,
-                name: g.name,
+                name: levelLabel(g.levels) ? `${g.name} (${levelLabel(g.levels)})` : g.name,
                 count: g.count,
-                health: g.hp / (g.count * UNIT_TYPES[g.type].hp),
+                health: g.hp / g.maxHp,
                 image: unitImageUrl(doctrine, g.type),
               }))}
               onOpen={(type) => setSheet(type as UnitTypeId)}
@@ -366,11 +367,14 @@ function ArmyInfo({ army, terrain, speed, onClose }: { army: Army; terrain: Terr
             <tbody>
               {groupUnits(army.units).map((g) => {
                 const t = UNIT_TYPES[g.type];
-                const hp = g.hp / (g.count * t.hp);
+                const hp = g.hp / g.maxHp;
+                // Attacco, difesa e contraerea con il livello (la media del gruppo, se ha livelli diversi).
+                const num = (v: number) => (Math.round(v * g.strength * 100) / 100).toLocaleString("it-IT");
                 return (
                   <tr key={g.type}>
                     <td>
                       {g.count}× {g.name}
+                      {levelLabel(g.levels) && <span className="muted small"> {levelLabel(g.levels)}</span>}
                     </td>
                     <td>
                       <span className="progress health mini" title={`${Math.round(hp * 100)}%`}>
@@ -380,9 +384,9 @@ function ArmyInfo({ army, terrain, speed, onClose }: { army: Army; terrain: Terr
                     <td className={t.speedKmh === speed && army.units.some((u) => UNIT_TYPES[u.type].speedKmh > speed) ? "slowest" : undefined}>
                       {t.speedKmh}
                     </td>
-                    <td>{ARMOR_CLASSES.map((c) => t.attack[c].toLocaleString("it-IT")).join(" / ")}</td>
-                    <td>{ARMOR_CLASSES.map((c) => t.defense[c].toLocaleString("it-IT")).join(" / ")}</td>
-                    <td>{t.antiAir}</td>
+                    <td>{ARMOR_CLASSES.map((c) => num(t.attack[c])).join(" / ")}</td>
+                    <td>{ARMOR_CLASSES.map((c) => num(t.defense[c])).join(" / ")}</td>
+                    <td>{num(t.antiAir)}</td>
                   </tr>
                 );
               })}

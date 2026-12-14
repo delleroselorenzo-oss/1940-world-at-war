@@ -14,6 +14,9 @@ import {
   MOVEMENT,
   roadSpeedFactor,
   UNIT_TYPES,
+  levelStrength,
+  productionHoursAt,
+  unitCostAt,
   type Terrain,
   type AttackDefense,
   type ProducibleId,
@@ -34,6 +37,8 @@ interface UnitSheetProps {
   /** Senza (scheda aperta da un'armata) niente pulsante Arruola. */
   onRecruit?(): void;
   onClose(): void;
+  /** Livello dell'unità (ricerca): attacco, difesa, vita, costo e tempo di quel livello. Assente = 1. */
+  level?: number;
 }
 
 /** Riga della tabella di combattimento: bersaglio, attacco, difesa (null = non ancora definito). */
@@ -52,7 +57,7 @@ const percent = (factor: number) => {
   return p === 0 ? "—" : `${p > 0 ? "+" : "−"}${Math.abs(p)}%`;
 };
 
-export function UnitSheet({ unit, image, stock, onRecruit, onClose }: UnitSheetProps) {
+export function UnitSheet({ unit, image, stock, onRecruit, onClose, level = 1 }: UnitSheetProps) {
   useEffect(() => {
     // In cattura e senza propagare: Esc chiude solo la scheda, non il pannello sotto.
     const onKey = (e: KeyboardEvent) => {
@@ -94,13 +99,19 @@ export function UnitSheet({ unit, image, stock, onRecruit, onClose }: UnitSheetP
         ["Edifici", air!.vsBuilding ?? null, null],
         ["Morale della provincia", air!.moraleDamage ?? null, null],
       ];
-  const value = (n: number | null) => (n ? n.toLocaleString("it-IT") : "—");
+  const strength = levelStrength(level);
+  // Il livello rafforza i danni, non i punti di morale tolti.
+  const value = (n: number | null, label = "") =>
+    n ? (Math.round(n * (label.startsWith("Morale") ? 1 : strength) * 100) / 100).toLocaleString("it-IT") : "—";
 
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <article className="sheet" role="dialog" aria-modal="true" aria-label={type.name} onClick={(e) => e.stopPropagation()}>
         <header className="sheet-header">
-          <h2>{type.name}</h2>
+          <h2>
+            {type.name}
+            {level > 1 && <span className="muted"> · livello {level}</span>}
+          </h2>
           <button className="icon-button" onClick={onClose} aria-label="Chiudi">
             ×
           </button>
@@ -124,8 +135,8 @@ export function UnitSheet({ unit, image, stock, onRecruit, onClose }: UnitSheetP
               {rows.map(([label, atk, def]) => (
                 <tr key={label}>
                   <td>{label}</td>
-                  <td>{value(atk)}</td>
-                  <td>{value(def)}</td>
+                  <td>{value(atk, label)}</td>
+                  <td>{value(def, label)}</td>
                 </tr>
               ))}
             </tbody>
@@ -148,7 +159,7 @@ export function UnitSheet({ unit, image, stock, onRecruit, onClose }: UnitSheetP
               </>
             )}
             <dt>Punti vita</dt>
-            <dd>{type.hp}</dd>
+            <dd>{Math.round(type.hp * strength * 100) / 100}</dd>
             <dt>Velocità</dt>
             <dd>{type.speedKmh} km/h</dd>
             <dt>Vista</dt>
@@ -238,10 +249,10 @@ export function UnitSheet({ unit, image, stock, onRecruit, onClose }: UnitSheetP
           <dl className="sheet-facts">
             <dt>Produzione</dt>
             <dd>
-              <CostList cost={type.cost} stock={stock} />
+              <CostList cost={unitCostAt(unit, level)} stock={stock} />
             </dd>
             <dt>Tempo</dt>
-            <dd>{formatDelay(type.productionHours * 60)}</dd>
+            <dd>{formatDelay(productionHoursAt(type.productionHours, level) * 60)} con l'edificio al livello 1</dd>
             <dt>Mantenimento al giorno</dt>
             <dd>
               <CostList cost={type.upkeepPerDay} />

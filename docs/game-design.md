@@ -146,6 +146,13 @@ Valori in `shared/src/data/diplomacy.ts` (`MARKET`), regole in `shared/src/game/
 - Ogni ricerca sblocca un'unità o il suo **livello successivo**. I livelli si sbloccano per **giorno di partita** (es. livello 2 dal giorno 3), così la progressione è uguale per tutti.
 - Al massimo **due ricerche contemporanee**. Costo e durata crescono per livello.
 - Le unità già costruite **non** si aggiornano da sole: si produce la nuova versione (o si paga un aggiornamento in risorse, opzionale).
+- **Prima versione** (14/12/2026, `shared/src/data/research.ts`, `game/research.ts`, pannello Ricerca nella barra in basso):
+  - una **linea per unità** (10 di terra, 5 aerei, 5 navi); tutte si arruolano dal livello 1, la ricerca porta ai livelli 2–5, in ordine;
+  - **giorni di partita**: livello 2 dal giorno 1, 3 dal giorno 3, 4 dal giorno 6, 5 dal giorno 10;
+  - **costo e tempo**: si paga all'inizio (denaro, beni e per i mezzi metallo), annullando si riprende tutto; base del livello 2 da 4 ore (fanteria, genio, sanità: 1.500 denaro e 750 beni) a 10 ore (corazzata e portaerei), poi ×1,8 / ×2,8 / ×4 il costo e ×1,6 / ×2,4 / ×3,4 il tempo (fanteria livello 4: circa 10 ore, come nel gioco di riferimento);
+  - **effetto**: ogni livello +25% di attacco, difesa, contraerea, danni a navi ed edifici e vita (livello 5: il doppio, circa 4 unità di livello 1 in combattimento), +25% di costo dell'unità (il doppio al livello 5); il tempo di arruolamento cresce già con `UNIT_LEVELS`. Il mantenimento e i punti di morale tolti non cambiano;
+  - l'unità nasce al livello ricercato quando si **ordina** l'arruolamento; quelle in campo restano al loro (il tasto Promuovi verrà dopo);
+  - i **bot** ricercano, oltre la riserva, la linea delle unità che hanno di più.
 - Un'unità al livello massimo vale circa **4–6x** in combattimento e **2–3x** in costo rispetto al livello 1.
 - **Tempi di arruolamento** (deciso il 6/12/2026): i tempi di prima (fanteria 6 h, carro pesante 20 h, corazzata 120 h) erano troppo lunghi per un'unità di livello 1, specie senza code. Ora sono quelli del **livello massimo (5)** con l'edificio al livello 1; il **livello 1 ci mette un terzo** (fanteria 2 h, anticarro 2 h 40, carro pesante 6 h 40, caccia 4 h: l'anticarro del gioco di riferimento esce in circa 2 ore). Le **navi** ancora più rapide (deciso il 6/12/2026): sottomarino e cacciatorpediniere 4 h, incrociatore 6 h, corazzata 8 h, portaerei 10 h) e ogni livello dell'unità aggiunge il 50% del tempo del livello 1 (`UNIT_LEVELS` e `productionHoursAt` in `data/units.ts`, `recruitMinutes` con il livello dell'unità). I livelli dell'edificio accorciano ancora del 15% ciascuno. I costi in risorse non cambiano: a frenare l'arruolamento sono le scorte.
 

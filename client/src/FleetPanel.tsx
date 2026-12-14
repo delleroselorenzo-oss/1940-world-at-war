@@ -34,7 +34,9 @@ import {
   type LngLat,
   fleetIdle,
   upkeepNow,
+  maxHpOf,
 } from "@waw/shared";
+import { levelLabel, levelsOf } from "./ui/units.js";
 import type { LoadedMap } from "./map/loadMap.js";
 import { CostList } from "./ui/CostList.js";
 import { BottomPanel, CommandBar, CommandButton, ICONS, InfoSheet, SplitWindow, UnitTiles } from "./ui/BottomPanel.js";
@@ -202,7 +204,7 @@ function TransportPanel({ map, fleet, game, now, mode, onMode, onStop, onSelectP
         <UnitTiles
           groups={units.map(({ type, n }) => {
             const of = tr.army.units.filter((u) => u.type === type);
-            return { type, name: UNIT_TYPES[type].name, count: n, health: of.reduce((x, u) => x + u.hp, 0) / (n * UNIT_TYPES[type].hp), image: unitImageUrl(doctrine, type) };
+            return { type, name: UNIT_TYPES[type].name, count: n, health: of.reduce((x, u) => x + u.hp, 0) / of.reduce((x, u) => x + maxHpOf(u), 0), image: unitImageUrl(doctrine, type) };
           })}
           onOpen={setSheet}
         />
@@ -263,7 +265,7 @@ function WarFleetPanel({ map, fleet, game, now, error, mode, onMode, onSail, onS
 
   const doctrine = doctrineOf(fleet.owner);
   const hpNow = fleet.ships.reduce((n, x) => n + x.hp, 0);
-  const hpMax = fleet.ships.reduce((n, x) => n + SHIP_TYPES[x.type].hp, 0);
+  const hpMax = fleet.ships.reduce((n, x) => n + maxHpOf(x), 0);
   const commands = mine ? (
     <CommandBar
       label="Ordini della flotta"
@@ -352,7 +354,7 @@ function WarFleetPanel({ map, fleet, game, now, error, mode, onMode, onSail, onS
                 <tbody>
                   {groups.map(({ type, ships }) => {
                     const t = SHIP_TYPES[type];
-                    const h = ships.reduce((n, x) => n + x.hp, 0) / (ships.length * t.hp);
+                    const h = ships.reduce((n, x) => n + x.hp, 0) / ships.reduce((n, x) => n + maxHpOf(x), 0);
                     return (
                       <tr key={type}>
                         <td>
@@ -416,9 +418,9 @@ function WarFleetPanel({ map, fleet, game, now, error, mode, onMode, onSail, onS
         <UnitTiles
           groups={groups.map(({ type, ships }) => ({
             type,
-            name: SHIP_TYPES[type].name,
+            name: levelLabel(levelsOf(ships)) ? `${SHIP_TYPES[type].name} (${levelLabel(levelsOf(ships))})` : SHIP_TYPES[type].name,
             count: ships.length,
-            health: ships.reduce((n, x) => n + x.hp, 0) / (ships.length * SHIP_TYPES[type].hp),
+            health: ships.reduce((n, x) => n + x.hp, 0) / ships.reduce((n, x) => n + maxHpOf(x), 0),
             image: unitImageUrl(doctrine, type),
           }))}
           onOpen={setSheet}

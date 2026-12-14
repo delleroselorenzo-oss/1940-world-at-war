@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 
 // Barra in basso con le funzioni della nazione: liste di armate e province, diplomazia, commercio, edifici, produzione
-// (e, più avanti, ricerca).
+// e ricerca.
 
-export type DockItem = "armies" | "provinces" | "diplomacy" | "trade" | "buildings" | "production";
+export type DockItem = "armies" | "provinces" | "diplomacy" | "trade" | "buildings" | "production" | "research";
 
 interface DockProps {
   active: DockItem | null;
@@ -12,7 +12,7 @@ interface DockProps {
   onOpen(item: DockItem): void;
 }
 
-const ITEMS: { id: DockItem | "research"; label: string; icon: ReactNode }[] = [
+const ITEMS: { id: DockItem; label: string; icon: ReactNode }[] = [
   {
     id: "armies",
     label: "Armate",
@@ -102,15 +102,12 @@ export function Dock({ active, pending, onOpen }: DockProps) {
   return (
     <nav className="dock" aria-label="Funzioni della nazione">
       {ITEMS.map((item) => {
-        const soon = item.id === "research";
         return (
           <button
             key={item.id}
             className={item.id === active ? "dock-button active" : "dock-button"}
-            disabled={soon}
-            title={soon ? "In arrivo" : undefined}
             aria-pressed={item.id === active}
-            onClick={() => !soon && onOpen(item.id as DockItem)}
+            onClick={() => onOpen(item.id)}
           >
             <svg viewBox="0 0 24 24" aria-hidden>
               {item.icon}
