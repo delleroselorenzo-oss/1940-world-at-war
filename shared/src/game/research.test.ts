@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { RESEARCH, buildingStrength, levelStrength, maxHpOf, researchCost, unitCostAt } from "../data/research.js";
+import { RESEARCH, buildingStrength, levelStrength, maxHpOf, maxLevelOf, researchCost, unitCostAt } from "../data/research.js";
+import { modelName } from "../data/unitModels.js";
 import { UNIT_TYPES } from "../data/units.js";
 import { applyDamage, armyDamage } from "./combat.js";
 import { researchChoice } from "./botEconomy.js";
@@ -128,5 +129,18 @@ describe("guastatori", () => {
     expect(armyDamage(e3, "soft", true)).toBeCloseTo(armyDamage(e1, "soft", true));
     expect(armyDamage(e3, "heavy", false)).toBeCloseTo(armyDamage(e1, "heavy", false));
     expect(buildingStrength({ type: "engineer", level: 3 })).toBe(2);
+  });
+});
+
+describe("contraerea semovente", () => {
+  it("è più veloce e corazzata della trainata, un po' meno forte contro gli aerei, e ha la sua linea di ricerca", () => {
+    const towed = UNIT_TYPES.antiAircraft;
+    const mobile = UNIT_TYPES.mobileAntiAir;
+    expect(mobile.speedKmh).toBeGreaterThan(towed.speedKmh);
+    expect(mobile.armor).toBe("light");
+    expect(mobile.antiAir).toBeLessThan(towed.antiAir);
+    expect(mobile.building).toBe("tankFactory");
+    expect(maxLevelOf("mobileAntiAir")).toBe(5);
+    expect(modelName("nazi", "mobileAntiAir", 5)).toBe("Ostwind");
   });
 });

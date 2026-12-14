@@ -46,6 +46,7 @@ export const TERRAIN_EFFECTS: Record<UnitTypeId, Row> = {
   artillery: towed({ urban: 0.85, plains: 1.1, hills: 1.1, forest: 0.85, mountains: 1 }),
   antiTank: towed({ urban: 1.15, plains: 1, hills: 1.1, forest: 1.15, mountains: 1.1 }),
   antiAircraft: towed({ urban: 1, plains: 1, hills: 1, forest: 0.9, mountains: 0.9 }),
+  mobileAntiAir: { urban: e(0.9, 0.85), plains: e(1, 1), hills: e(0.8, 0.95), forest: e(0.6, 0.85), mountains: e(0.5, 0.8) },
 };
 
 export const TERRAIN_RULES = {

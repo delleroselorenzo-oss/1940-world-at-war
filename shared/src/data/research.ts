@@ -60,6 +60,7 @@ export const RESEARCH_BASE: Record<ProducibleId, ResearchBase> = {
   artillery: SUPPORT,
   antiTank: SUPPORT,
   antiAircraft: SUPPORT,
+  mobileAntiAir: ARMOR,
   armoredCar: ARMOR,
   lightTank: ARMOR,
   heavyTank: { hours: 7, cost: { money: 3000, goods: 1000, metal: 1600 } },

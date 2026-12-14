@@ -13,6 +13,7 @@ export type UnitTypeId =
   | "artillery"
   | "antiTank"
   | "antiAircraft"
+  | "mobileAntiAir"
   | "engineer"
   | "medic";
 
@@ -233,6 +234,25 @@ const BASE_UNIT_TYPES: Record<UnitTypeId, UnitType> = {
     cost: { goods: 400, metal: 600, money: 900, manpower: 600 },
     productionHours: 10 / 3,
     upkeepPerDay: { goods: 30, metal: 30, money: 70 },
+  },
+  mobileAntiAir: {
+    id: "mobileAntiAir",
+    description: "Contraerea su camion o su scafo di carro (14/12/2026): segue le colonne motorizzate e corazzate. Un po' meno forte contro gli aerei della trainata, con una corazza leggera; ai livelli alti (Wirbelwind, Ostwind) è un mezzo versatile anche a terra.",
+    building: "tankFactory",
+    name: "Contraerea semovente",
+    speedKmh: 32,
+    sightKm: 15,
+    hp: 14,
+    armor: "light",
+    attack: { soft: 1.25, light: 0.5, heavy: 0.25 },
+    defense: { soft: 2, light: 1.25, heavy: 1 },
+    antiAir: 3,
+    vsShip: { attack: 0, defense: 0 },
+    vsSub: { attack: 0, defense: 0 },
+    vsBuilding: 0,
+    cost: { goods: 500, metal: 800, oil: 200, money: 1200, manpower: 600 },
+    productionHours: 12 / 3,
+    upkeepPerDay: { goods: 20, metal: 40, oil: 40, money: 80 },
   },
   engineer: {
     id: "engineer",
