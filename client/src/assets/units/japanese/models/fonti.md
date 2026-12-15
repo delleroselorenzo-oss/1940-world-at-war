@@ -40,7 +40,8 @@ da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 | antiTank-2.jpg | Type 97 20 mm | [Captured_Japanese_Gun,_Rear_View,_Guadalcanal_Campaign,_circa_1942.jpg](https://commons.wikimedia.org/wiki/File:Captured_Japanese_Gun%2C_Rear_View%2C_Guadalcanal_Campaign%2C_circa_1942.jpg) |
 | antiTank-3.jpg | Type 1 37 mm | [Type_1_37mm_AT_gun.jpg](https://commons.wikimedia.org/wiki/File:Type_1_37mm_AT_gun.jpg) |
 | antiTank-4.jpg | Type 1 47 mm | [Japanese_Type_1_Anti-Tank_gun.JPG](https://commons.wikimedia.org/wiki/File:Japanese_Type_1_Anti-Tank_gun.JPG) |
-| antiTank-5.jpg | Ho-Ni III | [Type_3_Ho-Ni_III.jpg](https://commons.wikimedia.org/wiki/File:Type_3_Ho-Ni_III.jpg) |
+| antiTank-5.jpg | Type 95 75 mm | da trovare |
+| tankDestroyer-2.jpg | Ho-Ni III | [Type_3_Ho-Ni_III.jpg](https://commons.wikimedia.org/wiki/File:Type_3_Ho-Ni_III.jpg) |
 | antiAircraft-1.jpg | Type 88 75 mm | foto trovata da Lorenzo (fonte da annotare) |
 | antiAircraft-2.jpg | Type 98 20 mm | [Type_98_Japanese_20_mm_anti-aircraft_gun_-_Beijing_Museum.jpg](https://commons.wikimedia.org/wiki/File:Type_98_Japanese_20_mm_anti-aircraft_gun_-_Beijing_Museum.jpg) |
 | antiAircraft-3.jpg | Type 96 25 mm | [Type_96_25_mm_MPG-AA-AT.jpg](https://commons.wikimedia.org/wiki/File:Type_96_25_mm_MPG-AA-AT.jpg) |

@@ -25,7 +25,8 @@ da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 | lightTank-2.jpg | Panzer II | [Panzer_II_Saumur.JPG](https://commons.wikimedia.org/wiki/File:Panzer_II_Saumur.JPG) |
 | lightTank-3.jpg | L6/40 | [Fiat_L6_40_05.jpg](https://commons.wikimedia.org/wiki/File:Fiat_L6_40_05.jpg) |
 | lightTank-4.jpg | Panzer 38(t) | [Panzer_38(t)_Ausf._S.jpg](https://commons.wikimedia.org/wiki/File:Panzer_38%28t%29_Ausf._S.jpg) |
-| lightTank-5.jpg | Hetzer | [Lešany_-_vojenské_muzeum,_Tankový_den_2024,_ukázky,_Hetzer,_obr01.jpg](https://commons.wikimedia.org/wiki/File:Le%C5%A1any_-_vojensk%C3%A9_muzeum%2C_Tankov%C3%BD_den_2024%2C_uk%C3%A1zky%2C_Hetzer%2C_obr01.jpg) |
+| lightTank-5.jpg | Panzer II Luchs | da trovare |
+| tankDestroyer-4.jpg | Hetzer | [Lešany_-_vojenské_muzeum,_Tankový_den_2024,_ukázky,_Hetzer,_obr01.jpg](https://commons.wikimedia.org/wiki/File:Le%C5%A1any_-_vojensk%C3%A9_muzeum%2C_Tankov%C3%BD_den_2024%2C_uk%C3%A1zky%2C_Hetzer%2C_obr01.jpg) |
 | heavyTank-1.jpg | Panzer III | foto trovata da Lorenzo (fonte da annotare) |
 | heavyTank-2.jpg | Panzer IV | [Panzermuseum_Munster_2010_0128_b.jpg](https://commons.wikimedia.org/wiki/File:Panzermuseum_Munster_2010_0128_b.jpg) |
 | heavyTank-3.jpg | Panther | [Bundesarchiv_Bild_183-H26258,_Panzer_V_"Panther".jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-H26258%2C_Panzer_V_%22Panther%22.jpg) |

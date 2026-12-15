@@ -10,6 +10,7 @@ export type UnitTypeId =
   | "armoredCar"
   | "lightTank"
   | "heavyTank"
+  | "tankDestroyer"
   | "artillery"
   | "antiTank"
   | "antiAircraft"
@@ -175,6 +176,25 @@ const BASE_UNIT_TYPES: Record<UnitTypeId, UnitType> = {
     cost: { goods: 500, metal: 1500, oil: 700, money: 2000, manpower: 800 },
     productionHours: 20 / 3,
     upkeepPerDay: { metal: 80, oil: 110, money: 140 },
+  },
+  tankDestroyer: {
+    id: "tankDestroyer",
+    description: "Cacciacarri (15/12/2026, idea di Lorenzo): un cannone anticarro su scafo cingolato, senza torretta o con una torretta aperta, come il Marder, lo StuG III, l'M10 e il SU-85. Segue le colonne corazzate e aspetta i carri in agguato: fortissimo contro i corazzati, soprattutto in difesa, debole contro la fanteria.",
+    building: "tankFactory",
+    name: "Cacciacarri",
+    speedKmh: 26,
+    sightKm: 15,
+    hp: 22,
+    armor: "light",
+    attack: { soft: 0.5, light: 2.5, heavy: 3.5 },
+    defense: { soft: 0.75, light: 3.5, heavy: 5 },
+    antiAir: 0.5,
+    vsShip: { attack: 0.5, defense: 0.75 },
+    vsSub: { attack: 0, defense: 0 },
+    vsBuilding: 0.25,
+    cost: { goods: 400, metal: 1100, oil: 500, money: 1500, manpower: 600 },
+    productionHours: 16 / 3,
+    upkeepPerDay: { metal: 60, oil: 90, money: 110 },
   },
   artillery: {
     id: "artillery",
