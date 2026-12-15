@@ -398,19 +398,25 @@ Al massimo 5 tipi. I valori staranno in un file di bilanciamento (`shared/src/da
 - **Terreno**: ogni armata combatte con l'effetto del terreno dove si trova (vedi "Terreno" qui sotto).
 - Non ancora: generali, morale dell'armata.
 
-Valori decisi il 25/10/2026: attacco / difesa ogni 30 minuti di combattimento, contro non corazzati, armatura leggera e armatura pesante.
+Valori rivisti il 15/12/2026 sulle schede del gioco di riferimento (livello 1, 2/3 dei suoi danni, salute uguale),
+con ritocchi storici: attacco / difesa ogni 30 minuti di combattimento, contro non corazzati, armatura leggera e
+armatura pesante. Regole che si leggono nel riferimento: le unità da difesa (fanteria, autoblindo, anticarro,
+cacciacarri, antiaeree) difendono una volta e mezza quello che attaccano, quelle d'assalto (motorizzata, carri) il
+contrario; l'artiglieria colpisce solo da lontano e a contatto quasi non si difende; tutti fanno un po' di danno a navi
+e sottomarini.
 
 | Unità | Classe | Salute | Non corazzati | Armatura leggera | Armatura pesante | Contraerea | Altro |
 |---|---|---|---|---|---|---|---|
-| Fanteria | non corazzata | 15 | 2 / 3 | 1 / 1,5 | 0,5 / 0,75 | 0,5 | edifici 0,25 |
-| Fanteria motorizzata | non corazzata | 15 | 2,5 / 3,5 | 1,25 / 1,75 | 0,75 / 1 | 0,5 | edifici 0,25 |
-| Autoblindo | armatura leggera | 12 | 4 / 2,5 | 1,75 / 1,25 | 0,75 / 0,75 | 1 | edifici 0,25 |
-| Carro leggero | armatura leggera | 20 | 3,5 / 2 | 2,5 / 2 | 1 / 0,75 | 0,5 | edifici 0,5 |
-| Carro pesante | armatura pesante | 30 | 3 / 3 | 3 / 3 | 3 / 3 | 0,5 | edifici 1; 22 km/h, 20 ore, costa il doppio del leggero |
-| Artiglieria | non corazzata | 10 | 3 / 4 | 1,5 / 3 | 1 / 2 | 0,5 | gittata 12 km, navi 1 / 1, edifici 2, morale 0,1 |
-| Anticarro | non corazzata | 10 | 1,5 / 3 | 2 / 4 | 1,5 / 4,5 | 0,5 | — |
-| Antiaerea | non corazzata | 10 | 1 / 2,5 | 0,5 / 2 | 0,5 / 2 | 4 | — |
-| Contraerea semovente | armatura leggera | 14 | 1,25 / 2 | 0,5 / 1,25 | 0,25 / 1 | 3 | 32 km/h, fabbrica di artiglieria (come la trainata, anche per la ricerca), consuma petrolio (14/12/2026) |
+| Fanteria | non corazzata | 15 | 2 / 3 | 1 / 1,5 | 0,75 / 1 | 1 | navi 0,25 / 0,5, edifici 0,25 |
+| Fanteria motorizzata | non corazzata | 18 | 4 / 2,75 | 2 / 1,25 | 1,5 / 1 | 1 | navi 1 / 0,75, edifici 0,25 |
+| Autoblindo | armatura leggera | 18 | 2,5 / 3,5 | 0,75 / 1 | 0,5 / 0,75 | 1 | esplorazione e copertura; navi 0,25 / 0,5 |
+| Carro leggero | armatura leggera | 18 | 2 / 1,5 | 3 / 2 | 1 / 0,75 | 0,25 | navi 0,5 / 0,25, edifici 0,25 |
+| Carro pesante | armatura pesante | 36 | 3 / 2,5 | 4,25 / 3,5 | 2,5 / 2 | 0,25 | il carro medio del riferimento, più forte in difesa; edifici 0,5; 22 km/h, 20 ore |
+| Cacciacarri | armatura pesante | 30 | 0,5 / 0,75 | 2,75 / 4 | 4 / 6 | 0,5 | navi 0,75 / 1 |
+| Artiglieria | non corazzata | 9 | 1,75 / 0,5 | 1,75 / 0,5 | 1,25 / 0,25 | 0,25 | gittata 12 km, navi 1,25 / 0,25, edifici 1,75, morale 0,1 |
+| Anticarro | non corazzata | 14 | 0,5 / 1 | 1,5 / 3 | 2 / 4 | 0,75 | navi 0,25 / 0,75 |
+| Antiaerea | non corazzata | 11 | 0,25 / 0,75 | 0,5 / 1 | 0,75 / 1,75 | 3,75 | navi 0,25 / 0,75 |
+| Contraerea semovente | armatura leggera | 20 | 0,75 / 1,25 | 1,5 / 3 | 0,75 / 1,75 | 3,5 | 32 km/h, fabbrica di artiglieria (come la trainata, anche per la ricerca), consuma petrolio (14/12/2026) |
 | Genio | non corazzata | 12 | 1 / 1,5 | 0,5 / 0,75 | 0,25 / 0,5 | 0,25 | edifici 1 |
 | Sanità | non corazzata | 10 | 0,5 / 1 | 0,25 / 0,5 | 0 / 0,25 | 0 | — |
 

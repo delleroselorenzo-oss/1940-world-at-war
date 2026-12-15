@@ -322,13 +322,15 @@ describe("artiglieria: tiro a distanza", () => {
   });
 
   it("controllo del fuoco: \"offensiva\" ferma la marcia quando un nemico entra a portata, poi spara", () => {
+    // Fanteria già provata: con i valori del riferimento l'artiglieria a contatto perde, deve finirla prima che arrivi.
     let game = duel(30, { fire: "offensive" });
+    game.armies.f!.units[0]!.hp = 5;
     game = order(game, { type: "move", army: "g", target: [foeAt[0] - 6 * km, foeAt[1]] });
     game = advance(game, world, 90);
     const g = game.armies.g!;
     expect(g.move).toBeNull();
     expect(g.halted).not.toBeNull();
-    expect(foeHp(game)).toBeLessThan(UNIT_TYPES.infantry.hp);
+    expect(foeHp(game)).toBeLessThan(5);
     // Distrutto il nemico, riprende la marcia e arriva.
     game = advance(game, world, 600);
     expect(game.armies.f).toBeUndefined();
