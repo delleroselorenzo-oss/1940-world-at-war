@@ -21,3 +21,21 @@ describe("nationZones", () => {
     expect(zones[0]!.at).toEqual([20, 0]);
   });
 });
+
+describe("inclinazione dei nomi", () => {
+  const chain = (dx: number, dy: number) =>
+    Array.from({ length: 5 }, (_, i) => ({ id: `P${i}`, nation: "A", center: [i * dx, i * dy] as [number, number], areaKm2: 100, neighbors: [i - 1, i + 1].filter((k) => k >= 0 && k < 5).map((k) => ({ id: `P${k}` })) }));
+  const flat = (p: [number, number]) => p;
+
+  it("segue l'asse lungo della zona, fino a 35°", () => {
+    expect(nationZones(chain(10, 3), {}, flat)[0]!.angle).toBeCloseTo(Math.atan2(3, 10));
+    expect(nationZones(chain(10, -3), {}, flat)[0]!.angle).toBeCloseTo(-Math.atan2(3, 10));
+    // Una zona in piedi (Cile): inclinata al massimo, non verticale.
+    expect(nationZones(chain(1, 20), {}, flat)[0]!.angle).toBeCloseTo((35 * Math.PI) / 180);
+  });
+
+  it("lascia dritte le zone tonde", () => {
+    const square = ["0,0", "10,0", "0,10", "10,10"].map((c, i, all) => ({ id: c, nation: "A", center: c.split(",").map(Number) as [number, number], areaKm2: 100, neighbors: all.filter((_, k) => k !== i).map((id) => ({ id })) }));
+    expect(nationZones(square, {}, flat)[0]!.angle).toBe(0);
+  });
+});
