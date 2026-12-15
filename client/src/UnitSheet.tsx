@@ -220,13 +220,13 @@ export function UnitSheet({ unit, doctrine, stock, onRecruit, onClose, level = 1
             <dd>{type.speedKmh} km/h</dd>
             <dt>Vista</dt>
             <dd>
-              {("realSightKm" in type && type.realSightKm) || type.sightKm} km{air && " · in volo"}
+              {km(type.sightKm, "realSightKm" in type ? type.realSightKm : undefined)}{air && " · in volo"}
             </dd>
             {(ship?.subDetectKm || air?.subDetectKm) && (
               <>
                 <dt>Scopre i sottomarini</dt>
                 <dd>
-                  entro {ship?.realSubDetectKm ?? ship?.subDetectKm ?? air?.subDetectKm} km{air && " · in volo"}
+                  entro {km((ship?.subDetectKm ?? air?.subDetectKm)!, ship?.realSubDetectKm)}{air && " · in volo"}
                 </dd>
               </>
             )}
@@ -234,14 +234,14 @@ export function UnitSheet({ unit, doctrine, stock, onRecruit, onClose, level = 1
               <>
                 <dt>Gittata</dt>
                 <dd>
-                  {ground.realRangeKm ?? ground.rangeKm} km · spara da ferma, dopo {COMBAT.setupMinutes} minuti di messa in batteria
+                  {km(ground.rangeKm, ground.realRangeKm)} · spara da ferma, dopo {COMBAT.setupMinutes} minuti di messa in batteria
                 </dd>
               </>
             )}
             {ship && (
               <>
                 <dt>Gittata</dt>
-                <dd>{ship.rangeKm ? `${ship.realRangeKm ?? ship.rangeKm} km` : "solo da vicino"}</dd>
+                <dd>{ship.rangeKm ? km(ship.rangeKm, ship.realRangeKm) : "solo da vicino"}</dd>
               </>
             )}
             {air && (
@@ -327,4 +327,10 @@ export function UnitSheet({ unit, doctrine, stock, onRecruit, onClose, level = 1
       </article>
     </div>
   );
+}
+
+/** Distanza sulla mappa (quella che conta in gioco, allungata dalla scala di gioco), con quella vera tra parentesi. */
+function km(game: number, real?: number): string {
+  const g = `${Math.round(game)} km`;
+  return real && real !== game ? `${g} (veri ${String(real).replace(".", ",")})` : g;
 }

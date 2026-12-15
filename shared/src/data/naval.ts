@@ -51,7 +51,7 @@ const BASE_SHIP_TYPES: Record<ShipTypeId, ShipType> = {
     building: "shipyard",
     description: "Invisibile in immersione: lo scoprono solo i cacciatorpediniere vicini e gli aerei, oppure quando attacca. Affonda le navi e i convogli e taglia le importazioni via mare. Come i Type VII e i classe Ščuka.",
     speedKmh: 25,
-    sightKm: 15,
+    sightKm: 17.5,
     hp: 18,
     vsShip: { attack: 6.5, defense: 6.5 },
     vsSub: { attack: 3, defense: 3 },
