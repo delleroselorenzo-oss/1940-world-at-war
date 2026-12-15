@@ -17,6 +17,7 @@ import {
   isSupportLine,
   RESEARCH,
   unitStrength,
+  maxLevelOf,
   modelName,
   type DoctrineId,
   productionHoursAt,
@@ -44,6 +45,10 @@ interface UnitSheetProps {
   onClose(): void;
   /** Livello dell'unità (ricerca): attacco, difesa, vita, costo e tempo di quel livello. Assente = 1. */
   level?: number;
+  /** Mostra accanto ai valori quanto guadagnano rispetto al livello prima (pannello Ricerca). */
+  compare?: boolean;
+  /** Frecce per passare al livello prima o dopo (pannello Ricerca). */
+  onLevel?(level: number): void;
 }
 
 /** Riga della tabella di combattimento: bersaglio, attacco, difesa (null = non ancora definito). */
@@ -62,7 +67,7 @@ const percent = (factor: number) => {
   return p === 0 ? "—" : `${p > 0 ? "+" : "−"}${Math.abs(p)}%`;
 };
 
-export function UnitSheet({ unit, doctrine, stock, onRecruit, onClose, level = 1 }: UnitSheetProps) {
+export function UnitSheet({ unit, doctrine, stock, onRecruit, onClose, level = 1, compare = false, onLevel }: UnitSheetProps) {
   const image = unitImageUrl(doctrine, unit, level);
   const model = modelName(doctrine, unit, level);
   useEffect(() => {
@@ -107,10 +112,26 @@ export function UnitSheet({ unit, doctrine, stock, onRecruit, onClose, level = 1
         ["Morale della provincia", air!.moraleDamage ?? null, null],
       ];
   const strength = unitStrength({ type: unit, level });
+  const before = level > 1 ? unitStrength({ type: unit, level: level - 1 }) : strength;
   const support = isSupportLine(unit);
+  const top = maxLevelOf(unit);
+  const round = (n: number) => (Math.round(n * 100) / 100).toLocaleString("it-IT");
+  /** Guadagno sul livello prima, se la scheda confronta e c'è. */
+  const gain = (n: number, factor = 1) =>
+    compare && level > 1 && (strength - before) * n * factor > 0.004 ? <span className="gain">+{round((strength - before) * n * factor)}</span> : null;
   // Il livello rafforza i danni, non i punti di morale tolti.
   const value = (n: number | null, label = "") =>
-    n ? (Math.round(n * (label.startsWith("Morale") ? 1 : strength) * 100) / 100).toLocaleString("it-IT") : "—";
+    n ? (
+      label.startsWith("Morale") ? (
+        round(n)
+      ) : (
+        <>
+          {round(n * strength)} {gain(n)}
+        </>
+      )
+    ) : (
+      "—"
+    );
 
   return (
     <div className="sheet-backdrop" onClick={onClose}>
@@ -123,15 +144,28 @@ export function UnitSheet({ unit, doctrine, stock, onRecruit, onClose, level = 1
               · {model ? `${model}, ` : ""}livello {level}
             </span>
           </h2>
-          <button className="icon-button" onClick={onClose} aria-label="Chiudi">
-            ×
-          </button>
+          <span className="sheet-header-actions">
+            {onLevel && (
+              <>
+                <button className="icon-button" disabled={level <= 1} onClick={() => onLevel(level - 1)} aria-label="Livello prima" title="Livello prima">
+                  ‹
+                </button>
+                <button className="icon-button" disabled={level >= top} onClick={() => onLevel(level + 1)} aria-label="Prossimo livello" title="Prossimo livello">
+                  ›
+                </button>
+              </>
+            )}
+            <button className="icon-button" onClick={onClose} aria-label="Chiudi">
+              ×
+            </button>
+          </span>
         </header>
         <div className="sheet-body">
           <div className="sheet-image" aria-hidden>
             {image ? <img src={image} alt="" /> : "Immagine in arrivo"}
           </div>
           <p>{type.description}</p>
+          {compare && level > 1 && !support && <p className="small">In verde quanto guadagna rispetto al livello {level - 1}.</p>}
           {support && level > 1 && (
             <p className="small">
               Livello {level}: {ground?.role === "medic" ? "cura" : "lavora"} il {Math.round(RESEARCH.supportPerLevel * (level - 1) * 100)}% più in fretta
@@ -179,7 +213,9 @@ export function UnitSheet({ unit, doctrine, stock, onRecruit, onClose, level = 1
               </>
             )}
             <dt>Punti vita</dt>
-            <dd>{Math.round(type.hp * strength * 100) / 100}</dd>
+            <dd>
+              {round(type.hp * strength)} {gain(type.hp)}
+            </dd>
             <dt>Velocità</dt>
             <dd>{type.speedKmh} km/h</dd>
             <dt>Vista</dt>
