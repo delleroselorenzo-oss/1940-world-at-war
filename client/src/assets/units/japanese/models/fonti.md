@@ -18,7 +18,7 @@ da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 | motorized-5.jpg | Type 4 Ho-Ro | [四式自走砲.jpg](https://commons.wikimedia.org/wiki/File:%E5%9B%9B%E5%BC%8F%E8%87%AA%E8%B5%B0%E7%A0%B2.jpg) |
 | armoredCar-1.jpg | Vickers Crossley | [Vickers_Crossley_armored_car_in_Shanghai.jpg](https://commons.wikimedia.org/wiki/File:Vickers_Crossley_armored_car_in_Shanghai.jpg) |
 | armoredCar-2.jpg | Type 92 Jyu-Sokosha | [Type_92_Iju_Sokosha_Tankette.jpg](https://commons.wikimedia.org/wiki/File:Type_92_Iju_Sokosha_Tankette.jpg) |
-| armoredCar-3.jpg | Type 94 tankette | [IJA_TK_Tankette_Display_at_Armor_School_History_Museum_20130302b.JPG](https://commons.wikimedia.org/wiki/File:IJA_TK_Tankette_Display_at_Armor_School_History_Museum_20130302b.JPG) |
+| armoredCar-3.jpg | Type 94 tankette | [Type_94_tankette_late_model.jpg](https://commons.wikimedia.org/wiki/File:Type_94_tankette_late_model.jpg) |
 | armoredCar-4.jpg | Type 97 Te-Ke | [Type_97_(AWM_P00001-361).jpg](https://commons.wikimedia.org/wiki/File:Type_97_%28AWM_P00001-361%29.jpg) |
 | armoredCar-5.jpg | Type 2 Ho-I | [Ｔype_2_Ho-I_gun_tank.jpg](https://commons.wikimedia.org/wiki/File:%EF%BC%B4ype_2_Ho-I_gun_tank.jpg) |
 | lightTank-1.jpg | Ha-Go | foto trovata da Lorenzo (fonte da annotare) |
@@ -44,12 +44,12 @@ da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 | tankDestroyer-2.jpg | Ho-Ni III | [Type_3_Ho-Ni_III.jpg](https://commons.wikimedia.org/wiki/File:Type_3_Ho-Ni_III.jpg) |
 | antiAircraft-1.jpg | Type 88 75 mm | foto trovata da Lorenzo (fonte da annotare) |
 | antiAircraft-2.jpg | Type 98 20 mm | [Type_98_Japanese_20_mm_anti-aircraft_gun_-_Beijing_Museum.jpg](https://commons.wikimedia.org/wiki/File:Type_98_Japanese_20_mm_anti-aircraft_gun_-_Beijing_Museum.jpg) |
-| antiAircraft-3.jpg | Type 96 25 mm | [Type_96_25_mm_MPG-AA-AT.jpg](https://commons.wikimedia.org/wiki/File:Type_96_25_mm_MPG-AA-AT.jpg) |
+| antiAircraft-3.jpg | Type 96 25 mm | [Japanese_25mm_dual_mount_anti-aircraft_gun_-_Guam.jpg](https://commons.wikimedia.org/wiki/File:Japanese_25mm_dual_mount_anti-aircraft_gun_-_Guam.jpg) |
 | antiAircraft-4.jpg | Type 99 88 mm | [Type_99_88mm_AA.jpg](https://commons.wikimedia.org/wiki/File:Type_99_88mm_AA.jpg) |
 | antiAircraft-5.jpg | Type 3 12 cm | [Type_3_120_mm_aa-gun.jpg](https://commons.wikimedia.org/wiki/File:Type_3_120_mm_aa-gun.jpg) |
 | mobileAntiAir-1.jpg | Toyota KB con Type 98 20 mm | foto trovata da Lorenzo (fonte da annotare) |
 | mobileAntiAir-2.jpg | Isuzu Type 94 con 25 mm | [Jap_type_98_20_mm_flak_auf_typ_94_6rad_einsatzbereit.jpg](https://commons.wikimedia.org/wiki/File:Jap_type_98_20_mm_flak_auf_typ_94_6rad_einsatzbereit.jpg) |
-| mobileAntiAir-3.jpg | Ho-Ki contraereo | [Type_1_Armored_Car_Ho-Ki,_manchuria_1944.jpg](https://commons.wikimedia.org/wiki/File:Type_1_Armored_Car_Ho-Ki%2C_manchuria_1944.jpg) |
+| mobileAntiAir-3.jpg | Ho-Ki contraereo | [Type_1_Ho-Ki,_China,_1945.jpg](https://commons.wikimedia.org/wiki/File:Type_1_Ho-Ki%2C_China%2C_1945.jpg) |
 | mobileAntiAir-4.jpg | Semicingolato Type 98 | foto trovata da Lorenzo (fonte da annotare) |
 | mobileAntiAir-5.jpg | Ta-Se (prototipo) | [Type_98_Ta-Se_SPAAG.jpg](https://commons.wikimedia.org/wiki/File:Type_98_Ta-Se_SPAAG.jpg) |
 | engineer-1.jpg | Lanciafiamme Type 93 | [Type_93_flamethrower.jpg](https://commons.wikimedia.org/wiki/File:Type_93_flamethrower.jpg) |

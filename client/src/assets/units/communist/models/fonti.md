@@ -8,8 +8,8 @@ da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 |---|---|---|
 | infantry-1.jpg | Mosin–Nagant | foto trovata da Lorenzo (fonte da annotare) |
 | infantry-2.jpg | DP-27 | [Machine_gun_DP_MON.jpg](https://commons.wikimedia.org/wiki/File:Machine_gun_DP_MON.jpg) |
-| infantry-3.jpg | SVT-40 | [Tokarew_SWT40_noBG.png](https://commons.wikimedia.org/wiki/File:Tokarew_SWT40_noBG.png) |
-| infantry-4.jpg | PPSh-41 | [PPSh-41_from_soviet.jpg](https://commons.wikimedia.org/wiki/File:PPSh-41_from_soviet.jpg) |
+| infantry-3.jpg | SVT-40 | [RIAN_archive_613474_Red_Army_men_attacking.jpg](https://commons.wikimedia.org/wiki/File:RIAN_archive_613474_Red_Army_men_attacking.jpg) |
+| infantry-4.jpg | PPSh-41 | [Bundesarchiv_Bild_183-E0406-0022-011,_Russland,_deutscher_Kriegsgefangener.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-E0406-0022-011%2C_Russland%2C_deutscher_Kriegsgefangener.jpg) |
 | infantry-5.jpg | PPS-43 | [PPS-43_noBG.png](https://commons.wikimedia.org/wiki/File:PPS-43_noBG.png) |
 | motorized-1.jpg | GAZ-AA | foto trovata da Lorenzo (fonte da annotare) |
 | motorized-2.jpg | GAZ-AAA | [ГАЗ-ААА_во_Владивостоке_ф1.JPG](https://commons.wikimedia.org/wiki/File:%D0%93%D0%90%D0%97-%D0%90%D0%90%D0%90_%D0%B2%D0%BE_%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%B2%D0%BE%D1%81%D1%82%D0%BE%D0%BA%D0%B5_%D1%841.JPG) |
@@ -19,10 +19,10 @@ da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 | armoredCar-1.jpg | FAI | foto trovata da Lorenzo (fonte da annotare) |
 | armoredCar-2.jpg | BA-20 | [BA-20_1938_during_"ProDvizhanie_2025".jpg](https://commons.wikimedia.org/wiki/File:BA-20_1938_during_%22ProDvizhanie_2025%22.jpg) |
 | armoredCar-3.jpg | BA-6 | [Бронеавтомобиль_БА-6_-_МВСВ-2008_02.jpg](https://commons.wikimedia.org/wiki/File:%D0%91%D1%80%D0%BE%D0%BD%D0%B5%D0%B0%D0%B2%D1%82%D0%BE%D0%BC%D0%BE%D0%B1%D0%B8%D0%BB%D1%8C_%D0%91%D0%90-6_-_%D0%9C%D0%92%D0%A1%D0%92-2008_02.jpg) |
-| armoredCar-4.jpg | BA-10 | [Ba10_parola_1.jpg](https://commons.wikimedia.org/wiki/File:Ba10_parola_1.jpg) |
+| armoredCar-4.jpg | BA-10 | [Советский_бронеавтомобиль_БА-10_на_площади_Павших_Борцов_в_Сталинграде.jpg](https://commons.wikimedia.org/wiki/File:%D0%A1%D0%BE%D0%B2%D0%B5%D1%82%D1%81%D0%BA%D0%B8%D0%B9_%D0%B1%D1%80%D0%BE%D0%BD%D0%B5%D0%B0%D0%B2%D1%82%D0%BE%D0%BC%D0%BE%D0%B1%D0%B8%D0%BB%D1%8C_%D0%91%D0%90-10_%D0%BD%D0%B0_%D0%BF%D0%BB%D0%BE%D1%89%D0%B0%D0%B4%D0%B8_%D0%9F%D0%B0%D0%B2%D1%88%D0%B8%D1%85_%D0%91%D0%BE%D1%80%D1%86%D0%BE%D0%B2_%D0%B2_%D0%A1%D1%82%D0%B0%D0%BB%D0%B8%D0%BD%D0%B3%D1%80%D0%B0%D0%B4%D0%B5.jpg) |
 | armoredCar-5.jpg | BA-64 | [BA-64_in_Nizhny_Novgorod_Kremlin.JPG](https://commons.wikimedia.org/wiki/File:BA-64_in_Nizhny_Novgorod_Kremlin.JPG) |
 | lightTank-1.jpg | T-26 | foto trovata da Lorenzo (fonte da annotare) |
-| lightTank-2.jpg | BT-7 | [BT-7_Verkhnyaya_Pyshma.jpeg](https://commons.wikimedia.org/wiki/File:BT-7_Verkhnyaya_Pyshma.jpeg) |
+| lightTank-2.jpg | BT-7 | [Niemiecko_-_radziecka_linia_demarkacyjna_(2-4233).jpg](https://commons.wikimedia.org/wiki/File:Niemiecko_-_radziecka_linia_demarkacyjna_%282-4233%29.jpg) |
 | lightTank-3.jpg | T-60 | [T-60_‘A_-_2317’_-_Patriot_Museum,_Kubinka_(24524755458).jpg](https://commons.wikimedia.org/wiki/File:T-60_%E2%80%98A_-_2317%E2%80%99_-_Patriot_Museum%2C_Kubinka_%2824524755458%29.jpg) |
 | lightTank-4.jpg | T-70 | [T-70,_technical_museum,_Togliatti-1.jpg](https://commons.wikimedia.org/wiki/File:T-70%2C_technical_museum%2C_Togliatti-1.jpg) |
 | lightTank-5.jpg | T-80 | [T-80_Light_Tank_‘80’_(37011506804).jpg](https://commons.wikimedia.org/wiki/File:T-80_Light_Tank_%E2%80%9880%E2%80%99_%2837011506804%29.jpg) |
@@ -30,12 +30,12 @@ da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 | heavyTank-2.jpg | KV-1 | [КВ-1_у_диорамы_«Прорыв_блокады_Ленинграда»._Вид_спереди-справа.JPG](https://commons.wikimedia.org/wiki/File:%D0%9A%D0%92-1_%D1%83_%D0%B4%D0%B8%D0%BE%D1%80%D0%B0%D0%BC%D1%8B_%C2%AB%D0%9F%D1%80%D0%BE%D1%80%D1%8B%D0%B2_%D0%B1%D0%BB%D0%BE%D0%BA%D0%B0%D0%B4%D1%8B_%D0%9B%D0%B5%D0%BD%D0%B8%D0%BD%D0%B3%D1%80%D0%B0%D0%B4%D0%B0%C2%BB._%D0%92%D0%B8%D0%B4_%D1%81%D0%BF%D0%B5%D1%80%D0%B5%D0%B4%D0%B8-%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%B0.JPG) |
 | heavyTank-3.jpg | T-34 | [Tank_T-34.JPG](https://commons.wikimedia.org/wiki/File:Tank_T-34.JPG) |
 | heavyTank-4.jpg | KV-85 | foto trovata da Lorenzo (fonte da annotare) |
-| heavyTank-5.jpg | IS-2 | [Меморіальний_комплекс_«Сапун-гора»2.JPG](https://commons.wikimedia.org/wiki/File:%D0%9C%D0%B5%D0%BC%D0%BE%D1%80%D1%96%D0%B0%D0%BB%D1%8C%D0%BD%D0%B8%D0%B9_%D0%BA%D0%BE%D0%BC%D0%BF%D0%BB%D0%B5%D0%BA%D1%81_%C2%AB%D0%A1%D0%B0%D0%BF%D1%83%D0%BD-%D0%B3%D0%BE%D1%80%D0%B0%C2%BB2.JPG) |
+| heavyTank-5.jpg | IS-2 | [Танки_ИС-2_у_Рейхстага.jpg](https://commons.wikimedia.org/wiki/File:%D0%A2%D0%B0%D0%BD%D0%BA%D0%B8_%D0%98%D0%A1-2_%D1%83_%D0%A0%D0%B5%D0%B9%D1%85%D1%81%D1%82%D0%B0%D0%B3%D0%B0.jpg) |
 | artillery-1.jpg | Cannone M1902/30 | [76.2_mm_divisional_gun_M1902-30_L40_2.jpg](https://commons.wikimedia.org/wiki/File:76.2_mm_divisional_gun_M1902-30_L40_2.jpg) |
 | artillery-2.jpg | Obice M1910/30 | [122mm_model_10_30_helsinki_1.jpg](https://commons.wikimedia.org/wiki/File:122mm_model_10_30_helsinki_1.jpg) |
 | artillery-3.jpg | Obice M-30 | [VDVHistorymuseum-21.jpg](https://commons.wikimedia.org/wiki/File:VDVHistorymuseum-21.jpg) |
 | artillery-4.jpg | ML-20 | [Smolensk-War-Museum-39.jpg](https://commons.wikimedia.org/wiki/File:Smolensk-War-Museum-39.jpg) |
-| artillery-5.jpg | Katjuša | [Katyusha_Rocket_Launcher_-_Artillery_Museum_-_St._Petersburg_-_Russia.jpg](https://commons.wikimedia.org/wiki/File:Katyusha_Rocket_Launcher_-_Artillery_Museum_-_St._Petersburg_-_Russia.jpg) |
+| artillery-5.jpg | Katjuša | [RIAN_archive_303890_A_battery_of_Katyusha_during_the_1941-1945_Great_Patriotic_War.jpg](https://commons.wikimedia.org/wiki/File:RIAN_archive_303890_A_battery_of_Katyusha_during_the_1941-1945_Great_Patriotic_War.jpg) |
 | antiTank-1.jpg | 53-K | foto trovata da Lorenzo (fonte da annotare) |
 | antiTank-2.jpg | M-42 | [45_mm_anti-tank_gun_M1942_(M-42)_Museum_on_Sapun_Mountain_Sevastopol_1.jpg](https://commons.wikimedia.org/wiki/File:45_mm_anti-tank_gun_M1942_%28M-42%29_Museum_on_Sapun_Mountain_Sevastopol_1.jpg) |
 | antiTank-3.jpg | ZiS-2 | [Zis2_nn.jpg](https://commons.wikimedia.org/wiki/File:Zis2_nn.jpg) |
@@ -53,9 +53,9 @@ da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 | mobileAntiAir-5.jpg | ZSU-57-2 (prototipo) | [ZSU-57-2_Hun_2010_02.jpg](https://commons.wikimedia.org/wiki/File:ZSU-57-2_Hun_2010_02.jpg) |
 | engineer-1.jpg | OT-130 | foto trovata da Lorenzo (fonte da annotare) |
 | engineer-2.jpg | Lanciafiamme ROKS-2 | [ROKS-2_flamethrower.JPG](https://commons.wikimedia.org/wiki/File:ROKS-2_flamethrower.JPG) |
-| engineer-3.jpg | OT-34 | [Tank_T-34.JPG](https://commons.wikimedia.org/wiki/File:Tank_T-34.JPG) |
+| engineer-3.jpg | OT-34 | [Советские_танки_Т-34_на_улице_населенного_пункта_на_Керченском_полуострове_2.jpg](https://commons.wikimedia.org/wiki/File:%D0%A1%D0%BE%D0%B2%D0%B5%D1%82%D1%81%D0%BA%D0%B8%D0%B5_%D1%82%D0%B0%D0%BD%D0%BA%D0%B8_%D0%A2-34_%D0%BD%D0%B0_%D1%83%D0%BB%D0%B8%D1%86%D0%B5_%D0%BD%D0%B0%D1%81%D0%B5%D0%BB%D0%B5%D0%BD%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BF%D1%83%D0%BD%D0%BA%D1%82%D0%B0_%D0%BD%D0%B0_%D0%9A%D0%B5%D1%80%D1%87%D0%B5%D0%BD%D1%81%D0%BA%D0%BE%D0%BC_%D0%BF%D0%BE%D0%BB%D1%83%D0%BE%D1%81%D1%82%D1%80%D0%BE%D0%B2%D0%B5_2.jpg) |
 | medic-1.jpg | Ambulanza GAZ-55 | foto trovata da Lorenzo (fonte da annotare) |
-| medic-2.jpg | Po-2 sanitario | [Polikarpov_Po-2_28_(G-BSSY)_(6740751017).jpg](https://commons.wikimedia.org/wiki/File:Polikarpov_Po-2_28_%28G-BSSY%29_%286740751017%29.jpg) |
+| medic-2.jpg | Po-2 sanitario | [Бойцы_во_время_переноса_раненого_на_борт_многоцелевого_самолета_У-2.jpg](https://commons.wikimedia.org/wiki/File:%D0%91%D0%BE%D0%B9%D1%86%D1%8B_%D0%B2%D0%BE_%D0%B2%D1%80%D0%B5%D0%BC%D1%8F_%D0%BF%D0%B5%D1%80%D0%B5%D0%BD%D0%BE%D1%81%D0%B0_%D1%80%D0%B0%D0%BD%D0%B5%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BD%D0%B0_%D0%B1%D0%BE%D1%80%D1%82_%D0%BC%D0%BD%D0%BE%D0%B3%D0%BE%D1%86%D0%B5%D0%BB%D0%B5%D0%B2%D0%BE%D0%B3%D0%BE_%D1%81%D0%B0%D0%BC%D0%BE%D0%BB%D0%B5%D1%82%D0%B0_%D0%A3-2.jpg) |
 | medic-3.jpg | Li-2 sanitario | [Ps-84-nowarra135.jpg](https://commons.wikimedia.org/wiki/File:Ps-84-nowarra135.jpg) |
 | fighter-1.jpg | I-15 | foto trovata da Lorenzo (fonte da annotare) |
 | fighter-2.jpg | I-16 | [Soviet_I-16,_Navy_aviation.jpg](https://commons.wikimedia.org/wiki/File:Soviet_I-16%2C_Navy_aviation.jpg) |

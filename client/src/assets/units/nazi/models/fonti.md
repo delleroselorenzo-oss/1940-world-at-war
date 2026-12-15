@@ -8,9 +8,9 @@ da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 |---|---|---|
 | infantry-1.jpg | Karabiner 98k | foto trovata da Lorenzo (fonte da annotare) |
 | infantry-2.jpg | MG 34 | [German MG 34 b.jpg](https://commons.wikimedia.org/wiki/File:German%20MG%2034%20b.jpg) |
-| infantry-3.jpg | MP 40 | [MP_40_AYF_2.JPG](https://commons.wikimedia.org/wiki/File:MP_40_AYF_2.JPG) |
+| infantry-3.jpg | MP 40 | [Bundesarchiv_Bild_101I-198-1394-06A,_Russland,_Soldat_mit_MP.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-198-1394-06A%2C_Russland%2C_Soldat_mit_MP.jpg) |
 | infantry-4.jpg | MG 42 | [MG42-1.jpg](https://commons.wikimedia.org/wiki/File:MG42-1.jpg) |
-| infantry-5.jpg | StG 44 | [Sturmgewehr44_noBG.jpg](https://commons.wikimedia.org/wiki/File:Sturmgewehr44_noBG.jpg) |
+| infantry-5.jpg | StG 44 | [Bundesarchiv_Bild_183-1985-0104-501,_Ardennenoffensive,_Grenadiere_in_Luxemburg.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-1985-0104-501%2C_Ardennenoffensive%2C_Grenadiere_in_Luxemburg.jpg) |
 | motorized-1.jpg | Krupp Protze | foto trovata da Lorenzo (fonte da annotare) |
 | motorized-2.jpg | Opel Blitz | [Bundesarchiv_Bild_101I-303-0554-24,_Italien,_Soldaten_auf_LKW_Opel-Blitz.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-303-0554-24%2C_Italien%2C_Soldaten_auf_LKW_Opel-Blitz.jpg) |
 | motorized-3.jpg | Fiat 626 | [Fiat_626_NM,_Pritsche_und_Plane.jpg](https://commons.wikimedia.org/wiki/File:Fiat_626_NM%2C_Pritsche_und_Plane.jpg) |
@@ -22,25 +22,25 @@ da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 | armoredCar-4.jpg | AB 41 | [Autoblinda-AB-41-haugh-1.jpg](https://commons.wikimedia.org/wiki/File:Autoblinda-AB-41-haugh-1.jpg) |
 | armoredCar-5.jpg | Sd.Kfz. 234 Puma | [Sd.Kfz_234-2_front-diagonal_view.jpg](https://commons.wikimedia.org/wiki/File:Sd.Kfz_234-2_front-diagonal_view.jpg) |
 | lightTank-1.jpg | Panzer I | foto trovata da Lorenzo (fonte da annotare) |
-| lightTank-2.jpg | Panzer II | [Panzer_II_Saumur.JPG](https://commons.wikimedia.org/wiki/File:Panzer_II_Saumur.JPG) |
+| lightTank-2.jpg | Panzer II | [Bundesarchiv_Bild_101I-783-0110-12,_Nordafrika,_Panzer_II,_Kraftfahrzeuge.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-783-0110-12%2C_Nordafrika%2C_Panzer_II%2C_Kraftfahrzeuge.jpg) |
 | lightTank-3.jpg | L6/40 | [Fiat_L6_40_05.jpg](https://commons.wikimedia.org/wiki/File:Fiat_L6_40_05.jpg) |
 | lightTank-4.jpg | Panzer 38(t) | [Panzer_38(t)_Ausf._S.jpg](https://commons.wikimedia.org/wiki/File:Panzer_38%28t%29_Ausf._S.jpg) |
 | lightTank-5.jpg | Panzer II Luchs | da trovare |
 | tankDestroyer-4.jpg | Hetzer | [Lešany_-_vojenské_muzeum,_Tankový_den_2024,_ukázky,_Hetzer,_obr01.jpg](https://commons.wikimedia.org/wiki/File:Le%C5%A1any_-_vojensk%C3%A9_muzeum%2C_Tankov%C3%BD_den_2024%2C_uk%C3%A1zky%2C_Hetzer%2C_obr01.jpg) |
 | heavyTank-1.jpg | Panzer III | foto trovata da Lorenzo (fonte da annotare) |
-| heavyTank-2.jpg | Panzer IV | [Panzermuseum_Munster_2010_0128_b.jpg](https://commons.wikimedia.org/wiki/File:Panzermuseum_Munster_2010_0128_b.jpg) |
+| heavyTank-2.jpg | Panzer IV | [Duitse_Panzerkampfwagen_IV,_Ausführung_D,_van_9._Panzerdivision_tijdens_de_opmars_in_mei_1940_2000-336-001.jpg](https://commons.wikimedia.org/wiki/File:Duitse_Panzerkampfwagen_IV%2C_Ausf%C3%BChrung_D%2C_van_9._Panzerdivision_tijdens_de_opmars_in_mei_1940_2000-336-001.jpg) |
 | heavyTank-3.jpg | Panther | [Bundesarchiv_Bild_183-H26258,_Panzer_V_"Panther".jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-H26258%2C_Panzer_V_%22Panther%22.jpg) |
 | heavyTank-4.jpg | Tiger I | [Bundesarchiv_Bild_101I-299-1805-16,_Nordfrankreich,_Panzer_VI_(Tiger_I).2.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-299-1805-16%2C_Nordfrankreich%2C_Panzer_VI_%28Tiger_I%29.2.jpg) |
 | heavyTank-5.jpg | Tiger II | [Bundesarchiv_Bild_101I-721-0398-21A,_Frankreich,_Panzer_VI_(Tiger_II,_Königstiger).jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-721-0398-21A%2C_Frankreich%2C_Panzer_VI_%28Tiger_II%2C_K%C3%B6nigstiger%29.jpg) |
 | artillery-1.jpg | 7,5 cm leIG 18 | [Bundesarchiv_Bild_101I-219-0594-33,_Russland-Mitte-Süd,_Infanteriegeschütz.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-219-0594-33%2C_Russland-Mitte-S%C3%BCd%2C_Infanteriegesch%C3%BCtz.jpg) |
-| artillery-2.jpg | 10.5 cm leFH 18 | [10.5_cm_leFH_18_MWP_04.jpg](https://commons.wikimedia.org/wiki/File:10.5_cm_leFH_18_MWP_04.jpg) |
+| artillery-2.jpg | 10.5 cm leFH 18 | [Bundesarchiv_Bild_101I-785-0275-39,_Nordafrika,_leichte_Feldhaubitze_in_Feuerstellung.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-785-0275-39%2C_Nordafrika%2C_leichte_Feldhaubitze_in_Feuerstellung.jpg) |
 | artillery-3.jpg | Obice da 75/18 | [Obice_da_75-18_modello_34_Herakleion.jpg](https://commons.wikimedia.org/wiki/File:Obice_da_75-18_modello_34_Herakleion.jpg) |
 | artillery-4.jpg | 15 cm sFH 18 | [150mm_sFH18_howitzer_base_borden_1.jpg](https://commons.wikimedia.org/wiki/File:150mm_sFH18_howitzer_base_borden_1.jpg) |
 | artillery-5.jpg | 17 cm Kanone 18 | [Ciężka_armata_niemiecka_-_K_18_kal._170_mm_Morserlafette_na_froncie_pod_Nettuno_-_Anzio_(2-2187).jpg](https://commons.wikimedia.org/wiki/File:Ci%C4%99%C5%BCka_armata_niemiecka_-_K_18_kal._170_mm_Morserlafette_na_froncie_pod_Nettuno_-_Anzio_%282-2187%29.jpg) |
 | antiTank-1.jpg | 3.7 cm Pak 36 | [Bundesarchiv_Bild_101I-299-1831-26,_Nordfrankreich,_Soldaten_mit_Geschütz.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-299-1831-26%2C_Nordfrankreich%2C_Soldaten_mit_Gesch%C3%BCtz.jpg) |
 | antiTank-2.jpg | Cannone da 47/32 | [47mm_47-32_anti_tank_gun_cfb_borden_1.jpg](https://commons.wikimedia.org/wiki/File:47mm_47-32_anti_tank_gun_cfb_borden_1.jpg) |
 | antiTank-3.jpg | 5 cm Pak 38 | [Bundesarchiv_Bild_101I-549-0743-13A,_Tunesien,_Soldaten_mit_Pak_38.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-549-0743-13A%2C_Tunesien%2C_Soldaten_mit_Pak_38.jpg) |
-| antiTank-4.jpg | 7.5 cm Pak 40 | [Heeresgeschichtliches_Museum_Wien_7,5cm_PaK_40.jpg](https://commons.wikimedia.org/wiki/File:Heeresgeschichtliches_Museum_Wien_7%2C5cm_PaK_40.jpg) |
+| antiTank-4.jpg | 7.5 cm Pak 40 | [Bundesarchiv_Bild_183-J16445,_Bosnien,_Pak_im_Einatz_gegen_Partisanen.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-J16445%2C_Bosnien%2C_Pak_im_Einatz_gegen_Partisanen.jpg) |
 | antiTank-5.jpg | 8.8 cm Pak 43 | [Bundesarchiv_Bild_101I-698-0038-07,_Russland,_8,8cm_Pak.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-698-0038-07%2C_Russland%2C_8%2C8cm_Pak.jpg) |
 | antiAircraft-1.jpg | 2 cm FlaK 30 | foto trovata da Lorenzo (fonte da annotare) |
 | antiAircraft-2.jpg | 3,7 cm FlaK | [Bundesarchiv_Bild_101I-478-2162-26,_Italien,_Flak.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-478-2162-26%2C_Italien%2C_Flak.jpg) |
@@ -53,7 +53,7 @@ da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 | mobileAntiAir-4.jpg | Wirbelwind | [Flakpanzer_IV_Wirbelwind_prototype.jpg](https://commons.wikimedia.org/wiki/File:Flakpanzer_IV_Wirbelwind_prototype.jpg) |
 | mobileAntiAir-5.jpg | Ostwind | [Ostwind.jpg](https://commons.wikimedia.org/wiki/File:Ostwind.jpg) |
 | engineer-1.jpg | Lanciafiamme 35 | [German_soldier_with_flamethrower_c1941.jpg](https://commons.wikimedia.org/wiki/File:German_soldier_with_flamethrower_c1941.jpg) |
-| engineer-2.jpg | Goliath | [Sdkfz302elektr.jpg](https://commons.wikimedia.org/wiki/File:Sdkfz302elektr.jpg) |
+| engineer-2.jpg | Goliath | [Bundesarchiv_Bild_146-1980-053-53,_Sprengpanzer_"Goliath".jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_146-1980-053-53%2C_Sprengpanzer_%22Goliath%22.jpg) |
 | engineer-3.jpg | Borgward IV | [Schwerer_Sprengladungsträger_Borgward_IV_Panzermuseum_Munster.jpg](https://commons.wikimedia.org/wiki/File:Schwerer_Sprengladungstr%C3%A4ger_Borgward_IV_Panzermuseum_Munster.jpg) |
 | medic-1.jpg | Ambulanza Steyr 1500 | foto trovata da Lorenzo (fonte da annotare) |
 | medic-2.jpg | Ambulanza L3000 | [Bundesarchiv_Bild_101I-177-1451-19A,_Griechenland,_LKW_mit_Kastenaufbau.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-177-1451-19A%2C_Griechenland%2C_LKW_mit_Kastenaufbau.jpg) |

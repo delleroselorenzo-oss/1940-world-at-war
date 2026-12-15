@@ -7,55 +7,55 @@ da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 | File | Modello | Foto su Commons |
 |---|---|---|
 | infantry-1.jpg | Lee–Enfield | foto trovata da Lorenzo (fonte da annotare) |
-| infantry-2.jpg | Bren | [Bren_wog.jpg](https://commons.wikimedia.org/wiki/File:Bren_wog.jpg) |
+| infantry-2.jpg | Bren | [Allied_Forces_in_the_United_Kingdom_1939-45_H11120.jpg](https://commons.wikimedia.org/wiki/File:Allied_Forces_in_the_United_Kingdom_1939-45_H11120.jpg) |
 | infantry-3.jpg | M1 Garand | [M1_Garand_rifle_USA_noBG_new.png](https://commons.wikimedia.org/wiki/File:M1_Garand_rifle_USA_noBG_new.png) |
-| infantry-4.jpg | Thompson | [Campbell_Thompson.jpg](https://commons.wikimedia.org/wiki/File:Campbell_Thompson.jpg) |
+| infantry-4.jpg | Thompson | [Corporal,_East_Surrey_Regiment_1940.jpg](https://commons.wikimedia.org/wiki/File:Corporal%2C_East_Surrey_Regiment_1940.jpg) |
 | infantry-5.jpg | Bazooka M1 | [Soldier_with_Bazooka_M1.jpg](https://commons.wikimedia.org/wiki/File:Soldier_with_Bazooka_M1.jpg) |
 | motorized-1.jpg | Bedford MW | [Rhodesians_of_60th_KRRC_in_North_Africa,_1942.jpg](https://commons.wikimedia.org/wiki/File:Rhodesians_of_60th_KRRC_in_North_Africa%2C_1942.jpg) |
-| motorized-2.jpg | Universal Carrier | [Universal_carrier_(mortar_carrier)_9-08-2008_14-53-48_(2).JPG](https://commons.wikimedia.org/wiki/File:Universal_carrier_%28mortar_carrier%29_9-08-2008_14-53-48_%282%29.JPG) |
+| motorized-2.jpg | Universal Carrier | [A_Bren_Gun_Carrier_brings_in_a_batch_of_German_prisoners.jpg](https://commons.wikimedia.org/wiki/File:A_Bren_Gun_Carrier_brings_in_a_batch_of_German_prisoners.jpg) |
 | motorized-3.jpg | GMC CCKW | [GMC_2_Half-ton_6x6_Truck.jpg](https://commons.wikimedia.org/wiki/File:GMC_2_Half-ton_6x6_Truck.jpg) |
 | motorized-4.jpg | M3 half-track | [Halftrack-fort-knox-1.jpg](https://commons.wikimedia.org/wiki/File:Halftrack-fort-knox-1.jpg) |
 | motorized-5.jpg | Kangaroo | [IWM-NA-24043-Priest-Kangaroo-Conselice-19450413.jpg](https://commons.wikimedia.org/wiki/File:IWM-NA-24043-Priest-Kangaroo-Conselice-19450413.jpg) |
 | armoredCar-1.jpg | Morris CS9 | [IWM-O-594-crop-Morris-CS9-Villiers-St-Simon-19390929.jpg](https://commons.wikimedia.org/wiki/File:IWM-O-594-crop-Morris-CS9-Villiers-St-Simon-19390929.jpg) |
-| armoredCar-2.jpg | Panhard 178 | [AMD_Panhard_178_Saumur.jpg](https://commons.wikimedia.org/wiki/File:AMD_Panhard_178_Saumur.jpg) |
+| armoredCar-2.jpg | Panhard 178 | [Panhard_armored_car_in_Vietnam.jpg](https://commons.wikimedia.org/wiki/File:Panhard_armored_car_in_Vietnam.jpg) |
 | armoredCar-3.jpg | Humber Armoured Car | [Een_Humber_Mk_IV_pantserauto_(2001_157-47-G216a).jpg](https://commons.wikimedia.org/wiki/File:Een_Humber_Mk_IV_pantserauto_%282001_157-47-G216a%29.jpg) |
 | armoredCar-4.jpg | M8 Greyhound | [M8_Greyhound_U.S._Army_Armor_&_Cavalry_Collection_2023.jpg](https://commons.wikimedia.org/wiki/File:M8_Greyhound_U.S._Army_Armor_%26_Cavalry_Collection_2023.jpg) |
 | armoredCar-5.jpg | Staghound | [Een_GM_Staghound_T17E1-pantserwagen_met_de_naam_"Buffel"_(2155_045727).jpg](https://commons.wikimedia.org/wiki/File:Een_GM_Staghound_T17E1-pantserwagen_met_de_naam_%22Buffel%22_%282155_045727%29.jpg) |
 | lightTank-1.jpg | Vickers Mk VI | foto trovata da Lorenzo (fonte da annotare) |
 | lightTank-2.jpg | M2 light tank | [The_British_Army_in_the_United_Kingdom_1939-45_H17816.jpg](https://commons.wikimedia.org/wiki/File:The_British_Army_in_the_United_Kingdom_1939-45_H17816.jpg) |
-| lightTank-3.jpg | M3 Stuart | [Stuart_tankfest_2023.JPG](https://commons.wikimedia.org/wiki/File:Stuart_tankfest_2023.JPG) |
+| lightTank-3.jpg | M3 Stuart | [Colonne_eskadron_Vechtwagens_KNIL,_Bestanddeelnr_84-5-1.jpg](https://commons.wikimedia.org/wiki/File:Colonne_eskadron_Vechtwagens_KNIL%2C_Bestanddeelnr_84-5-1.jpg) |
 | lightTank-4.jpg | M5 Stuart | [M5A1_Stuart_front-left_2017_Bovington.jpg](https://commons.wikimedia.org/wiki/File:M5A1_Stuart_front-left_2017_Bovington.jpg) |
-| lightTank-5.jpg | M24 Chaffee | [M24_Chaffee_tankfest_2023.JPG](https://commons.wikimedia.org/wiki/File:M24_Chaffee_tankfest_2023.JPG) |
+| lightTank-5.jpg | M24 Chaffee | [French_M24_Chaffee_Vietnam.jpg](https://commons.wikimedia.org/wiki/File:French_M24_Chaffee_Vietnam.jpg) |
 | heavyTank-1.jpg | Matilda II | foto trovata da Lorenzo (fonte da annotare) |
-| heavyTank-2.jpg | Char B1 | [Renault_B1_bis,Tanks_in_the_Musée_des_Blindés,_France,_pic-9.jpg](https://commons.wikimedia.org/wiki/File:Renault_B1_bis%2CTanks_in_the_Mus%C3%A9e_des_Blind%C3%A9s%2C_France%2C_pic-9.jpg) |
+| heavyTank-2.jpg | Char B1 | [CharB.jpg](https://commons.wikimedia.org/wiki/File:CharB.jpg) |
 | heavyTank-3.jpg | Churchill | [Tanks_and_Afvs_of_the_British_Army_1939-45_KID1265.jpg](https://commons.wikimedia.org/wiki/File:Tanks_and_Afvs_of_the_British_Army_1939-45_KID1265.jpg) |
-| heavyTank-4.jpg | M4 Sherman | [M4_Sherman_tank_-_Flickr_-_Joost_J._Bakker_IJmuiden.jpg](https://commons.wikimedia.org/wiki/File:M4_Sherman_tank_-_Flickr_-_Joost_J._Bakker_IJmuiden.jpg) |
-| heavyTank-5.jpg | M26 Pershing | [Flickr_-_davehighbury_-_Bovington_Tank_Museum_246_M26.jpg](https://commons.wikimedia.org/wiki/File:Flickr_-_davehighbury_-_Bovington_Tank_Museum_246_M26.jpg) |
+| heavyTank-4.jpg | M4 Sherman | [Chinese_Sherman.jpg](https://commons.wikimedia.org/wiki/File:Chinese_Sherman.jpg) |
+| heavyTank-5.jpg | M26 Pershing | [8th_M26.jpg](https://commons.wikimedia.org/wiki/File:8th_M26.jpg) |
 | artillery-1.jpg | QF 4.5-inch howitzer | [The_Battle_of_Arras,_April-may_1917_Q5142.jpg](https://commons.wikimedia.org/wiki/File:The_Battle_of_Arras%2C_April-may_1917_Q5142.jpg) |
-| artillery-2.jpg | QF 25-pounder | [25_Pounder_Gun.JPG](https://commons.wikimedia.org/wiki/File:25_Pounder_Gun.JPG) |
+| artillery-2.jpg | QF 25-pounder | [2-8_Field_Regt.jpg](https://commons.wikimedia.org/wiki/File:2-8_Field_Regt.jpg) |
 | artillery-3.jpg | M2A1 105 mm | [M101-105mm-howitzer-camp-pendleton-20050326.jpg](https://commons.wikimedia.org/wiki/File:M101-105mm-howitzer-camp-pendleton-20050326.jpg) |
-| artillery-4.jpg | BL 5.5-inch medium gun | [A_5.5_Inch_Gun_Crew_on_the_Italian_Front,_10_January_1944_TR1503.jpg](https://commons.wikimedia.org/wiki/File:A_5.5_Inch_Gun_Crew_on_the_Italian_Front%2C_10_January_1944_TR1503.jpg) |
+| artillery-4.jpg | BL 5.5-inch medium gun | [240_(Shropshire)_Battery,_51st_(Midland)_Medium_Regiment.png](https://commons.wikimedia.org/wiki/File:240_%28Shropshire%29_Battery%2C_51st_%28Midland%29_Medium_Regiment.png) |
 | artillery-5.jpg | M1 155 mm | [M114_155_mm_Howitzer_in_Museum_of_technique_2016-08-16.jpg](https://commons.wikimedia.org/wiki/File:M114_155_mm_Howitzer_in_Museum_of_technique_2016-08-16.jpg) |
 | antiTank-1.jpg | Hotchkiss 25 mm | foto trovata da Lorenzo (fonte da annotare) |
 | antiTank-2.jpg | QF 2-pounder | [The_British_Army_in_the_United_Kingdom_1939-45_H23836.jpg](https://commons.wikimedia.org/wiki/File:The_British_Army_in_the_United_Kingdom_1939-45_H23836.jpg) |
-| antiTank-3.jpg | 37 mm gun M3 | [M-3_Antitank_Gun_37mm_Towed.jpg](https://commons.wikimedia.org/wiki/File:M-3_Antitank_Gun_37mm_Towed.jpg) |
-| antiTank-4.jpg | QF 6-pounder | [Ordnance_QF_6_pounder_Anti-Tank_Gun,_Marysville,_New_Brunswick_1.JPG](https://commons.wikimedia.org/wiki/File:Ordnance_QF_6_pounder_Anti-Tank_Gun%2C_Marysville%2C_New_Brunswick_1.JPG) |
-| antiTank-5.jpg | QF 17-pounder | [QF-17-pounder-batey-haosef-1.jpg](https://commons.wikimedia.org/wiki/File:QF-17-pounder-batey-haosef-1.jpg) |
+| antiTank-3.jpg | 37 mm gun M3 | [37-mm-at-gun-fort-benning-3.jpg](https://commons.wikimedia.org/wiki/File:37-mm-at-gun-fort-benning-3.jpg) |
+| antiTank-4.jpg | QF 6-pounder | [The_British_Army_in_the_United_Kingdom_1939-45_H23980.jpg](https://commons.wikimedia.org/wiki/File:The_British_Army_in_the_United_Kingdom_1939-45_H23980.jpg) |
+| antiTank-5.jpg | QF 17-pounder | [The_British_Army_in_the_Normandy_Campaign_1944_B6056.jpg](https://commons.wikimedia.org/wiki/File:The_British_Army_in_the_Normandy_Campaign_1944_B6056.jpg) |
 | antiAircraft-1.jpg | QF 3-inch 20 cwt | foto trovata da Lorenzo (fonte da annotare) |
 | antiAircraft-2.jpg | Bofors 40 mm | [Bofors-p004596.jpg](https://commons.wikimedia.org/wiki/File:Bofors-p004596.jpg) |
 | antiAircraft-3.jpg | QF 3.7-inch AA gun | [Hyde_Park_Anti-aircraft_guns_H_993.jpg](https://commons.wikimedia.org/wiki/File:Hyde_Park_Anti-aircraft_guns_H_993.jpg) |
-| antiAircraft-4.jpg | 90 mm M1 | [90mm_M1_AAgun_CFB_Borden.jpg](https://commons.wikimedia.org/wiki/File:90mm_M1_AAgun_CFB_Borden.jpg) |
+| antiAircraft-4.jpg | 90 mm M1 | [ROK_Artillery_Taegu.jpg](https://commons.wikimedia.org/wiki/File:ROK_Artillery_Taegu.jpg) |
 | antiAircraft-5.jpg | 120 mm M1 | [120mmM1AAgun.JPG](https://commons.wikimedia.org/wiki/File:120mmM1AAgun.JPG) |
 | mobileAntiAir-1.jpg | M13 MGMC | foto trovata da Lorenzo (fonte da annotare) |
 | mobileAntiAir-2.jpg | M15 CGMC | [M-15A1_Combination_Gun_Motor_Carriage.jpg](https://commons.wikimedia.org/wiki/File:M-15A1_Combination_Gun_Motor_Carriage.jpg) |
 | mobileAntiAir-3.jpg | M16 MGMC | [A_M16_MGMC.jpg](https://commons.wikimedia.org/wiki/File:A_M16_MGMC.jpg) |
 | mobileAntiAir-4.jpg | Skink | [Skink_SPAAG.png](https://commons.wikimedia.org/wiki/File:Skink_SPAAG.png) |
-| mobileAntiAir-5.jpg | M19 MGMC | [A_retired_M19A1_Self_Propelled_Anti_Aircraft_Artillery_on_display_at_Vintage_Park_(53210900069).jpg](https://commons.wikimedia.org/wiki/File:A_retired_M19A1_Self_Propelled_Anti_Aircraft_Artillery_on_display_at_Vintage_Park_%2853210900069%29.jpg) |
+| mobileAntiAir-5.jpg | M19 MGMC | [M19_GMC.JPG](https://commons.wikimedia.org/wiki/File:M19_GMC.JPG) |
 | engineer-1.jpg | Ponte Bailey | foto trovata da Lorenzo (fonte da annotare) |
 | engineer-2.jpg | Lanciafiamme M2 | [USm2flamethrower.jpg](https://commons.wikimedia.org/wiki/File:USm2flamethrower.jpg) |
 | engineer-3.jpg | Churchill AVRE | [Tanks_and_Afvs_of_the_British_Army_1939-45_KID898.jpg](https://commons.wikimedia.org/wiki/File:Tanks_and_Afvs_of_the_British_Army_1939-45_KID898.jpg) |
 | medic-1.jpg | Ambulanza Austin K2/Y | foto trovata da Lorenzo (fonte da annotare) |
-| medic-2.jpg | Ambulanza Dodge WC54 | [Dodge_T214-WC54.jpg](https://commons.wikimedia.org/wiki/File:Dodge_T214-WC54.jpg) |
+| medic-2.jpg | Ambulanza Dodge WC54 | [Dodge-WC9-ambulance.jpg](https://commons.wikimedia.org/wiki/File:Dodge-WC9-ambulance.jpg) |
 | medic-3.jpg | Elicottero Sikorsky R-4 | [Sikorsky_R-4_USAAF.jpg](https://commons.wikimedia.org/wiki/File:Sikorsky_R-4_USAAF.jpg) |
 | fighter-1.jpg | Gloster Gladiator | foto trovata da Lorenzo (fonte da annotare) |
 | fighter-2.jpg | Hawker Hurricane | [Hawker_Hurricane_I_'R4118_UP-W'_(G-HUPW)_(41455530471).jpg](https://commons.wikimedia.org/wiki/File:Hawker_Hurricane_I_%27R4118_UP-W%27_%28G-HUPW%29_%2841455530471%29.jpg) |
