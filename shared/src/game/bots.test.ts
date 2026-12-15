@@ -88,13 +88,30 @@ describe("decisioni del giorno", () => {
     expect(g.proposals.find((p) => p.from === "BBB" && p.to === "AAA")).toMatchObject({ kind: "peace", status: "pending" });
   });
 
-  it("con chi gli piace propone un accordo, una sola proposta al giorno e niente doppioni", () => {
-    let g = withOpinion(game(), "BBB", "AAA", 60);
-    g = advance(g, world, 1440);
+  it("con chi gli piace propone un accordo (al giocatore entro una settimana), una sola proposta e niente doppioni", () => {
+    // Molta simpatia: l'opinione scende piano verso la base e resta sopra la soglia per tutta la settimana.
+    let g = withOpinion(game(), "BBB", "AAA", 100);
+    g = advance(g, world, (BOTS.humanProposalEveryDays + 1) * 1440);
     const mine = g.proposals.filter((p) => p.from === "BBB" && p.to === "AAA");
     expect(mine).toHaveLength(1);
-    g = advance(g, world, 2 * 1440);
-    expect(g.proposals.filter((p) => p.from === "BBB" && p.to === "AAA" && p.kind === mine[0]!.kind && p.status === "pending")).toHaveLength(1);
+    g = advance(g, world, (BOTS.humanProposalEveryDays + 3) * 1440);
+    expect(g.proposals.filter((p) => p.from === "BBB" && p.to === "AAA")).toHaveLength(1);
+  });
+
+  it("a un giocatore un bot pensa a un accordo una volta a settimana, nel suo giorno; dopo un no (o nessuna risposta) quella cosa non torna per due settimane", () => {
+    const g = withOpinion(game(), "BBB", "AAA", 60);
+    const offer = (h: GameState, day: number) => botOrders(h, world.map, "BBB", day * 1440).find((o) => o.type === "propose" && o.to === "AAA");
+    const week = BOTS.humanProposalEveryDays;
+    const days = Array.from({ length: 2 * week }, (_, d) => d).filter((d) => offer(g, d));
+    expect(days).toHaveLength(2);
+    const [d] = days as [number];
+    expect(days[1]).toBe(d + week);
+    const kind = (offer(g, d) as { kind: "sharedVision" }).kind;
+    // Senza risposta vale come un no: una settimana dopo quella cosa non torna, dopo tre sì.
+    const expired = { ...g, proposals: [{ id: "x", from: "BBB", to: "AAA", kind, time: d * 1440, expiresAt: (d + 3) * 1440, status: "expired" as const, closedAt: (d + 3) * 1440 }] };
+    expect(BOTS.humanRetryDays).toBeGreaterThan(week);
+    expect(offer(expired, d + week)).toBeUndefined();
+    expect(offer(expired, d + 3 * week)).toBeDefined();
   });
 
   it("l'embargo si toglie quando l'atteggiamento risale", () => {

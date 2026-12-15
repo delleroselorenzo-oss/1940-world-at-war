@@ -10,7 +10,8 @@ import type { AgreementKind, GameState, ProposalKind, StraitPolicy } from "./sta
 // guarda l'atteggiamento (opinione + paura) e, con le soglie del suo carattere (`data/bots.ts`):
 //  - in guerra: propone tregua o pace quando le accetterebbe (dopo un po', o subito se sta perdendo);
 //  - in pace: propone alleanza, passaggio, mappa condivisa (al massimo `BOTS.proposalsPerDay` al giorno, e non ripropone
-//    per `BOTS.retryDays` dopo un rifiuto); revoca gli accordi quando l'atteggiamento crolla;
+//    per `BOTS.retryDays` dopo un rifiuto); a un giocatore ci pensa una volta ogni `BOTS.humanProposalEveryDays` (nel suo giorno) e,
+//    dopo un no, non ripropone la stessa cosa per `BOTS.humanRetryDays`; revoca gli accordi quando l'atteggiamento crolla;
 //  - mette e toglie l'embargo; fissa le regole negli stretti che controlla (pedaggio, sequestro);
 //  - dichiara guerra a un confinante che detesta, se il suo blocco è molto più forte (solo con `BOTS.declareWars`).
 // Tutto passa dagli stessi ordini dei giocatori (`applyOrder`): stesse regole, stesse notizie, stessi effetti sull'opinione.
@@ -34,9 +35,22 @@ function borders(state: GameState, map: MapData): Map<NationId, Set<NationId>> {
 
 /** Una proposta uguale è stata rifiutata da poco (non si ripropone subito). */
 function recentlyRejected(state: GameState, from: NationId, to: NationId, kind: ProposalKind, t: number): boolean {
+  const days = isHuman(state, to) ? BOTS.humanRetryDays : BOTS.retryDays;
   return state.proposals.some(
-    (p) => p.from === from && p.to === to && p.kind === kind && p.status !== "pending" && p.status !== "accepted" && t - (p.closedAt ?? p.time) < BOTS.retryDays * 1440,
+    (p) => p.from === from && p.to === to && p.kind === kind && p.status !== "pending" && p.status !== "accepted" && t - (p.closedAt ?? p.time) < days * 1440,
   );
+}
+
+/**
+ * `bot` può pensare a un accordo con il giocatore `human` oggi? Solo nel suo giorno della settimana (ogni bot il suo, così
+ * non scrivono tutti la prima notte) e se non gli ha già proposto un accordo da meno di `BOTS.humanProposalEveryDays`.
+ */
+function mayOfferToday(state: GameState, bot: NationId, human: NationId, t: number): boolean {
+  const every = BOTS.humanProposalEveryDays;
+  let turn = 0;
+  for (const c of bot + human) turn = (turn * 31 + c.charCodeAt(0)) % every;
+  if ((Math.floor(t / 1440) + turn) % every !== 0) return false;
+  return !state.proposals.some((p) => p.from === bot && p.to === human && p.kind !== "truce" && p.kind !== "peace" && t - p.time < every * 1440);
 }
 
 /** Le decisioni del giorno di `bot`, in ordine. */
@@ -52,6 +66,8 @@ export function botOrders(state: GameState, map: MapData, bot: NationId, t: numb
     if (proposals >= BOTS.proposalsPerDay || recentlyRejected(state, bot, to, kind, t)) return;
     // A un altro bot si propone solo quello che accetterebbe (ai giocatori sì: decidono loro).
     if (!isHuman(state, to) && !botWants(state, to, bot, kind).yes) return;
+    // A un giocatore un bot non scrive tutti i giorni: ci pensa una volta ogni `humanProposalEveryDays`, nel suo giorno.
+    if (isHuman(state, to) && kind !== "truce" && kind !== "peace" && !mayOfferToday(state, bot, to, t)) return;
     if (state.proposals.some((p) => p.status === "pending" && p.kind === kind && ((p.from === bot && p.to === to) || (p.from === to && p.to === bot)))) return;
     orders.push({ type: "propose", to, kind });
     proposals++;
