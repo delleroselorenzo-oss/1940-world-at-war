@@ -629,7 +629,7 @@ function main() {
   nav.sea!.network = built.network;
   console.log(`  rotte: ${built.network.nodes.length} punti, ${built.network.edges.length} tratti (${((Date.now() - started) / 1000).toFixed(0)} s)`);
   for (const line of built.log) console.log(`    ${line.slice(0, 200)}`);
-  console.log(`· Strade: ${links.filter((l) => !l.harbor).length} (${roads.pruned} doppie tolte), ${roads.ferries.length} traghetti, ${links.filter((l) => l.harbor).length} approdi`);
+  console.log(`· Strade: ${links.filter((l) => !l.harbor).length} (${roads.pruned} doppie tolte, ${roads.merged} affiancate fatte confluire), ${roads.ferries.length} traghetti, ${links.filter((l) => l.harbor).length} approdi`);
   console.log(`  traghetti: ${roads.ferries.join("; ")}`);
   console.log(`  confinanti senza via di terra: ${roads.noWay.length} (${roads.noWay.join(", ")}); incroci: ${roads.crossings.length} ${roads.crossings.slice(0, 12).join("; ")}`);
   const [x0, y0] = proj.project([BBOX[0], BBOX[3]]);
