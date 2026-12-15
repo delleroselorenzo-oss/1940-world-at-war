@@ -133,12 +133,12 @@ describe("guastatori", () => {
 });
 
 describe("contraerea semovente", () => {
-  it("è più veloce e corazzata della trainata, un po' meno forte contro gli aerei, e ha la sua linea di ricerca", () => {
+  it("è più veloce e corazzata della trainata, più forte contro gli aerei, e ha la sua linea di ricerca", () => {
     const towed = UNIT_TYPES.antiAircraft;
     const mobile = UNIT_TYPES.mobileAntiAir;
     expect(mobile.speedKmh).toBeGreaterThan(towed.speedKmh);
     expect(mobile.armor).toBe("light");
-    expect(mobile.antiAir).toBeLessThan(towed.antiAir);
+    expect(mobile.antiAir).toBeGreaterThan(towed.antiAir);
     expect(mobile.building).toBe("artilleryFactory");
     expect(maxLevelOf("mobileAntiAir")).toBe(5);
     expect(modelName("nazi", "mobileAntiAir", 5)).toBe("Ostwind");

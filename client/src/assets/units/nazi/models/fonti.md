@@ -9,7 +9,7 @@ da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 | infantry-1.jpg | Karabiner 98k | foto trovata da Lorenzo (fonte da annotare) |
 | infantry-2.jpg | MG 34 | [German MG 34 b.jpg](https://commons.wikimedia.org/wiki/File:German%20MG%2034%20b.jpg) |
 | infantry-3.jpg | MP 40 | [Bundesarchiv_Bild_101I-198-1394-06A,_Russland,_Soldat_mit_MP.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-198-1394-06A%2C_Russland%2C_Soldat_mit_MP.jpg) |
-| infantry-4.jpg | MG 42 | [MG42-1.jpg](https://commons.wikimedia.org/wiki/File:MG42-1.jpg) |
+| infantry-4.jpg | MG 42 | [Bundesarchiv_Bild_101I-587-2253-17,_Normandie,_Fallschirmjäger_mit_MG_42.jpg](https://commons.wikimedia.org/wiki/File%3ABundesarchiv_Bild_101I-587-2253-17%2C_Normandie%2C_Fallschirmj%C3%A4ger_mit_MG_42.jpg) |
 | infantry-5.jpg | StG 44 | [Bundesarchiv_Bild_183-1985-0104-501,_Ardennenoffensive,_Grenadiere_in_Luxemburg.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-1985-0104-501%2C_Ardennenoffensive%2C_Grenadiere_in_Luxemburg.jpg) |
 | motorized-1.jpg | Krupp Protze | foto trovata da Lorenzo (fonte da annotare) |
 | motorized-2.jpg | Opel Blitz | [Bundesarchiv_Bild_101I-303-0554-24,_Italien,_Soldaten_auf_LKW_Opel-Blitz.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-303-0554-24%2C_Italien%2C_Soldaten_auf_LKW_Opel-Blitz.jpg) |
@@ -18,13 +18,13 @@ da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 | motorized-5.jpg | Sd.Kfz. 251 | [Bundesarchiv_Bild_101I-801-0664-37,_Berlin,_Unter_den_Linden,_Schützenpanzer.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-801-0664-37%2C_Berlin%2C_Unter_den_Linden%2C_Sch%C3%BCtzenpanzer.jpg) |
 | armoredCar-1.jpg | Sd.Kfz. 221 | [The_British_Army_in_North_Africa_1941_E3776.jpg](https://commons.wikimedia.org/wiki/File:The_British_Army_in_North_Africa_1941_E3776.jpg) |
 | armoredCar-2.jpg | Sd.Kfz. 222 | foto trovata da Lorenzo (fonte da annotare) |
-| armoredCar-3.jpg | Sd.Kfz. 231 | [Wehrtechnische_Studiensammlung_Koblenz_29_(9798141945).jpg](https://commons.wikimedia.org/wiki/File:Wehrtechnische_Studiensammlung_Koblenz_29_%289798141945%29.jpg) |
+| armoredCar-3.jpg | Sd.Kfz. 231 | [Bundesarchiv_Bild_136-B3092,_Herbstmanöver_des_IX._Armeekorps.2.jpg](https://commons.wikimedia.org/wiki/File%3ABundesarchiv_Bild_136-B3092%2C_Herbstman%C3%B6ver_des_IX._Armeekorps.2.jpg) |
 | armoredCar-4.jpg | AB 41 | [Autoblinda-AB-41-haugh-1.jpg](https://commons.wikimedia.org/wiki/File:Autoblinda-AB-41-haugh-1.jpg) |
 | armoredCar-5.jpg | Sd.Kfz. 234 Puma | [Sd.Kfz_234-2_front-diagonal_view.jpg](https://commons.wikimedia.org/wiki/File:Sd.Kfz_234-2_front-diagonal_view.jpg) |
 | lightTank-1.jpg | Panzer I | foto trovata da Lorenzo (fonte da annotare) |
 | lightTank-2.jpg | Panzer II | [Bundesarchiv_Bild_101I-783-0110-12,_Nordafrika,_Panzer_II,_Kraftfahrzeuge.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-783-0110-12%2C_Nordafrika%2C_Panzer_II%2C_Kraftfahrzeuge.jpg) |
 | lightTank-3.jpg | L6/40 | [Fiat_L6_40_05.jpg](https://commons.wikimedia.org/wiki/File:Fiat_L6_40_05.jpg) |
-| lightTank-4.jpg | Panzer 38(t) | [Panzer_38(t)_Ausf._S.jpg](https://commons.wikimedia.org/wiki/File:Panzer_38%28t%29_Ausf._S.jpg) |
+| lightTank-4.jpg | Panzer 38(t) | [Bundesarchiv_Bild_101I-265-0037-10,_Russland,_Panzer_38t.jpg](https://commons.wikimedia.org/wiki/File%3ABundesarchiv_Bild_101I-265-0037-10%2C_Russland%2C_Panzer_38t.jpg) |
 | lightTank-5.jpg | Panzer II Luchs | da trovare |
 | tankDestroyer-4.jpg | Hetzer | [Lešany_-_vojenské_muzeum,_Tankový_den_2024,_ukázky,_Hetzer,_obr01.jpg](https://commons.wikimedia.org/wiki/File:Le%C5%A1any_-_vojensk%C3%A9_muzeum%2C_Tankov%C3%BD_den_2024%2C_uk%C3%A1zky%2C_Hetzer%2C_obr01.jpg) |
 | heavyTank-1.jpg | Panzer III | foto trovata da Lorenzo (fonte da annotare) |
@@ -35,7 +35,7 @@ da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 | artillery-1.jpg | 7,5 cm leIG 18 | [Bundesarchiv_Bild_101I-219-0594-33,_Russland-Mitte-Süd,_Infanteriegeschütz.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-219-0594-33%2C_Russland-Mitte-S%C3%BCd%2C_Infanteriegesch%C3%BCtz.jpg) |
 | artillery-2.jpg | 10.5 cm leFH 18 | [Bundesarchiv_Bild_101I-785-0275-39,_Nordafrika,_leichte_Feldhaubitze_in_Feuerstellung.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-785-0275-39%2C_Nordafrika%2C_leichte_Feldhaubitze_in_Feuerstellung.jpg) |
 | artillery-3.jpg | Obice da 75/18 | [Obice_da_75-18_modello_34_Herakleion.jpg](https://commons.wikimedia.org/wiki/File:Obice_da_75-18_modello_34_Herakleion.jpg) |
-| artillery-4.jpg | 15 cm sFH 18 | [150mm_sFH18_howitzer_base_borden_1.jpg](https://commons.wikimedia.org/wiki/File:150mm_sFH18_howitzer_base_borden_1.jpg) |
+| artillery-4.jpg | 15 cm sFH 18 | [Bundesarchiv_Bild_101I-078-3073-23A,_Russland,_Kursk,_Artillerie.jpg](https://commons.wikimedia.org/wiki/File%3ABundesarchiv_Bild_101I-078-3073-23A%2C_Russland%2C_Kursk%2C_Artillerie.jpg) |
 | artillery-5.jpg | 17 cm Kanone 18 | [Ciężka_armata_niemiecka_-_K_18_kal._170_mm_Morserlafette_na_froncie_pod_Nettuno_-_Anzio_(2-2187).jpg](https://commons.wikimedia.org/wiki/File:Ci%C4%99%C5%BCka_armata_niemiecka_-_K_18_kal._170_mm_Morserlafette_na_froncie_pod_Nettuno_-_Anzio_%282-2187%29.jpg) |
 | antiTank-1.jpg | 3.7 cm Pak 36 | [Bundesarchiv_Bild_101I-299-1831-26,_Nordfrankreich,_Soldaten_mit_Geschütz.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-299-1831-26%2C_Nordfrankreich%2C_Soldaten_mit_Gesch%C3%BCtz.jpg) |
 | antiTank-2.jpg | Cannone da 47/32 | [47mm_47-32_anti_tank_gun_cfb_borden_1.jpg](https://commons.wikimedia.org/wiki/File:47mm_47-32_anti_tank_gun_cfb_borden_1.jpg) |
@@ -44,7 +44,7 @@ da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 | antiTank-5.jpg | 8.8 cm Pak 43 | [Bundesarchiv_Bild_101I-698-0038-07,_Russland,_8,8cm_Pak.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-698-0038-07%2C_Russland%2C_8%2C8cm_Pak.jpg) |
 | antiAircraft-1.jpg | 2 cm FlaK 30 | foto trovata da Lorenzo (fonte da annotare) |
 | antiAircraft-2.jpg | 3,7 cm FlaK | [Bundesarchiv_Bild_101I-478-2162-26,_Italien,_Flak.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-478-2162-26%2C_Italien%2C_Flak.jpg) |
-| antiAircraft-3.jpg | 8,8 cm FlaK | [Flak18-36(cropped).png](https://commons.wikimedia.org/wiki/File:Flak18-36%28cropped%29.png) |
+| antiAircraft-3.jpg | 8,8 cm FlaK | [Bundesarchiv_Bild_101I-443-1574-26,_Nordafrika,_Flakgeschütz.jpg](https://commons.wikimedia.org/wiki/File%3ABundesarchiv_Bild_101I-443-1574-26%2C_Nordafrika%2C_Flakgesch%C3%BCtz.jpg) |
 | antiAircraft-4.jpg | 2 cm Flakvierling 38 | foto trovata da Lorenzo (fonte da annotare) |
 | antiAircraft-5.jpg | 12,8 cm FlaK 40 | [German_12.8_cm_Flak_40_-_static_mount.jpg](https://commons.wikimedia.org/wiki/File:German_12.8_cm_Flak_40_-_static_mount.jpg) |
 | mobileAntiAir-1.jpg | Sd.Kfz. 10/4 | foto trovata da Lorenzo (fonte da annotare) |

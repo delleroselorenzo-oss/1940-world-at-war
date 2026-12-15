@@ -249,7 +249,7 @@ describe("aviazione: attacco", () => {
   });
 
   it("l'armata distrutta dall'attacco sparisce", () => {
-    let game = squadron(atWarGame(["medic"]), "A1", ["tacticalBomber", "tacticalBomber"]);
+    let game = squadron(atWarGame(["medic"]), "A1", ["tacticalBomber", "tacticalBomber", "tacticalBomber"]);
     game = order(game, { type: "airStrike", squadron: "s", target: "e" });
     game = advance(game, world, game.squadrons.s!.flight!.arriveAt);
     expect(game.armies.e).toBeUndefined();

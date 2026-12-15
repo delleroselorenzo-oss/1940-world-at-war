@@ -34,7 +34,7 @@ da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 | artillery-1.jpg | Type 38 75 mm | [Type38.jpg](https://commons.wikimedia.org/wiki/File:Type38.jpg) |
 | artillery-2.jpg | Type 90 75 mm | [Type90FG.jpg](https://commons.wikimedia.org/wiki/File:Type90FG.jpg) |
 | artillery-3.jpg | Type 91 10 cm | [Type_91_105_mm_Howitzer.jpg](https://commons.wikimedia.org/wiki/File:Type_91_105_mm_Howitzer.jpg) |
-| artillery-4.jpg | Type 96 15 cm | [Field_Gun_in_Romsey_Park.jpg](https://commons.wikimedia.org/wiki/File:Field_Gun_in_Romsey_Park.jpg) |
+| artillery-4.jpg | Type 96 15 cm | [Type_96_15-cm-howitzer.jpg](https://commons.wikimedia.org/wiki/File%3AType_96_15-cm-howitzer.jpg) |
 | artillery-5.jpg | Type 4 15 cm | [Type_4_150_mm_Howitzer.jpg](https://commons.wikimedia.org/wiki/File:Type_4_150_mm_Howitzer.jpg) |
 | antiTank-1.jpg | Type 94 37 mm | foto trovata da Lorenzo (fonte da annotare) |
 | antiTank-2.jpg | Type 97 20 mm | [Captured_Japanese_Gun,_Rear_View,_Guadalcanal_Campaign,_circa_1942.jpg](https://commons.wikimedia.org/wiki/File:Captured_Japanese_Gun%2C_Rear_View%2C_Guadalcanal_Campaign%2C_circa_1942.jpg) |

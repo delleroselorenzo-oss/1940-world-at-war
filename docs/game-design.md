@@ -398,37 +398,39 @@ Al massimo 5 tipi. I valori staranno in un file di bilanciamento (`shared/src/da
 - **Terreno**: ogni armata combatte con l'effetto del terreno dove si trova (vedi "Terreno" qui sotto).
 - Non ancora: generali, morale dell'armata.
 
-Valori rivisti il 15/12/2026 sulle schede del gioco di riferimento (livello 1, 2/3 dei suoi danni, salute uguale),
-con ritocchi storici: attacco / difesa ogni 30 minuti di combattimento, contro non corazzati, armatura leggera e
-armatura pesante. Regole che si leggono nel riferimento: le unità da difesa (fanteria, autoblindo, anticarro,
-cacciacarri, antiaeree) difendono una volta e mezza quello che attaccano, quelle d'assalto (motorizzata, carri) il
-contrario; l'artiglieria colpisce solo da lontano e a contatto quasi non si difende; tutti fanno un po' di danno a navi
-e sottomarini.
+Valori del 15/12/2026, scelta di Lorenzo: **uguali alle schede del gioco di riferimento al livello 1** (attacco / difesa
+ogni 30 minuti, come lì; salute uguale). Il carro pesante prende i valori del carro medio del riferimento; genio e
+sanità, che lì non ci sono, sono i nostri di prima ×1,5. Velocità, vista, costi e tempi restano i nostri.
 
-| Unità | Classe | Salute | Non corazzati | Armatura leggera | Armatura pesante | Contraerea | Altro |
+| Unità | Classe | Salute | Non corazzati | Armatura leggera | Armatura pesante | Contraerea | Altro (navi, sottomarini, edifici) |
 |---|---|---|---|---|---|---|---|
-| Fanteria | non corazzata | 15 | 2 / 3 | 1 / 1,5 | 0,75 / 1 | 1 | navi 0,25 / 0,5, edifici 0,25 |
-| Fanteria motorizzata | non corazzata | 18 | 4 / 2,75 | 2 / 1,25 | 1,5 / 1 | 1 | navi 1 / 0,75, edifici 0,25 |
-| Autoblindo | armatura leggera | 18 | 2,5 / 3,5 | 0,75 / 1 | 0,5 / 0,75 | 1 | esplorazione e copertura; navi 0,25 / 0,5 |
-| Carro leggero | armatura leggera | 18 | 2 / 1,5 | 3 / 2 | 1 / 0,75 | 0,25 | navi 0,5 / 0,25, edifici 0,25 |
-| Carro pesante | armatura pesante | 36 | 3 / 2,5 | 4,25 / 3,5 | 2,5 / 2 | 0,25 | il carro medio del riferimento, più forte in difesa; edifici 0,5; 22 km/h, 20 ore |
-| Cacciacarri | armatura pesante | 30 | 0,5 / 0,75 | 2,75 / 4 | 4 / 6 | 0,5 | navi 0,75 / 1 |
-| Artiglieria | non corazzata | 9 | 1,75 / 0,5 | 1,75 / 0,5 | 1,25 / 0,25 | 0,25 | gittata 12 km, navi 1,25 / 0,25, edifici 1,75, morale 0,1 |
-| Anticarro | non corazzata | 14 | 0,5 / 1 | 1,5 / 3 | 2 / 4 | 0,75 | navi 0,25 / 0,75 |
-| Antiaerea | non corazzata | 11 | 0,25 / 0,75 | 0,5 / 1 | 0,75 / 1,75 | 3,75 | navi 0,25 / 0,75 |
-| Contraerea semovente | armatura leggera | 20 | 0,75 / 1,25 | 1,5 / 3 | 0,75 / 1,75 | 3,5 | 32 km/h, fabbrica di artiglieria (come la trainata, anche per la ricerca), consuma petrolio (14/12/2026) |
-| Genio | non corazzata | 12 | 1 / 1,5 | 0,5 / 0,75 | 0,25 / 0,5 | 0,25 | edifici 1 |
-| Sanità | non corazzata | 10 | 0,5 / 1 | 0,25 / 0,5 | 0 / 0,25 | 0 | — |
+| Fanteria | non corazzata | 15 | 3 / 4,5 | 1,5 / 2,3 | 1 / 1,5 | 1,5 | 0,5 / 0,8; 0,5 / 0,8; 0,2 |
+| Fanteria motorizzata | non corazzata | 18 | 6 / 4 | 3 / 2 | 2,3 / 1,5 | 1,5 | 1,5 / 1; 1,5 / 1; 0,4 |
+| Autoblindo | armatura leggera | 18 | 3,6 / 5,4 | 1 / 1,5 | 0,7 / 1 | 1,5 | 0,5 / 0,8; 0,5 / 0,8; 0,2 |
+| Carro leggero | armatura leggera | 18 | 3,1 / 2,1 | 4,6 / 3,1 | 1,5 / 1 | 0,5 | 0,8 / 0,5; 0,8 / 0,5; 0,4 |
+| Carro pesante | armatura pesante | 36 | 4,5 / 3 | 6,5 / 4,3 | 3,5 / 2,3 | 0,5 | 1 / 0,7; 1 / 0,7; 0,6 |
+| Cacciacarri | armatura pesante | 36 | 0,7 / 1,1 | 4 / 6 | 6 / 9 | 0,8 | 1 / 1,5; 1 / 1,5; 0,4 |
+| Artiglieria | non corazzata | 9 | 1,7 / 0,4 | 2,7 / 0,7 | 2 / 0,5 | 0,2 | 2 / 0,5; 1 / 0,2; 2,5; morale 0,7; gittata 12 km |
+| Anticarro | non corazzata | 14 | 0,5 / 1 | 2,3 / 4,6 | 3 / 6 | 1 | 0,5 / 1; 0,5 / 1; 0,4 |
+| Antiaerea | non corazzata | 11 | 0,5 / 1 | 0,8 / 1,6 | 1,3 / 2,6 | 5,6 | 0,5 / 1; 0,5 / 1; 0,2 |
+| Contraerea semovente | armatura leggera | 20 | 1 / 2 | 2,3 / 4,6 | 1,3 / 2,6 | 9,6 | 1 / 2; 1 / 2; 0,4; 32 km/h, fabbrica di artiglieria |
+| Genio | non corazzata | 15 | 1,5 / 2,3 | 0,8 / 1,1 | 0,4 / 0,8 | 0,4 | 0,3 / 0,5; 0,3 / 0,5; 1,5 |
+| Sanità | non corazzata | 12 | 0,8 / 1,5 | 0,4 / 0,8 | 0 / 0,4 | 0 | — |
 
-Aerei (danni per attacco; contro gli aerei attacco / difesa):
+Aerei (riferimento al livello 1; danni per attacco; contro gli aerei attacco / difesa):
 
-| Aereo | Non corazzati | Armatura leggera | Armatura pesante | Aerei | Navi | Sottomarini | Edifici | Morale |
-|---|---|---|---|---|---|---|---|---|
-| Caccia | 1,5 | 0,5 | 0,25 | 3,5 / 3 | 0,5 | — | 0,5 | 0,1 |
-| Bombardiere tattico | 6 | 5 | 3 | 0 / 1 | 2 | 0,5 | 3 | 0,3 |
-| Aerosilurante | 2 | 1,5 | 1 | 0 / 1 | 8 | 2 | 1 | 0,2 |
-| Bombardiere strategico | 4 | 3 | 2 | 0 / 2 | 1 | — | 8 | 1 |
-| Ricognitore | 0,5 | 0,25 | 0 | 0 / 0,5 | 0,5 | 1 | 0,25 | — |
+| Aereo | Salute | Non corazzati | Armatura leggera | Armatura pesante | Aerei | Navi | Sottomarini | Edifici | Morale |
+|---|---|---|---|---|---|---|---|---|---|
+| Caccia | 14 | 0,8 | 0,5 | 0,5 | 6,9 / 4,6 | 0,5 | 0,5 | 0,2 | 0,1 |
+| Bombardiere tattico | 23 | 4,5 | 3 | 1,5 | 0 / 0,5 | 1,5 | 1 | 1,5 | 1 |
+| Aerosilurante (bombardiere navale) | 18 | 1 | 1 | 1 | 0 / 0,5 | 8,1 | 5,8 | 0,2 | 0,1 |
+| Bombardiere strategico | 27 | 1,3 | 1,3 | 1,3 | 0 / 1 | 1 | 0,8 | 12 | 2,5 |
+| Ricognitore (non c'è nel riferimento) | 11 | 0,8 | 0,4 | 0 | 0 / 0,8 | 0,8 | 1,5 | 0,4 | — |
+
+Navi (riferimento al livello 1; attacco = difesa): sottomarino salute 18, navi 6,5, sottomarini 3, aerei 1, costa 1;
+cacciatorpediniere 27, navi 2,5, sottomarini 7,5, aerei 2, costa 0,5; incrociatore 32, navi 4, sottomarini 2,3, aerei
+6, costa ed edifici 1,5; corazzata 50, navi 8,3, sottomarini 1,7, aerei 1,7, costa ed edifici 3,3; portaerei 45, navi
+2, sottomarini 1,5, aerei 2, costa 1.
 
 Navi, sottomarini, edifici e combattimento tra aerei sono già nei dati ma conteranno con la marina, i bombardamenti degli edifici (20 punti di integrità per livello: a zero l'edificio perde un livello, il genio lo ripara pagando) e l'intercettazione.
 
