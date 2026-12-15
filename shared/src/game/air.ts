@@ -1,3 +1,4 @@
+import { levelStrength, maxHpOf } from "../data/research.js";
 import { travelKmh } from "../data/movement.js";
 import { AIR, AIRCRAFT_TYPES } from "../data/air.js";
 import { SHIP_TYPES } from "../data/naval.js";
@@ -43,7 +44,7 @@ export function squadronHealth(sq: Squadron): number {
   let max = 0;
   for (const a of sq.aircraft) {
     hp += a.hp;
-    max += AIRCRAFT_TYPES[a.type].hp;
+    max += maxHpOf(a);
   }
   return max > 0 ? hp / max : 0;
 }
@@ -391,7 +392,7 @@ function strikeFleet(s: GameState, world: { map: MapData; nav?: NavData }, sq: S
   for (const c of ["surface", "sub"] as const) {
     const count = target.ships.filter((x) => shipClass(x.type) === c).length;
     if (count === 0) continue;
-    const values = sq.aircraft.map((a) => (c === "sub" ? AIRCRAFT_TYPES[a.type].vsSub : AIRCRAFT_TYPES[a.type].vsShip) ?? 0).sort((x, y) => y - x);
+    const values = sq.aircraft.map((a) => ((c === "sub" ? AIRCRAFT_TYPES[a.type].vsSub : AIRCRAFT_TYPES[a.type].vsShip) ?? 0) * levelStrength(a.level)).sort((x, y) => y - x);
     let total = 0;
     values.forEach((v, i) => (total += v * groupWeight(i)));
     damage[c] = total * eff * (count / n);
@@ -424,7 +425,7 @@ function strikeFleet(s: GameState, world: { map: MapData; nav?: NavData }, sq: S
 function strikeTransport(s: GameState, sq: Squadron, target: Fleet, at: LngLat, eff: number, aircraftBefore: number, t: number) {
   const cargo = target.transport!.army;
   const before = cargo.units.length;
-  const values = sq.aircraft.map((a) => AIRCRAFT_TYPES[a.type].vsShip ?? 0).sort((x, y) => y - x);
+  const values = sq.aircraft.map((a) => (AIRCRAFT_TYPES[a.type].vsShip ?? 0) * levelStrength(a.level)).sort((x, y) => y - x);
   let total = 0;
   values.forEach((v, i) => (total += v * groupWeight(i)));
   cargo.units = applyDamage(cargo.units, cargoDamage(cargo, total * eff));
@@ -451,7 +452,7 @@ function strikeTransport(s: GameState, sq: Squadron, target: Fleet, at: LngLat, 
 /** Attacco a un convoglio: gli aerei tolgono punti vita (e carico) con i valori contro le navi. */
 function strikeConvoy(s: GameState, world: { nav?: NavData }, sq: Squadron, target: Fleet, at: LngLat, eff: number, aircraftBefore: number, t: number) {
   const convoy = target.convoy!;
-  const values = sq.aircraft.map((a) => AIRCRAFT_TYPES[a.type].vsShip ?? 0).sort((x, y) => y - x);
+  const values = sq.aircraft.map((a) => (AIRCRAFT_TYPES[a.type].vsShip ?? 0) * levelStrength(a.level)).sort((x, y) => y - x);
   let total = 0;
   values.forEach((v, i) => (total += v * groupWeight(i)));
   convoy.hp -= total * eff;
@@ -475,7 +476,7 @@ function strikeConvoy(s: GameState, world: { nav?: NavData }, sq: Squadron, targ
 
 /** Contraerea della flotta: come per le armate, con il limite di gruppo e l'efficienza per salute. */
 export function fleetAntiAir(fleet: Fleet): number {
-  const values = fleet.ships.map((x) => SHIP_TYPES[x.type].antiAir).sort((a, b) => b - a);
+  const values = fleet.ships.map((x) => SHIP_TYPES[x.type].antiAir * levelStrength(x.level)).sort((a, b) => b - a);
   let total = 0;
   values.forEach((v, i) => (total += v * groupWeight(i)));
   return total * efficiency(fleetHealth(fleet));
@@ -502,14 +503,14 @@ function strikeArmy(s: GameState, world: { map: MapData; nav?: NavData }, sq: Sq
   for (const c of ARMOR_CLASSES) {
     const count = target.units.filter((u) => UNIT_TYPES[u.type].armor === c).length;
     if (count === 0) continue;
-    const values = sq.aircraft.map((a) => AIRCRAFT_TYPES[a.type].attack[c]).sort((x, y) => y - x);
+    const values = sq.aircraft.map((a) => AIRCRAFT_TYPES[a.type].attack[c] * levelStrength(a.level)).sort((x, y) => y - x);
     let total = 0;
     values.forEach((v, i) => (total += v * groupWeight(i)));
     damage[c] = total * eff * fort * cover * (count / target.units.length);
   }
   target.units = applyDamage(target.units, damage);
   // Vicino al centro di una provincia nemica colpisce anche gli edifici.
-  hitBuildingsAt(s, world, sq.owner, at, buildingDamage(sq.aircraft.map((a) => AIRCRAFT_TYPES[a.type].vsBuilding), eff));
+  hitBuildingsAt(s, world, sq.owner, at, buildingDamage(sq.aircraft.map((a) => AIRCRAFT_TYPES[a.type].vsBuilding * levelStrength(a.level)), eff));
   // Il bombardamento abbassa il morale della provincia colpita (non sotto la soglia), se non è di chi attacca.
   if (province && s.provinces[province]?.owner !== sq.owner)
     lowerMorale(
@@ -553,7 +554,7 @@ function strikeProvince(s: GameState, sq: Squadron, target: Extract<Target, { ki
     if (a.owner === target.owner && flatKm(armyPosition(a, t), target.at) <= COMBAT.contactKm) antiAir += armyAntiAir(a);
   sq.aircraft = damageAircraft(sq.aircraft, antiAir);
   const eff = efficiency(squadronHealth(sq));
-  damageBuildings(s, target.id, buildingDamage(sq.aircraft.map((a) => AIRCRAFT_TYPES[a.type].vsBuilding), eff));
+  damageBuildings(s, target.id, buildingDamage(sq.aircraft.map((a) => AIRCRAFT_TYPES[a.type].vsBuilding * levelStrength(a.level)), eff));
   lowerMorale(
     s,
     target.id,
@@ -583,7 +584,7 @@ function strikeProvince(s: GameState, sq: Squadron, target: Extract<Target, { ki
  * base al numero, in parti uguali sopra metà vita del tipo, poi uno alla volta. Modifica gli aerei.
  */
 function damageAircraft(aircraft: Aircraft[], damage: number): Aircraft[] {
-  spreadDamage(aircraft, damage, (t) => AIRCRAFT_TYPES[t as Aircraft["type"]].hp);
+  spreadDamage(aircraft, damage);
   return aircraft.filter((a) => a.hp > 1e-6);
 }
 
@@ -725,7 +726,7 @@ function patrolOps(s: GameState, world: { map: MapData; nav?: NavData }, sq: Squ
 function airBattle(s: GameState, map: MapData, patrol: Squadron, other: Squadron, at: LngLat, t: number) {
   const fire = (sq: Squadron, attack: boolean) =>
     moraleDamage(
-      sq.aircraft.map((a) => (attack ? AIRCRAFT_TYPES[a.type].vsAir.attack : AIRCRAFT_TYPES[a.type].vsAir.defense)),
+      sq.aircraft.map((a) => (attack ? AIRCRAFT_TYPES[a.type].vsAir.attack : AIRCRAFT_TYPES[a.type].vsAir.defense) * levelStrength(a.level)),
       efficiency(squadronHealth(sq)),
     );
   const toOther = fire(patrol, true);
@@ -754,7 +755,7 @@ export function repairSquadronOption(state: GameState, sq: Squadron): { cost: Pa
   let minutes = 0;
   for (const a of sq.aircraft) {
     const type = AIRCRAFT_TYPES[a.type];
-    const damage = 1 - a.hp / type.hp;
+    const damage = 1 - a.hp / maxHpOf(a);
     if (damage <= 1e-6) continue;
     for (const [r, v] of Object.entries(type.cost)) cost[r] = (cost[r] ?? 0) + Math.ceil((v ?? 0) * damage * AIR.repairCostFraction);
     minutes = Math.max(minutes, type.productionHours * 60 * damage * AIR.repairTimeFraction);
@@ -767,7 +768,7 @@ export function repairSquadronOption(state: GameState, sq: Squadron): { cost: Pa
 
 /** Ripara la squadriglia (dopo `repairSquadronOption`): aerei come nuovi, ma resta a terra fino a fine lavori. Modifica `sq`. */
 export function repairSquadron(sq: Squadron, minutes: number, t: number): void {
-  sq.aircraft = sq.aircraft.map((a) => ({ ...a, hp: AIRCRAFT_TYPES[a.type].hp }));
+  sq.aircraft = sq.aircraft.map((a) => ({ ...a, hp: maxHpOf(a) }));
   sq.readyAt = Math.max(sq.readyAt, t) + minutes;
 }
 

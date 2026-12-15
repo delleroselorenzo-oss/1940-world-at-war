@@ -52,6 +52,7 @@ import {
   scheduleRoute,
   formatGameTime,
   countRole,
+  roleSpeed,
   workMinutes,
   type Order,
 } from "@waw/shared";
@@ -60,6 +61,7 @@ import { BuildingsPanel } from "./BuildingsPanel.js";
 import { DiplomacyPanel } from "./DiplomacyPanel.js";
 import { ListsPanel } from "./ListsPanel.js";
 import { ProductionPanel } from "./ProductionPanel.js";
+import { ResearchPanel } from "./ResearchPanel.js";
 import { useLocalGame } from "./game/useLocalGame.js";
 import { availableMaps, initialMapId, loadMap, rememberMap, type LoadedMap } from "./map/loadMap.js";
 import { MapView, type MapViewHandle } from "./map/MapView.js";
@@ -98,6 +100,7 @@ type Selection =
   /** `only`: limitato a una provincia (aperto dal suo pannello); `building`: edificio già scelto. */
   | { kind: "buildings"; only?: string; building?: BuildingId }
   | { kind: "production"; only?: string }
+  | { kind: "research" }
   | null;
 
 const NO_HIGHLIGHT: ReadonlySet<string> = new Set();
@@ -397,7 +400,7 @@ function Game({ map, fresh, onChangeMap, onResume }: { map: LoadedMap; fresh: bo
       const from = armyPosition(selectedArmy, now);
       const engineers = countRole(selectedArmy, "engineer");
       const moverFor = (kind: Crossing) =>
-        moverOf(selectedArmy, rail, kind === "ford", kind === "build" && engineers > 0 ? workMinutes("pontoon", engineers) : undefined);
+        moverOf(selectedArmy, rail, kind === "ford", kind === "build" && engineers > 0 ? workMinutes("pontoon", engineers, 1, roleSpeed(selectedArmy, "engineer")) : undefined);
       const option = (kind: Crossing) => {
         const plan = marchPlanVia(state, map.nav, state.playerNation, from, via, at, moverFor(kind));
         if (typeof plan === "string") return null;
@@ -706,6 +709,7 @@ function Game({ map, fresh, onChangeMap, onResume }: { map: LoadedMap; fresh: bo
     selection?.kind === "trade" ||
     selection?.kind === "buildings" ||
     selection?.kind === "production" ||
+    selection?.kind === "research" ||
     selection?.kind === "armies" ||
     selection?.kind === "provinces"
       ? selection.kind
@@ -881,6 +885,8 @@ function Game({ map, fresh, onChangeMap, onResume }: { map: LoadedMap; fresh: bo
           onClose={() => select(null)}
         />
       )}
+
+      {selection?.kind === "research" && state && <ResearchPanel game={state} now={game.now} order={game.order} onClose={() => select(null)} />}
 
       {fordChoice && (
         <div className="ford-choice" role="dialog" aria-label="Fiume senza ponte">

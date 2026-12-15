@@ -3,6 +3,7 @@ import {
   AIRCRAFT_TYPE_IDS,
   AIRCRAFT_TYPES,
   doctrineOf,
+  modelName,
   isAircraftType,
   isShipType,
   BUILDING_TYPES,
@@ -12,6 +13,9 @@ import {
   productionType,
   recruitMinutes,
   recruitMissing,
+  researchLevel,
+  productionHoursAt,
+  unitCostAt,
   SHIP_TYPE_IDS,
   UNIT_TYPE_IDS,
   type BuildingId,
@@ -32,7 +36,7 @@ import { UnitThumb, unitImageUrl } from "./ui/unitImages.js";
 // (evidenziate anche sulla mappa).
 
 /** Categorie di unità: una per edificio che le produce. */
-const CATEGORIES: { building: BuildingId; name: string; icon: CategoryIconId }[] = [
+export const CATEGORIES: { building: BuildingId; name: string; icon: CategoryIconId }[] = [
   { building: "barracks", name: "Fanteria", icon: "infantry" },
   { building: "tankFactory", name: "Corazzati", icon: "armor" },
   { building: "artilleryFactory", name: "Artiglieria", icon: "artillery" },
@@ -40,7 +44,7 @@ const CATEGORIES: { building: BuildingId; name: string; icon: CategoryIconId }[]
   { building: "shipyard", name: "Marina", icon: "navy" },
 ];
 
-const PRODUCIBLE: ProducibleId[] = [...UNIT_TYPE_IDS, ...AIRCRAFT_TYPE_IDS, ...SHIP_TYPE_IDS];
+export const PRODUCIBLE: ProducibleId[] = [...UNIT_TYPE_IDS, ...AIRCRAFT_TYPE_IDS, ...SHIP_TYPE_IDS];
 
 /** Aerei e navi si costruiscono, le unità di terra si arruolano. */
 const actionName = (t: ProducibleId) => (isAircraftType(t) || isShipType(t) ? "Costruisci" : "Arruola");
@@ -89,6 +93,10 @@ export function ProductionPanel({ map, game, now, only, order, onFocusProvince, 
   const type = unit ? productionType(unit) : null;
   const aircraft = unit && isAircraftType(unit) ? AIRCRAFT_TYPES[unit] : null;
   const producible = PRODUCIBLE.filter((t) => productionType(t).building === category);
+  // Le unità nascono al livello ricercato (con il suo costo e il suo tempo).
+  const levelOf = (t: ProducibleId) => researchLevel(game, me, t);
+  const level = unit ? levelOf(unit) : 1;
+  const unitCost = unit ? unitCostAt(unit, level) : {};
 
   return (
     <aside className="panel" aria-label="Produzione">
@@ -103,7 +111,10 @@ export function ProductionPanel({ map, game, now, only, order, onFocusProvince, 
               "Nazione"
             )}
           </p>
-          <h2>{type ? type.name : "Produzione"}</h2>
+          <h2>
+            {type ? type.name : "Produzione"}
+            {type && level > 1 && <span className="muted"> · livello {level}</span>}
+          </h2>
         </div>
         <button className="icon-button" onClick={onClose} aria-label="Chiudi">
           ×
@@ -166,15 +177,22 @@ export function ProductionPanel({ map, game, now, only, order, onFocusProvince, 
             <ul className="unit-rows">
               {producible.map((t) => {
                 const u = productionType(t);
+                const lv = levelOf(t);
                 return (
                   <li key={t} className="unit-row">
                     <button className="unit-row-info" onClick={() => setInfo(t)} aria-label={`Caratteristiche: ${u.name}`}>
-                      <UnitThumb src={unitImageUrl(doctrine, t)} />
+                      <UnitThumb src={unitImageUrl(doctrine, t, lv)} />
                       <span className="unit-row-text">
-                        <strong>{u.name}</strong>
-                        <CostList cost={u.cost} stock={stock} />
+                        <strong>
+                          {u.name}
+                          <span className="muted small">
+                            {" "}
+                            · {modelName(doctrine, t, lv) ?? ""} liv. {lv}
+                          </span>
+                        </strong>
+                        <CostList cost={unitCostAt(t, lv)} stock={stock} />
                         <span className="muted small time">
-                          <ClockIcon /> {formatDelay(u.productionHours * 60)}
+                          <ClockIcon /> {formatDelay(productionHoursAt(u.productionHours, lv) * 60)}
                         </span>
                       </span>
                     </button>
@@ -191,7 +209,7 @@ export function ProductionPanel({ map, game, now, only, order, onFocusProvince, 
             {aircraft && <p className="muted small">Esce in una squadriglia a terra nella città, che fa da base grazie alla fabbrica aeronautica.</p>}
             {isShipType(unit) && <p className="muted small">Esce in una flotta ormeggiata nel porto della città.</p>}
             <p className="small">
-              Costo per unità: <CostList cost={type.cost} stock={stock} />
+              Costo per unità: <CostList cost={unitCost} stock={stock} />
             </p>
             <p className="small">
               <button className="link-button" onClick={() => setInfo(unit)}>
@@ -212,11 +230,11 @@ export function ProductionPanel({ map, game, now, only, order, onFocusProvince, 
                           {c.name}
                         </button>
                         <span className="muted small" title={busy ? `In produzione: ${productionType(busy.unitType).name}` : undefined}>
-                          {busy ? `occupata${busy.finishesAt !== null ? ` · libera tra ${countdown(busy.finishesAt)}` : ""}` : formatDelay(recruitMinutes(game, c.id, unit))}
+                          {busy ? `occupata${busy.finishesAt !== null ? ` · libera tra ${countdown(busy.finishesAt)}` : ""}` : formatDelay(recruitMinutes(game, c.id, unit, level))}
                         </span>
                         <button
                           className="button small"
-                          disabled={!!busy || !canAfford(stock, type.cost)}
+                          disabled={!!busy || !canAfford(stock, unitCost)}
                           title={busy ? `${BUILDING_TYPES[type.building].name}: un'unità alla volta` : undefined}
                           onClick={() => send({ type: "recruit", province: c.id, unitType: unit })}
                         >
@@ -248,7 +266,8 @@ export function ProductionPanel({ map, game, now, only, order, onFocusProvince, 
       {info && (
         <UnitSheet
           unit={info}
-          image={unitImageUrl(doctrine, info)}
+          level={levelOf(info)}
+          doctrine={doctrine}
           stock={stock}
           onRecruit={() => {
             setUnit(info);

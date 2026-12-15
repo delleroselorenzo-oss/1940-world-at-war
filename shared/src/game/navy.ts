@@ -1,3 +1,4 @@
+import { maxHpOf } from "../data/research.js";
 import { lerpLngLat } from "../geo.js";
 import { travelKmh } from "../data/movement.js";
 import { COMBAT } from "../data/combat.js";
@@ -34,7 +35,7 @@ export function fleetHealth(fleet: Fleet): number {
   let max = 0;
   for (const s of fleet.ships) {
     hp += s.hp;
-    max += SHIP_TYPES[s.type].hp;
+    max += maxHpOf(s);
   }
   return max > 0 ? hp / max : 0;
 }
@@ -129,8 +130,8 @@ export function newFleet(s: GameState, owner: NationId, position: LngLat, port: 
   return fleet;
 }
 
-export function newShip(s: GameState, type: ShipTypeId): Ship {
-  return { id: `u${s.nextId++}`, type, hp: SHIP_TYPES[type].hp };
+export function newShip(s: GameState, type: ShipTypeId, level = 1): Ship {
+  return { id: `u${s.nextId++}`, type, hp: maxHpOf({ type, level }), ...(level > 1 ? { level } : {}) };
 }
 
 /** Flotta della stessa nazione ferma entro la distanza di contatto (per unirsi a lei). */

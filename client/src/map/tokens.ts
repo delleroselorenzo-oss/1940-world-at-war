@@ -19,8 +19,13 @@ const URLS: Record<string, string> = Object.fromEntries(
 
 /** Figura della pedina per la nazione (prima quella della sua dottrina, poi quella comune), se c'è. */
 export function tokenUrl(nation: string, id: string): string | undefined {
-  return URLS[`${doctrineOf(nation)}/${id}`] ?? URLS[`common/${id}`];
+  const url = URLS[`${doctrineOf(nation)}/${id}`] ?? URLS[`common/${id}`];
+  const alias = TOKEN_ALIAS[id];
+  return url ?? (alias ? tokenUrl(nation, alias) : undefined);
 }
+
+/** Unità senza una figura sua: usano quella di un'unità simile (la contraerea semovente quella trainata, finché non ha la sua). */
+const TOKEN_ALIAS: Record<string, string> = { mobileAntiAir: "antiAircraft" };
 
 const textures = new Map<string, Texture | null>();
 /** Margine dell'ombra sfumata, in pixel della figura (128 px sul lato lungo). */
@@ -151,6 +156,7 @@ const TOKEN_SIZE: Record<string, number> = {
   medic: 40,
   antiTank: 44,
   antiAircraft: 46,
+  mobileAntiAir: 50,
   armoredCar: 50,
   motorized: 52,
   artillery: 52,

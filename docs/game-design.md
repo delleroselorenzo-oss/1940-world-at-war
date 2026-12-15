@@ -146,6 +146,16 @@ Valori in `shared/src/data/diplomacy.ts` (`MARKET`), regole in `shared/src/game/
 - Ogni ricerca sblocca un'unità o il suo **livello successivo**. I livelli si sbloccano per **giorno di partita** (es. livello 2 dal giorno 3), così la progressione è uguale per tutti.
 - Al massimo **due ricerche contemporanee**. Costo e durata crescono per livello.
 - Le unità già costruite **non** si aggiornano da sole: si produce la nuova versione (o si paga un aggiornamento in risorse, opzionale).
+- **Prima versione** (14/12/2026, `shared/src/data/research.ts`, `game/research.ts`, pannello Ricerca nella barra in basso):
+  - una **linea per unità** (10 di terra, 5 aerei, 5 navi); tutte si arruolano dal livello 1, la ricerca porta ai livelli 2–5, in ordine;
+  - **giorni di partita**: livello 2 dal giorno 1, 3 dal giorno 3, 4 dal giorno 6, 5 dal giorno 10;
+  - **costo e tempo**: si paga all'inizio (denaro, beni e per i mezzi metallo), annullando si riprende tutto; base del livello 2 da 4 ore (fanteria, genio, sanità: 1.500 denaro e 750 beni) a 10 ore (corazzata e portaerei), poi ×1,8 / ×2,8 / ×4 il costo e ×1,6 / ×2,4 / ×3,4 il tempo (fanteria livello 4: circa 10 ore, come nel gioco di riferimento);
+  - **effetto**: ogni livello +25% di attacco, difesa, contraerea, danni a navi ed edifici e vita (livello 5: il doppio, circa 4 unità di livello 1 in combattimento), +25% di costo dell'unità (il doppio al livello 5); il tempo di arruolamento cresce già con `UNIT_LEVELS`. Il mantenimento e i punti di morale tolti non cambiano;
+  - l'unità nasce al livello ricercato quando si **ordina** l'arruolamento; quelle in campo restano al loro (il tasto Promuovi verrà dopo);
+  - i **bot** ricercano, oltre la riserva, la linea delle unità che hanno di più.
+  - **genio e sanità** (14/12/2026, richiesta di Lorenzo) hanno solo **3 livelli** e non diventano più forti in combattimento: ogni livello fa lavorare il genio (ponti, fortificazioni, aeroporti, porti, ponti di barche) e curare la sanità il **25% più in fretta** (`supportSpeed`, `roleSpeed`). Il genio fa anche da **guastatore**: in attacco ogni livello dà +50% di danno agli edifici e +25% contro i corazzati leggeri e pesanti (`buildingStrength`, `damageStrength`). Da fare: i guastatori contro gli aerei fermi a terra negli aeroporti (oggi le armate non colpiscono gli aeroporti);
+  - **contraerea semovente** (14/12/2026, idea di Lorenzo): contraerea su camion, semicingolato o scafo di carro per seguire le colonne veloci (32 km/h, armatura leggera, contraerea 3 contro 4 della trainata, a terra un po' più debole); i livelli alti (Wirbelwind, Ostwind) diventano mezzi versatili grazie al +25% per livello. Un vantaggio proprio della versione nazista, se servirà, con i vantaggi delle dottrine. Pedina: per ora quella della contraerea trainata;
+  - **modelli storici** (14/12/2026): ogni livello di ogni linea ha il nome di un mezzo vero della propria dottrina (`UNIT_MODELS` in `data/unitModels.ts`; dove la dottrina non ne ha, un prototipo, un prestito o un mezzo di una nazione della stessa dottrina), con la sua foto nella scheda (`client/src/assets/units/<dottrina>/models/`, fonti in `fonti.md`).
 - Un'unità al livello massimo vale circa **4–6x** in combattimento e **2–3x** in costo rispetto al livello 1.
 - **Tempi di arruolamento** (deciso il 6/12/2026): i tempi di prima (fanteria 6 h, carro pesante 20 h, corazzata 120 h) erano troppo lunghi per un'unità di livello 1, specie senza code. Ora sono quelli del **livello massimo (5)** con l'edificio al livello 1; il **livello 1 ci mette un terzo** (fanteria 2 h, anticarro 2 h 40, carro pesante 6 h 40, caccia 4 h: l'anticarro del gioco di riferimento esce in circa 2 ore). Le **navi** ancora più rapide (deciso il 6/12/2026): sottomarino e cacciatorpediniere 4 h, incrociatore 6 h, corazzata 8 h, portaerei 10 h) e ogni livello dell'unità aggiunge il 50% del tempo del livello 1 (`UNIT_LEVELS` e `productionHoursAt` in `data/units.ts`, `recruitMinutes` con il livello dell'unità). I livelli dell'edificio accorciano ancora del 15% ciascuno. I costi in risorse non cambiano: a frenare l'arruolamento sono le scorte.
 
@@ -398,6 +408,7 @@ Valori decisi il 25/10/2026: attacco / difesa ogni 30 minuti di combattimento, c
 | Artiglieria | non corazzata | 10 | 3 / 4 | 1,5 / 3 | 1 / 2 | 0,5 | gittata 12 km, navi 1 / 1, edifici 2, morale 0,1 |
 | Anticarro | non corazzata | 10 | 1,5 / 3 | 2 / 4 | 1,5 / 4,5 | 0,5 | — |
 | Antiaerea | non corazzata | 10 | 1 / 2,5 | 0,5 / 2 | 0,5 / 2 | 4 | — |
+| Contraerea semovente | armatura leggera | 14 | 1,25 / 2 | 0,5 / 1,25 | 0,25 / 1 | 3 | 32 km/h, fabbrica di artiglieria (come la trainata, anche per la ricerca), consuma petrolio (14/12/2026) |
 | Genio | non corazzata | 12 | 1 / 1,5 | 0,5 / 0,75 | 0,25 / 0,5 | 0,25 | edifici 1 |
 | Sanità | non corazzata | 10 | 0,5 / 1 | 0,25 / 0,5 | 0 / 0,25 | 0 | — |
 
@@ -438,6 +449,7 @@ Esempio: l'armata di una capitale (3 fanterie + 1 artiglieria) che assalta un'ar
 | Artiglieria | 100% · −15% | 100% · +10% | 80% · +10% | 70% · −15% | 55% · — |
 | Anticarro | 100% · +15% | 100% · — | 80% · +10% | 70% · +15% | 55% · +10% |
 | Antiaerea | 100% · — | 100% · — | 80% · — | 70% · −10% | 55% · −10% |
+| Contraerea semovente | 90% · −15% | 100% · — | 80% · −5% | 60% · −15% | 50% · −20% |
 
 - **Velocità**: il calo vale per intero fuori strada e a metà su strada; il treno non cambia. Un'armata va, su ogni terreno, alla velocità dell'unità più lenta lì. Il percorso automatico ne tiene conto (evita le montagne se c'è una strada migliore).
 - **Forza**: ogni armata combatte (anche a distanza) con l'effetto del terreno del punto dove si trova.

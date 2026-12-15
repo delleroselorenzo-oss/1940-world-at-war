@@ -54,7 +54,7 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
   si scelgono lì; la lista europea proposta il 5/12 (URSS +7, Germania +6...) non serve più.
 - [ ] **Vocazione nella fiction**: oggi calcolata dai dati (la Germania esce "cibo"); decidere se fissarla a mano.
 - [ ] Server multiplayer, login, partite condivise.
-- [ ] Ricerca.
+- [x] Ricerca (14/12/2026; poi: Promuovi per aggiornare le unità già in campo, prerequisiti tra le linee, unità da sbloccare).
 - [ ] Partite storiche con eventi e scenari.
 
 ## Pannello dell'armata e combattimento (19/11, dalle foto del gioco di riferimento)

@@ -1,3 +1,4 @@
+import { damageStrength, maxHpOf, unitStrength } from "../data/research.js";
 import { lerpLngLat, lngDelta } from "../geo.js";
 import { COMBAT } from "../data/combat.js";
 import { ARMOR_CLASSES, UNIT_TYPES, type ArmorClass } from "../data/units.js";
@@ -17,7 +18,7 @@ export function armyHealth(army: Army): number {
   let max = 0;
   for (const u of army.units) {
     hp += u.hp;
-    max += UNIT_TYPES[u.type].hp;
+    max += maxHpOf(u);
   }
   return max > 0 ? hp / max : 0;
 }
@@ -34,7 +35,7 @@ export function isAttacking(army: Army): boolean {
  */
 export function armyDamage(army: Army, vs: ArmorClass, offensive = isAttacking(army), terrain: Terrain | null = null): number {
   const values = army.units
-    .map((u) => (offensive ? UNIT_TYPES[u.type].attack : UNIT_TYPES[u.type].defense)[vs] * terrainStrength(u.type, terrain))
+    .map((u) => (offensive ? UNIT_TYPES[u.type].attack : UNIT_TYPES[u.type].defense)[vs] * terrainStrength(u.type, terrain) * damageStrength(u, vs, offensive))
     .sort((a, b) => b - a);
   let total = 0;
   values.forEach((v, i) => (total += v * groupWeight(i)));
@@ -50,7 +51,7 @@ export function groupWeight(i: number): number {
 
 /** Contraerea dell'armata contro gli aerei che la attaccano: come il danno, con il limite di gruppo e l'efficienza per salute. */
 export function armyAntiAir(army: Army): number {
-  const values = army.units.map((u) => UNIT_TYPES[u.type].antiAir).sort((a, b) => b - a);
+  const values = army.units.map((u) => UNIT_TYPES[u.type].antiAir * unitStrength(u)).sort((a, b) => b - a);
   let total = 0;
   values.forEach((v, i) => (total += v * groupWeight(i)));
   return total * efficiency(armyHealth(army));
@@ -141,18 +142,21 @@ export function applyDamage(units: Unit[], damage: Record<ArmorClass, number>): 
     spreadDamage(
       units.filter((u) => UNIT_TYPES[u.type].armor === c),
       damage[c],
-      (t) => UNIT_TYPES[t as Unit["type"]].hp,
     );
   // Sotto un centesimo di punto l'unità è persa (evita resti dovuti agli arrotondamenti).
   return units.filter((u) => u.hp > 1e-6);
 }
 
-/** Qualsiasi cosa con punti vita e un tipo: unità di terra, navi, aerei. */
+/** Qualsiasi cosa con punti vita e un tipo: unità di terra, navi, aerei (con il livello della ricerca). */
 export interface Damageable {
   id: string;
   type: string;
   hp: number;
+  level?: number;
 }
+
+/** Gruppo di ripartizione del danno: il tipo, e il livello se oltre il primo (unità di livelli diversi hanno vita diversa). */
+const groupKey = (u: Damageable) => (u.level && u.level > 1 ? `${u.type}@${u.level}` : u.type);
 
 /**
  * Ripartizione del wiki del riferimento per un gruppo dello stesso bersaglio (una classe di armatura, una classe di
@@ -160,16 +164,16 @@ export interface Damageable {
  * uguali sopra `COMBAT.lossThreshold` della sua vita, poi una alla volta; quello che avanza da un tipo distrutto passa
  * agli altri. Modifica `items` (le unità morte restano a 0: le toglie chi chiama). Restituisce il danno assorbito.
  */
-export function spreadDamage<T extends Damageable>(items: T[], d: number, maxHp: (type: string) => number): number {
+export function spreadDamage<T extends Damageable>(items: T[], d: number, maxHp: (item: T) => number = maxHpOf): number {
   let left = d;
   for (let round = 0; round < 8 && left > 1e-9; round++) {
     const alive = items.filter((u) => u.hp > 1e-6);
     if (alive.length === 0) break;
-    const types = [...new Set(alive.map((u) => u.type))].sort();
+    const types = [...new Set(alive.map(groupKey))].sort();
     let spent = 0;
     for (const t of types) {
-      const ofType = alive.filter((u) => u.type === t);
-      spent += damageType(ofType, (left * ofType.length) / alive.length, maxHp(t));
+      const ofType = alive.filter((u) => groupKey(u) === t);
+      spent += damageType(ofType, (left * ofType.length) / alive.length, maxHp(ofType[0]!));
     }
     left -= spent;
   }
@@ -212,7 +216,7 @@ function damageType<T extends Damageable>(ofType: T[], d: number, unitHp: number
 export function heal(units: Unit[], fraction: number): boolean {
   let changed = false;
   for (const u of units) {
-    const max = UNIT_TYPES[u.type].hp;
+    const max = maxHpOf(u);
     if (u.hp >= max) continue;
     u.hp = Math.min(max, u.hp + max * fraction);
     changed = true;
