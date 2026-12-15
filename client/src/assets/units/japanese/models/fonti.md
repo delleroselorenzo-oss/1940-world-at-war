@@ -6,12 +6,12 @@ da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 
 | File | Modello | Foto su Commons |
 |---|---|---|
-| infantry-1.jpg | Arisaka Type 38 | [Type_38_rifle.png](https://commons.wikimedia.org/wiki/File:Type_38_rifle.png) |
+| infantry-1.jpg | Arisaka Type 38 | foto trovata da Lorenzo (fonte da annotare) |
 | infantry-2.jpg | Type 11 | [Japanese_Type_11_LMG_from_1933_book.jpg](https://commons.wikimedia.org/wiki/File:Japanese_Type_11_LMG_from_1933_book.jpg) |
 | infantry-3.jpg | Type 96 | [Machine_gun_Type_96_1.jpg](https://commons.wikimedia.org/wiki/File:Machine_gun_Type_96_1.jpg) |
 | infantry-4.jpg | Arisaka Type 99 | [Japanese_Type_99_carbine.jpg](https://commons.wikimedia.org/wiki/File:Japanese_Type_99_carbine.jpg) |
 | infantry-5.jpg | Type 100 | [Submachine_gun_Type_100.jpg](https://commons.wikimedia.org/wiki/File:Submachine_gun_Type_100.jpg) |
-| motorized-1.jpg | Kurogane Type 95 | [Battle_of_Khalkhin_Gol-Captured_Type_95_scout_car.jpg](https://commons.wikimedia.org/wiki/File:Battle_of_Khalkhin_Gol-Captured_Type_95_scout_car.jpg) |
+| motorized-1.jpg | Kurogane Type 95 | foto trovata da Lorenzo (fonte da annotare) |
 | motorized-2.jpg | Type 98 So-Da | [Type_98_So-Da.jpg](https://commons.wikimedia.org/wiki/File:Type_98_So-Da.jpg) |
 | motorized-3.jpg | Type 1 Ho-Ki | [Type_1_Armored_Car_Ho-Ki,_manchuria_1944.jpg](https://commons.wikimedia.org/wiki/File:Type_1_Armored_Car_Ho-Ki%2C_manchuria_1944.jpg) |
 | motorized-4.jpg | Type 1 Ho-Ha | [Type_1_Ho-Ha,_front_view.jpg](https://commons.wikimedia.org/wiki/File:Type_1_Ho-Ha%2C_front_view.jpg) |
@@ -21,12 +21,12 @@ da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 | armoredCar-3.jpg | Type 94 tankette | [IJA_TK_Tankette_Display_at_Armor_School_History_Museum_20130302b.JPG](https://commons.wikimedia.org/wiki/File:IJA_TK_Tankette_Display_at_Armor_School_History_Museum_20130302b.JPG) |
 | armoredCar-4.jpg | Type 97 Te-Ke | [Type_97_(AWM_P00001-361).jpg](https://commons.wikimedia.org/wiki/File:Type_97_%28AWM_P00001-361%29.jpg) |
 | armoredCar-5.jpg | Type 2 Ho-I | [Ｔype_2_Ho-I_gun_tank.jpg](https://commons.wikimedia.org/wiki/File:%EF%BC%B4ype_2_Ho-I_gun_tank.jpg) |
-| lightTank-1.jpg | Ha-Go | [Ha-Go_Moscow_(cropped).jpg](https://commons.wikimedia.org/wiki/File:Ha-Go_Moscow_%28cropped%29.jpg) |
+| lightTank-1.jpg | Ha-Go | foto trovata da Lorenzo (fonte da annotare) |
 | lightTank-2.jpg | Ke-Ni | [Type_98A_Ke-Ni.jpg](https://commons.wikimedia.org/wiki/File:Type_98A_Ke-Ni.jpg) |
 | lightTank-3.jpg | Ke-To | [二式軽戦車.jpg](https://commons.wikimedia.org/wiki/File:%E4%BA%8C%E5%BC%8F%E8%BB%BD%E6%88%A6%E8%BB%8A.jpg) |
 | lightTank-4.jpg | Ke-Nu | [Ke-Nu2.JPG](https://commons.wikimedia.org/wiki/File:Ke-Nu2.JPG) |
 | lightTank-5.jpg | Ke-Ho | [Type_5_Ke-Ho.jpg](https://commons.wikimedia.org/wiki/File:Type_5_Ke-Ho.jpg) |
-| heavyTank-1.jpg | Chi-Ha | [Type_97_Chi-Ha_in_the_Great_Patriotic_War_Museum_5-jun-2014.jpg](https://commons.wikimedia.org/wiki/File:Type_97_Chi-Ha_in_the_Great_Patriotic_War_Museum_5-jun-2014.jpg) |
+| heavyTank-1.jpg | Chi-Ha | foto trovata da Lorenzo (fonte da annotare) |
 | heavyTank-2.jpg | Chi-He | [Isshikityusensya.jpg](https://commons.wikimedia.org/wiki/File:Isshikityusensya.jpg) |
 | heavyTank-3.jpg | Chi-Nu | [Japanese_Type_3_Chi-Nu_tank_1.jpg](https://commons.wikimedia.org/wiki/File:Japanese_Type_3_Chi-Nu_tank_1.jpg) |
 | heavyTank-4.jpg | Chi-To | [Chi-To.JPG](https://commons.wikimedia.org/wiki/File:Chi-To.JPG) |
@@ -36,17 +36,17 @@ da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 | artillery-3.jpg | Type 91 10 cm | [Type_91_105_mm_Howitzer.jpg](https://commons.wikimedia.org/wiki/File:Type_91_105_mm_Howitzer.jpg) |
 | artillery-4.jpg | Type 96 15 cm | [Field_Gun_in_Romsey_Park.jpg](https://commons.wikimedia.org/wiki/File:Field_Gun_in_Romsey_Park.jpg) |
 | artillery-5.jpg | Type 4 15 cm | [Type_4_150_mm_Howitzer.jpg](https://commons.wikimedia.org/wiki/File:Type_4_150_mm_Howitzer.jpg) |
-| antiTank-1.jpg | Type 94 37 mm | [Type_94_37_mm_Anti-Tank_Gunfort_nelson.jpg](https://commons.wikimedia.org/wiki/File:Type_94_37_mm_Anti-Tank_Gunfort_nelson.jpg) |
+| antiTank-1.jpg | Type 94 37 mm | foto trovata da Lorenzo (fonte da annotare) |
 | antiTank-2.jpg | Type 97 20 mm | [Captured_Japanese_Gun,_Rear_View,_Guadalcanal_Campaign,_circa_1942.jpg](https://commons.wikimedia.org/wiki/File:Captured_Japanese_Gun%2C_Rear_View%2C_Guadalcanal_Campaign%2C_circa_1942.jpg) |
 | antiTank-3.jpg | Type 1 37 mm | [Type_1_37mm_AT_gun.jpg](https://commons.wikimedia.org/wiki/File:Type_1_37mm_AT_gun.jpg) |
 | antiTank-4.jpg | Type 1 47 mm | [Japanese_Type_1_Anti-Tank_gun.JPG](https://commons.wikimedia.org/wiki/File:Japanese_Type_1_Anti-Tank_gun.JPG) |
 | antiTank-5.jpg | Ho-Ni III | [Type_3_Ho-Ni_III.jpg](https://commons.wikimedia.org/wiki/File:Type_3_Ho-Ni_III.jpg) |
-| antiAircraft-1.jpg | Type 88 75 mm | [Japanese_Type_88_75mm_AA_Gun.jpg](https://commons.wikimedia.org/wiki/File:Japanese_Type_88_75mm_AA_Gun.jpg) |
+| antiAircraft-1.jpg | Type 88 75 mm | foto trovata da Lorenzo (fonte da annotare) |
 | antiAircraft-2.jpg | Type 98 20 mm | [Type_98_Japanese_20_mm_anti-aircraft_gun_-_Beijing_Museum.jpg](https://commons.wikimedia.org/wiki/File:Type_98_Japanese_20_mm_anti-aircraft_gun_-_Beijing_Museum.jpg) |
 | antiAircraft-3.jpg | Type 96 25 mm | [Type_96_25_mm_MPG-AA-AT.jpg](https://commons.wikimedia.org/wiki/File:Type_96_25_mm_MPG-AA-AT.jpg) |
 | antiAircraft-4.jpg | Type 99 88 mm | [Type_99_88mm_AA.jpg](https://commons.wikimedia.org/wiki/File:Type_99_88mm_AA.jpg) |
 | antiAircraft-5.jpg | Type 3 12 cm | [Type_3_120_mm_aa-gun.jpg](https://commons.wikimedia.org/wiki/File:Type_3_120_mm_aa-gun.jpg) |
-| mobileAntiAir-1.jpg | Toyota KB con Type 98 20 mm | [1935_Toyoda_Model_G1_Truck_01.jpg](https://commons.wikimedia.org/wiki/File:1935_Toyoda_Model_G1_Truck_01.jpg) |
+| mobileAntiAir-1.jpg | Toyota KB con Type 98 20 mm | foto trovata da Lorenzo (fonte da annotare) |
 | mobileAntiAir-2.jpg | Isuzu Type 94 con 25 mm | [Jap_type_98_20_mm_flak_auf_typ_94_6rad_einsatzbereit.jpg](https://commons.wikimedia.org/wiki/File:Jap_type_98_20_mm_flak_auf_typ_94_6rad_einsatzbereit.jpg) |
 | mobileAntiAir-3.jpg | Ho-Ki contraereo | [Type_1_Armored_Car_Ho-Ki,_manchuria_1944.jpg](https://commons.wikimedia.org/wiki/File:Type_1_Armored_Car_Ho-Ki%2C_manchuria_1944.jpg) |
 | mobileAntiAir-4.jpg | Semicingolato Type 98 | foto trovata da Lorenzo (fonte da annotare) |
@@ -54,7 +54,7 @@ da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 | engineer-1.jpg | Lanciafiamme Type 93 | [Type_93_flamethrower.jpg](https://commons.wikimedia.org/wiki/File:Type_93_flamethrower.jpg) |
 | engineer-2.jpg | Ka-Mi | [Type_2_Ka-Mi_amphibious_tank.jpg](https://commons.wikimedia.org/wiki/File:Type_2_Ka-Mi_amphibious_tank.jpg) |
 | engineer-3.jpg | Ka-Chi | [Ka-Chi1.jpg](https://commons.wikimedia.org/wiki/File:Ka-Chi1.jpg) |
-| medic-1.jpg | Nave ospedale Hikawa Maru | [Hikawa_Maru_at_Yokohama_Port.jpg](https://commons.wikimedia.org/wiki/File:Hikawa_Maru_at_Yokohama_Port.jpg) |
+| medic-1.jpg | Nave ospedale Hikawa Maru | foto trovata da Lorenzo (fonte da annotare) |
 | medic-2.jpg | Ki-57 sanitario | [Mitsubishi_Ki-57.jpg](https://commons.wikimedia.org/wiki/File:Mitsubishi_Ki-57.jpg) |
 | medic-3.jpg | L2D sanitario | [Nakajima_L2D2_at_Zamboanga_1945.jpeg](https://commons.wikimedia.org/wiki/File:Nakajima_L2D2_at_Zamboanga_1945.jpeg) |
 | fighter-1.jpg | Ki-27 | [Ki-27_2.jpg](https://commons.wikimedia.org/wiki/File:Ki-27_2.jpg) |

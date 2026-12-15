@@ -6,12 +6,12 @@ da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 
 | File | Modello | Foto su Commons |
 |---|---|---|
-| infantry-1.jpg | Karabiner 98k | [Kar_98K_AM021488_noBG.png](https://commons.wikimedia.org/wiki/File:Kar_98K_AM021488_noBG.png) |
+| infantry-1.jpg | Karabiner 98k | foto trovata da Lorenzo (fonte da annotare) |
 | infantry-2.jpg | MG 34 | [German MG 34 b.jpg](https://commons.wikimedia.org/wiki/File:German%20MG%2034%20b.jpg) |
 | infantry-3.jpg | MP 40 | [MP_40_AYF_2.JPG](https://commons.wikimedia.org/wiki/File:MP_40_AYF_2.JPG) |
 | infantry-4.jpg | MG 42 | [MG42-1.jpg](https://commons.wikimedia.org/wiki/File:MG42-1.jpg) |
 | infantry-5.jpg | StG 44 | [Sturmgewehr44_noBG.jpg](https://commons.wikimedia.org/wiki/File:Sturmgewehr44_noBG.jpg) |
-| motorized-1.jpg | Krupp Protze | [Kfz70.jpg](https://commons.wikimedia.org/wiki/File:Kfz70.jpg) |
+| motorized-1.jpg | Krupp Protze | foto trovata da Lorenzo (fonte da annotare) |
 | motorized-2.jpg | Opel Blitz | [Bundesarchiv_Bild_101I-303-0554-24,_Italien,_Soldaten_auf_LKW_Opel-Blitz.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-303-0554-24%2C_Italien%2C_Soldaten_auf_LKW_Opel-Blitz.jpg) |
 | motorized-3.jpg | Fiat 626 | [Fiat_626_NM,_Pritsche_und_Plane.jpg](https://commons.wikimedia.org/wiki/File:Fiat_626_NM%2C_Pritsche_und_Plane.jpg) |
 | motorized-4.jpg | Sd.Kfz. 250 | [Bundesarchiv_Bild_101I-236-1036-31,_Russland,_Schützenpanzer_auf_Feld.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-236-1036-31%2C_Russland%2C_Sch%C3%BCtzenpanzer_auf_Feld.jpg) |
@@ -21,12 +21,12 @@ da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 | armoredCar-3.jpg | Sd.Kfz. 231 | [Wehrtechnische_Studiensammlung_Koblenz_29_(9798141945).jpg](https://commons.wikimedia.org/wiki/File:Wehrtechnische_Studiensammlung_Koblenz_29_%289798141945%29.jpg) |
 | armoredCar-4.jpg | AB 41 | [Autoblinda-AB-41-haugh-1.jpg](https://commons.wikimedia.org/wiki/File:Autoblinda-AB-41-haugh-1.jpg) |
 | armoredCar-5.jpg | Sd.Kfz. 234 Puma | [Sd.Kfz_234-2_front-diagonal_view.jpg](https://commons.wikimedia.org/wiki/File:Sd.Kfz_234-2_front-diagonal_view.jpg) |
-| lightTank-1.jpg | Panzer I | [SdKfz101.jpg](https://commons.wikimedia.org/wiki/File:SdKfz101.jpg) |
+| lightTank-1.jpg | Panzer I | foto trovata da Lorenzo (fonte da annotare) |
 | lightTank-2.jpg | Panzer II | [Panzer_II_Saumur.JPG](https://commons.wikimedia.org/wiki/File:Panzer_II_Saumur.JPG) |
 | lightTank-3.jpg | L6/40 | [Fiat_L6_40_05.jpg](https://commons.wikimedia.org/wiki/File:Fiat_L6_40_05.jpg) |
 | lightTank-4.jpg | Panzer 38(t) | [Panzer_38(t)_Ausf._S.jpg](https://commons.wikimedia.org/wiki/File:Panzer_38%28t%29_Ausf._S.jpg) |
 | lightTank-5.jpg | Hetzer | [Lešany_-_vojenské_muzeum,_Tankový_den_2024,_ukázky,_Hetzer,_obr01.jpg](https://commons.wikimedia.org/wiki/File:Le%C5%A1any_-_vojensk%C3%A9_muzeum%2C_Tankov%C3%BD_den_2024%2C_uk%C3%A1zky%2C_Hetzer%2C_obr01.jpg) |
-| heavyTank-1.jpg | Panzer III | [PzKpfwIIIF.Saumur.000a1y8q.jpg](https://commons.wikimedia.org/wiki/File:PzKpfwIIIF.Saumur.000a1y8q.jpg) |
+| heavyTank-1.jpg | Panzer III | foto trovata da Lorenzo (fonte da annotare) |
 | heavyTank-2.jpg | Panzer IV | [Panzermuseum_Munster_2010_0128_b.jpg](https://commons.wikimedia.org/wiki/File:Panzermuseum_Munster_2010_0128_b.jpg) |
 | heavyTank-3.jpg | Panther | [Bundesarchiv_Bild_183-H26258,_Panzer_V_"Panther".jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-H26258%2C_Panzer_V_%22Panther%22.jpg) |
 | heavyTank-4.jpg | Tiger I | [Bundesarchiv_Bild_101I-299-1805-16,_Nordfrankreich,_Panzer_VI_(Tiger_I).2.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-299-1805-16%2C_Nordfrankreich%2C_Panzer_VI_%28Tiger_I%29.2.jpg) |
@@ -41,7 +41,7 @@ da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 | antiTank-3.jpg | 5 cm Pak 38 | [Bundesarchiv_Bild_101I-549-0743-13A,_Tunesien,_Soldaten_mit_Pak_38.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-549-0743-13A%2C_Tunesien%2C_Soldaten_mit_Pak_38.jpg) |
 | antiTank-4.jpg | 7.5 cm Pak 40 | [Heeresgeschichtliches_Museum_Wien_7,5cm_PaK_40.jpg](https://commons.wikimedia.org/wiki/File:Heeresgeschichtliches_Museum_Wien_7%2C5cm_PaK_40.jpg) |
 | antiTank-5.jpg | 8.8 cm Pak 43 | [Bundesarchiv_Bild_101I-698-0038-07,_Russland,_8,8cm_Pak.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-698-0038-07%2C_Russland%2C_8%2C8cm_Pak.jpg) |
-| antiAircraft-1.jpg | 2 cm FlaK 30 | [2cmFlak30IWMApril2008.jpg](https://commons.wikimedia.org/wiki/File:2cmFlak30IWMApril2008.jpg) |
+| antiAircraft-1.jpg | 2 cm FlaK 30 | foto trovata da Lorenzo (fonte da annotare) |
 | antiAircraft-2.jpg | 3,7 cm FlaK | [Bundesarchiv_Bild_101I-478-2162-26,_Italien,_Flak.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-478-2162-26%2C_Italien%2C_Flak.jpg) |
 | antiAircraft-3.jpg | 8,8 cm FlaK | [Flak18-36(cropped).png](https://commons.wikimedia.org/wiki/File:Flak18-36%28cropped%29.png) |
 | antiAircraft-4.jpg | 2 cm Flakvierling 38 | foto trovata da Lorenzo (fonte da annotare) |
@@ -54,7 +54,7 @@ da Lorenzo vengono da ricerche sul web: la fonte è da annotare.
 | engineer-1.jpg | Lanciafiamme 35 | [German_soldier_with_flamethrower_c1941.jpg](https://commons.wikimedia.org/wiki/File:German_soldier_with_flamethrower_c1941.jpg) |
 | engineer-2.jpg | Goliath | [Sdkfz302elektr.jpg](https://commons.wikimedia.org/wiki/File:Sdkfz302elektr.jpg) |
 | engineer-3.jpg | Borgward IV | [Schwerer_Sprengladungsträger_Borgward_IV_Panzermuseum_Munster.jpg](https://commons.wikimedia.org/wiki/File:Schwerer_Sprengladungstr%C3%A4ger_Borgward_IV_Panzermuseum_Munster.jpg) |
-| medic-1.jpg | Ambulanza Steyr 1500 | [Austrian_Steyr_1500A_pic3.JPG](https://commons.wikimedia.org/wiki/File:Austrian_Steyr_1500A_pic3.JPG) |
+| medic-1.jpg | Ambulanza Steyr 1500 | foto trovata da Lorenzo (fonte da annotare) |
 | medic-2.jpg | Ambulanza L3000 | [Bundesarchiv_Bild_101I-177-1451-19A,_Griechenland,_LKW_mit_Kastenaufbau.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-177-1451-19A%2C_Griechenland%2C_LKW_mit_Kastenaufbau.jpg) |
 | medic-3.jpg | Elicottero Fl 282 | [Flettner_Fl_282_flight.jpg](https://commons.wikimedia.org/wiki/File:Flettner_Fl_282_flight.jpg) |
 | fighter-1.jpg | Fiat CR.42 | [Fiat_CR.42_-_Aegean_Islands.jpg](https://commons.wikimedia.org/wiki/File:Fiat_CR.42_-_Aegean_Islands.jpg) |
