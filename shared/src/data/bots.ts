@@ -81,6 +81,14 @@ export const BOTS = {
   retryDays: 7,
   /** Al massimo tante proposte nuove al giorno per bot (così non riempiono di messaggi i giocatori). */
   proposalsPerDay: 1,
+  /**
+   * Un bot pensa a un accordo con un giocatore umano una volta ogni tanti giorni, nel suo giorno (diverso per ogni bot), e
+   * non più spesso qualunque sia stata la risposta (15/12/2026: prima ogni bot poteva scrivergli ogni giorno, 53 messaggi in
+   * 3 giorni). Qualsiasi bot può farlo, quando lo vuole davvero; tregua e pace restano libere.
+   */
+  humanProposalEveryDays: 7,
+  /** A un giocatore che ha rifiutato (o lasciato scadere) una proposta, lo stesso bot non la ripete per tanti giorni. */
+  humanRetryDays: 14,
   /** Pedaggio che mette un bot negli stretti. */
   tollRate: 0.2,
   /** Forza: ogni nave vale tanti punti, ogni aereo tanti (le armate: attacco + difesa contro i non corazzati, per la vita). */
