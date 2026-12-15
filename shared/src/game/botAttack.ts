@@ -14,8 +14,9 @@ import { knowsComposition } from "./vision.js";
 
 // Bot, strato 4: attacco (5/12/2026, docs/game-design.md §11). In guerra, ogni `BOT_ATTACK.everyMinutes`, un bot non
 // neutrale:
-//  1. sceglie la città nemica più conveniente: vicina (a una sua città o armata) e poco difesa (con la nebbia: quella che
-//     non vede vale la guarnigione di partenza);
+//  1. sceglie la provincia nemica più conveniente: vicina (a una sua città o armata) e poco difesa (con la nebbia: una città
+//     che non vede vale la guarnigione di partenza); le città prima, ma anche le campagne (14/12/2026: prima restavano al
+//     nemico), che contano `ruralKm` in più;
 //  2. conta le armate che ci stanno già marciando all'attacco e aggiunge, dalla più vicina, quelle libere (che non servono
 //     alla guarnigione della loro città) finché il gruppo è `superiority` volte più forte della difesa: allora attaccano;
 //  3. se non bastano, arruola per l'attacco nella sua città più vicina all'obiettivo (oltre la guarnigione, con la riserva).
@@ -34,15 +35,16 @@ export function attackOrders(state: GameState, world: { map: MapData; nav: NavDa
   const attacking = mine.filter((a) => a.move && a.attacking).map((a) => ({ army: a, to: destination(a) }));
   const bases: LngLat[] = [...cities.map((c) => centres.get(c.id)!), ...mine.map((a) => armyPosition(a, t))];
 
-  // 1. Città nemiche con la loro difesa vista (o stimata) e la distanza.
+  // 1. Province nemiche (le città prima: una campagna conta `ruralKm` in più) con la loro difesa vista (o stimata) e la distanza.
   const targets = world.map.provinces
-    .filter((p) => p.type === "urban" && atWar(state, bot, state.provinces[p.id]?.owner ?? bot))
+    .filter((p) => atWar(state, bot, state.provinces[p.id]?.owner ?? bot))
     .map((p) => {
       const at = centres.get(p.id)!;
       const guards = enemies.filter((e) => flatKm(enemyAt.get(e.id)!, at) <= BOT_ATTACK.defenseKm);
       const seen = vision.provinces.has(p.id);
-      const defense = guards.length > 0 ? guards.reduce((n, e) => n + armyStrength(e, knowsComposition(state, vision, e, t)), 0) : seen ? 0 : BOT_ATTACK.unknownCityDefense;
-      const km = Math.min(...bases.map((b) => flatKm(b, at)));
+      const unknown = p.type === "urban" ? BOT_ATTACK.unknownCityDefense : BOT_ATTACK.unknownRuralDefense;
+      const defense = guards.length > 0 ? guards.reduce((n, e) => n + armyStrength(e, knowsComposition(state, vision, e, t)), 0) : seen ? 0 : unknown;
+      const km = Math.min(...bases.map((b) => flatKm(b, at))) + (p.type === "urban" ? 0 : BOT_ATTACK.ruralKm);
       return { province: p, at, defense, km };
     })
     .filter((x) => x.km <= BOT_ATTACK.maxTargetKm)

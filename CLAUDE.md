@@ -129,5 +129,5 @@ Monorepo con npm workspaces (`shared`, `data`, `client`, `server`), Node 24. Det
 
 - Quante province per la mappa Europa? La prima bozza generata ne ha ~360 (vedi `data/maps/europe-1933/`).
 - Hosting del server: MacBook Air 2013 di casa o VPS economico.
-- Comportamento dei bot: fatti i quattro strati (diplomazia, difesa, economia, attacco) il 5/12/2026; da rifinire giocando.
+- Comportamento dei bot: fatti i quattro strati (diplomazia, difesa, economia, attacco) il 5/12/2026, forze armate (produzione mista) e marina/aviazione il 14/12/2026; da rifinire giocando.
 - Meccanica dei generali.

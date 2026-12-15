@@ -22,9 +22,10 @@ si prendono le altre una alla volta. Quando una è fatta si toglie da qui (e si 
 
 - [ ] **Rete del mare da controllare a occhio** (come le strade): rotte strane da togliere o aggiungere a mano in
   `sea.config.json` (`network.remove`/`add`); i traghetti a terra restano quelli della rete delle strade.
-- [ ] **Bot da rifinire giocando:** investono molto in industria (200 livelli in 10 giorni); puntano solo le città (le
-  campagne nemiche restano); non usano ancora navi, aerei, sbarchi né il treno di proposito; con forze pari le guerre si
-  spengono in tregua; nessuna "ambizione": i bot aggressivi dichiarano guerra solo se l'opinione è già scesa.
+- [ ] **Bot da rifinire giocando:** fatti il 14/12 industria più misurata, campagne, produzione militare mista (strato 5),
+  navi e aerei in guerra (strato 6). Restano: sbarchi e treno di proposito; con forze pari le guerre si spengono in
+  tregua; nessuna "ambizione": i bot aggressivi dichiarano guerra solo se l'opinione è già scesa; quote e composizioni
+  di `BOT_FORCES` da tarare giocando (anche sulla mappa del mondo).
 - [ ] **Traghetti:** una flotta nemica che arriva mentre un'armata attraversa oggi non la ferma (si controlla solo all'ordine).
 - [x] **Manica senza traghetto** (per la Gran Bretagna serve uno sbarco) e **isole lontane** (Baleari, Creta, Egeo, Ionie,
   Gotland, Orcadi, Shetland, Ebridi) raggiungibili solo con i trasporti: confermato il 5/12.

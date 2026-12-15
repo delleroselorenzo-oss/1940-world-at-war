@@ -137,6 +137,11 @@ export const BOT_ECONOMY = {
   manpowerInfantry: 3,
   /** Carburante sintetico se manca petrolio e il metallo avanza di almeno tante volte quello che consuma un livello. */
   syntheticMetalMargin: 1.5,
+  /**
+   * Industria (14/12/2026, prima 200 livelli in 10 giorni): un livello alla volta per nazione, e solo dove ripaga il costo
+   * (risorse al prezzo del mercato estero, denaro 1) entro tanti giorni di produzione in più.
+   */
+  industryPaybackDays: 30,
   /** Borsa: vende la parte (`sellShare`) che supera `surplusDays` di mantenimento (e almeno `surplusMin`), al prezzo del mercato estero. */
   surplusDays: 30,
   surplusMin: 20_000,
@@ -147,8 +152,8 @@ export const BOT_ECONOMY = {
 } as const;
 
 /**
- * Bot, strato 4: attacco (5/12/2026). In guerra, ogni `everyMinutes`, un bot non neutrale sceglie la città nemica più
- * conveniente (vicina e poco difesa), riunisce un gruppo con le armate che non servono alle guarnigioni e attacca se è
+ * Bot, strato 4: attacco (5/12/2026). In guerra, ogni `everyMinutes`, un bot non neutrale sceglie la provincia nemica più
+ * conveniente (vicina e poco difesa; le città prima delle campagne, dal 14/12/2026), riunisce un gruppo con le armate che non servono alle guarnigioni e attacca se è
  * almeno `superiority` volte più forte della difesa che vede; altrimenti arruola per l'attacco nella sua città più vicina.
  */
 export const BOT_ATTACK = {
@@ -156,6 +161,10 @@ export const BOT_ATTACK = {
   superiority: 1.5,
   /** Difesa stimata di una città nemica che non vede (le guarnigioni di partenza: due fanterie). */
   unknownCityDefense: 10,
+  /** Difesa stimata di una campagna nemica che non vede (non ha guarnigioni di partenza). */
+  unknownRuralDefense: 3,
+  /** Una campagna nemica conta come tanti km più lontana di una città (le città valgono punti vittoria). */
+  ruralKm: 60,
   /** Le armate nemiche entro tanti km dal nodo di una città la difendono. */
   defenseKm: 15,
   /** Città nemiche considerate: entro tanti km da una sua città o da una sua armata. */
@@ -164,4 +173,58 @@ export const BOT_ATTACK = {
   kmPerDefense: 15,
   /** Un'armata che marcia all'attacco conta per la città se la sua meta è entro tanti km dal nodo. */
   committedKm: 20,
+} as const;
+
+/**
+ * Bot, strato 5: forze armate (14/12/2026, `game/botForces.ts`). Ogni `everyMinutes` il bot confronta quanto spende per
+ * mantenere le sue forze (denaro al giorno, con quelle in produzione) con quanto incassa: sotto la quota che vuole (secondo
+ * il pericolo e il carattere) mette in produzione unità, aerei e navi nelle linee libere delle sue città, con un esercito
+ * misto. Se gli manca la fabbrica per un ramo (aerei, navi) la costruisce.
+ */
+export const BOT_FORCES = {
+  everyMinutes: 60,
+  /** Quota del denaro incassato al giorno da spendere nel mantenimento delle forze, secondo il pericolo. */
+  share: { peace: 0.08, tension: 0.15, war: 0.25 },
+  /** La quota si moltiplica per questo secondo il carattere. */
+  personality: { aggressive: 1.5, opportunist: 1.2, cautious: 1, neutral: 0.7 } as Record<BotPersonality, number>,
+  /** Al massimo tanti ordini di produzione per giro. */
+  perRound: 4,
+  /** Riserva: dopo aver pagato, ogni scorta deve bastare per tanti giorni di mantenimento. */
+  reserveDays: 7,
+  /** Parte del mantenimento che va agli aerei. */
+  airShare: 0.2,
+  /** Parte che va alle navi: questo × la frazione di province sul mare (al massimo `navyMax`); niente senza città sul mare. */
+  navyPerCoast: 0.6,
+  navyMax: 0.3,
+  /** Un ramo si produce finché non supera la sua parte di più di tanto denaro al giorno (un tipo: del suo mantenimento). */
+  branchSlack: 150,
+  /** Composizione di ogni ramo (parti del mantenimento). */
+  land: { infantry: 0.5, artillery: 0.2, lightTank: 0.15, antiTank: 0.1, antiAircraft: 0.05 },
+  air: { fighter: 0.5, tacticalBomber: 0.35, torpedoBomber: 0.15 },
+  navy: { destroyer: 0.4, submarine: 0.3, cruiser: 0.3 },
+} as const;
+
+/**
+ * Bot, strato 6: marina e aviazione in guerra (14/12/2026, `game/botNavy.ts`, `game/botAir.ts`), ogni `everyMinutes`.
+ * Flotte: rientrano in porto se danneggiate, cacciano una flotta nemica vista se sono `huntRatio` volte più forti, altrimenti
+ * bloccano il porto nemico più vicino (i sottomarini aspettano lì i convogli); in pace restano in porto.
+ * Squadriglie: i bombardieri colpiscono l'armata (o la flotta, gli aerosiluranti) nemica vista più vicina alle proprie
+ * città entro il raggio d'azione, i caccia pattugliano sulla città più minacciata; se nulla è a tiro si spostano nella
+ * base più vicina al nemico; riparano quando sono danneggiate.
+ */
+export const BOT_SUPPORT = {
+  everyMinutes: 60,
+  /** Sotto questa salute una flotta torna in porto (e ci resta fino a `fleetReady`), una squadriglia si ripara. */
+  fleetRetreat: 0.5,
+  fleetReady: 0.9,
+  squadronRepair: 0.6,
+  /** Una flotta caccia quella nemica vista se è almeno tante volte più forte, entro tanti km. */
+  huntRatio: 1.3,
+  huntKm: 900,
+  /** Porti nemici da bloccare entro tanti km dalla flotta. */
+  blockadeKm: 1500,
+  /** Un bersaglio fuori dal proprio territorio conta come tanti km in più (si difende prima casa propria). */
+  awayKm: 150,
+  /** Una squadriglia si sposta nella base più vicina al nemico se ci guadagna almeno tanti km. */
+  rebaseGainKm: 100,
 } as const;
