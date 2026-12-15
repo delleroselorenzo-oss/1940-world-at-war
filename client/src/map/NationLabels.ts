@@ -6,6 +6,9 @@ import { project } from "./projection.js";
 // avvicinandosi, quando contano le province (come nel gioco di riferimento). Sono nello spazio della mappa (km): crescono
 // con lo zoom. Si spostano quando cambiano i confini (conquiste): il nome sta nella provincia della nazione più vicina al
 // centro del suo territorio, grande in proporzione alla sua superficie.
+// Un nome per ogni zona (15/12/2026): ogni pezzo di territorio collegato (madrepatria, ogni gruppo di colonie confinanti)
+// ha il suo nome, grande quanto la zona, invece di un solo nome enorme nel mezzo che per Francia e Regno Unito finiva in
+// mezzo all'Africa, sopra i territori degli altri (`nationZones`).
 // Limiti (6/12/2026): il nome non è mai più largo del territorio sullo schermo, e il tetto di grandezza dipende dalla
 // superficie (l'Unione Sovietica arriva a MAX_PX, una nazione piccola molto meno), così allontanandosi non si sovrappongono.
 
@@ -44,30 +47,15 @@ export class NationLabels {
 
   /** Ricalcola posizione e grandezza dei nomi con i proprietari attuali delle province. */
   setOwners(owners: Record<string, string>): void {
-    const groups = new Map<string, { area: number; x: number; y: number; centers: [number, number][]; minX: number; maxX: number }>();
-    for (const p of this.map.data.provinces) {
-      const owner = owners[p.id] ?? p.nation;
-      const [x, y] = project(p.center);
-      const g = groups.get(owner) ?? { area: 0, x: 0, y: 0, centers: [], minX: Infinity, maxX: -Infinity };
-      g.area += p.areaKm2;
-      // Larghezza: dai centri delle province, più mezza provincia per parte.
-      const half = Math.sqrt(p.areaKm2) / 2;
-      g.minX = Math.min(g.minX, x - half);
-      g.maxX = Math.max(g.maxX, x + half);
-      g.x += x * p.areaKm2;
-      g.y += y * p.areaKm2;
-      g.centers.push([x, y]);
-      groups.set(owner, g);
-    }
-    for (const [id, l] of this.labels)
-      if (!groups.has(id)) {
-        l.text.destroy();
-        this.labels.delete(id);
-      }
-    for (const [id, g] of groups) {
-      const nation = this.map.nations.get(id);
+    const zones = nationZones(this.map.data.provinces, owners);
+    const used = new Set<string>();
+    for (const z of zones) {
+      // Una zona così piccola non arriva mai a MIN_PX prima che i nomi spariscano: niente testo (isolotti, enclavi).
+      if (Math.sqrt(z.area) * SIZE_SHARE * GONE_FROM < MIN_PX) continue;
+      const nation = this.map.nations.get(z.owner);
       if (!nation) continue;
-      let label = this.labels.get(id);
+      used.add(z.key);
+      let label = this.labels.get(z.key);
       if (!label) {
         const text = new Text({
           text: nation.name.toUpperCase(),
@@ -85,17 +73,18 @@ export class NationLabels {
         text.alpha = 0.72;
         this.container.addChild(text);
         label = { text, sizeKm: 0, widthKm: 0, area: 0, aspect: text.width / FONT };
-        this.labels.set(id, label);
+        this.labels.set(z.key, label);
       }
-      // Il centro del territorio, spostato sul centro di provincia più vicino (così sta sempre sulla nazione).
-      const cx = g.x / g.area;
-      const cy = g.y / g.area;
-      const [ax, ay] = g.centers.reduce((best, c) => (Math.hypot(c[0] - cx, c[1] - cy) < Math.hypot(best[0] - cx, best[1] - cy) ? c : best));
-      label.text.position.set(ax, ay);
-      label.sizeKm = Math.sqrt(g.area) * SIZE_SHARE;
-      label.widthKm = g.maxX - g.minX;
-      label.area = g.area;
+      label.text.position.set(z.at[0], z.at[1]);
+      label.sizeKm = Math.sqrt(z.area) * SIZE_SHARE;
+      label.widthKm = z.widthKm;
+      label.area = z.area;
     }
+    for (const [key, l] of this.labels)
+      if (!used.has(key)) {
+        l.text.destroy();
+        this.labels.delete(key);
+      }
   }
 
   /** Da chiamare quando cambia lo zoom (`scale` = pixel per km). */
@@ -122,4 +111,59 @@ export class NationLabels {
       if (l.text.visible) placed.push(box);
     }
   }
+}
+
+export interface NationZone {
+  /** Chiave stabile: padrone e provincia più grande della zona. */
+  key: string;
+  owner: string;
+  area: number;
+  /** Dove sta il nome: il centro di provincia più vicino al baricentro della zona (km proiettati). */
+  at: [number, number];
+  widthKm: number;
+}
+
+/**
+ * Le zone di ogni padrone: gruppi di sue province confinanti tra loro. La madrepatria è una zona, ogni gruppo di colonie
+ * un'altra; le isole senza confinanti sono zone piccole, che poi restano senza nome perché troppo piccole sullo schermo.
+ */
+export function nationZones(
+  provinces: { id: string; nation: string; center: [number, number]; areaKm2: number; neighbors: { id: string }[] }[],
+  owners: Record<string, string>,
+  proj: (p: [number, number]) => [number, number] = (p) => project(p) as [number, number],
+): NationZone[] {
+  const byId = new Map(provinces.map((p) => [p.id, p]));
+  const ownerOf = (id: string) => owners[id] ?? byId.get(id)?.nation;
+  const seen = new Set<string>();
+  const zones: NationZone[] = [];
+  for (const start of provinces) {
+    if (seen.has(start.id)) continue;
+    const owner = ownerOf(start.id)!;
+    const members = [start];
+    seen.add(start.id);
+    for (let i = 0; i < members.length; i++)
+      for (const n of members[i]!.neighbors) {
+        const q = byId.get(n.id);
+        if (!q || seen.has(q.id) || ownerOf(q.id) !== owner) continue;
+        seen.add(q.id);
+        members.push(q);
+      }
+    let [area, sx, sy, minX, maxX] = [0, 0, 0, Infinity, -Infinity];
+    const centers = members.map((p) => proj(p.center));
+    members.forEach((p, i) => {
+      const [x, y] = centers[i]!;
+      // Larghezza: dai centri delle province, più mezza provincia per parte.
+      const half = Math.sqrt(p.areaKm2) / 2;
+      minX = Math.min(minX, x - half);
+      maxX = Math.max(maxX, x + half);
+      sx += x * p.areaKm2;
+      sy += y * p.areaKm2;
+      area += p.areaKm2;
+    });
+    const [cx, cy] = [sx / area, sy / area];
+    const at = centers.reduce((best, c) => (Math.hypot(c[0] - cx, c[1] - cy) < Math.hypot(best[0] - cx, best[1] - cy) ? c : best));
+    const biggest = members.reduce((a, b) => (b.areaKm2 > a.areaKm2 ? b : a));
+    zones.push({ key: `${owner}|${biggest.id}`, owner, area, at, widthKm: maxX - minX });
+  }
+  return zones;
 }
