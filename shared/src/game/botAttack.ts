@@ -1,3 +1,4 @@
+import { maxHpOf, unitStrength } from "../data/research.js";
 import { BOT_ATTACK, BOT_DEFENSE, personalityOf } from "../data/bots.js";
 import { UNIT_TYPES, type UnitTypeId } from "../data/units.js";
 import type { LngLat, MapData, NationId, Province } from "../map/types.js";
@@ -80,7 +81,7 @@ export function attackOrders(state: GameState, world: { map: MapData; nav: NavDa
     let surplus = garrisonAt(at) - garrisonNeed(city.id, at);
     const split: string[] = [];
     for (const u of [...a.units].sort((x, y) => (x.id < y.id ? -1 : 1))) {
-      const value = UNIT_TYPES[u.type].defense.soft * (u.hp / UNIT_TYPES[u.type].hp);
+      const value = UNIT_TYPES[u.type].defense.soft * unitStrength(u) * (u.hp / maxHpOf(u));
       if (value > surplus || split.length >= a.units.length - 1) continue;
       split.push(u.id);
       surplus -= value;

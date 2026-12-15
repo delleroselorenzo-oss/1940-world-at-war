@@ -74,6 +74,7 @@ const DRAG_THRESHOLD = 5;
 /**
  * Unità dello zoom delle pedine (pixel per km): con lo zoom delle pedine = scala / unità le soglie (segnalini da lontano,
  * grandezza delle figure) non dipendono dalla grandezza della finestra. 0,2 è circa l'Europa intera su uno schermo da portatile.
+ * Si moltiplica per `detail`: sulla mappa del mondo, con le province più grandi, le soglie arrivano prima (14/12/2026).
  */
 const TOKEN_ZOOM_UNIT = 0.2;
 /** Raggio da toccare di un segnalino che riunisce più unità (pixel). */
@@ -128,7 +129,7 @@ interface Label {
 }
 
 export class MapRenderer {
-  /** Fattore delle soglie di strade e nomi rurali per questa mappa (`mapDetailFactor`). */
+  /** Fattore delle soglie di strade, pedine e nomi rurali per questa mappa (`mapDetailFactor`). */
   private readonly detail: number;
   private readonly app = new Application();
   private readonly world = new Container();
@@ -238,9 +239,11 @@ export class MapRenderer {
     this.cleanup.push(() => this.app.renderer.off("resize", onResize));
     this.app.ticker.add(() => {
       this.stepAnimation();
-      this.armyLayer.update(this.cam, this.callbacks.now(), this.cam.scale / TOKEN_ZOOM_UNIT);
-      this.squadronLayer.update(this.cam, this.callbacks.now(), this.cam.scale / TOKEN_ZOOM_UNIT);
-      this.fleetLayer.update(this.cam, this.callbacks.now(), this.cam.scale / TOKEN_ZOOM_UNIT);
+      // Come le strade, le figure arrivano prima sulle mappe con le province grandi (`detail`): si gioca da lì.
+      const zoom = this.cam.scale / (TOKEN_ZOOM_UNIT * this.detail);
+      this.armyLayer.update(this.cam, this.callbacks.now(), zoom);
+      this.squadronLayer.update(this.cam, this.callbacks.now(), zoom);
+      this.fleetLayer.update(this.cam, this.callbacks.now(), zoom);
       this.gathered = gatherMarkers([...this.armyLayer.markerSpots(), ...this.fleetLayer.markerSpots(), ...this.squadronLayer.markerSpots()], this.cam.scale);
     });
   }
@@ -722,7 +725,7 @@ export class MapRenderer {
         // Un segnalino che riunisce più unità: ci si avvicina finché si separano (non mentre si sceglie una meta).
         const crowd = this.callbacks.targeting() ? null : this.inCopies((cam) => this.gathered.find(([x, y]) => Math.hypot(x * cam.scale + cam.x - pos.x, y * cam.scale + cam.y - pos.y) < GATHERED_HIT_PX) ?? null);
         if (crowd) {
-          this.animateTo(centerOn(TOKEN_ZOOM_UNIT * COMPACT_ZOOM * 1.3, crowd[0], crowd[1], this.view));
+          this.animateTo(centerOn(TOKEN_ZOOM_UNIT * this.detail * COMPACT_ZOOM * 1.3, crowd[0], crowd[1], this.view));
           return;
         }
         // Squadriglie, armate e flotte stanno sopra le province: hanno la precedenza.

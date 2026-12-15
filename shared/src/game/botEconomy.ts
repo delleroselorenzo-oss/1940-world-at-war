@@ -1,4 +1,6 @@
 import { BOT_DEFENSE, BOT_ECONOMY } from "../data/bots.js";
+import type { ProducibleId } from "../data/air.js";
+import { nextResearch, researchMissing } from "./research.js";
 import { BUILDING_TYPES, BUILDINGS, type BuildingId } from "../data/buildings.js";
 import { MARKET } from "../data/diplomacy.js";
 import { RESOURCE_IDS, TRADE } from "../data/economy.js";
@@ -77,6 +79,10 @@ export function economyOrders(state: GameState, world: { map: MapData; nav: NavD
   const build = construction(state, world, bot, balance, mine, t);
   if (build) orders.push(build);
 
+  // 3b. Una ricerca, se c'è un posto libero: la linea delle unità che il bot ha di più, oltre la riserva.
+  const study = researchChoice(state, bot);
+  if (study) orders.push({ type: "research", line: study });
+
   // 4. Borsa: un ordine per risorsa al massimo.
   const upkeep = nationUpkeepPerDay(state, bot);
   const open = new Set(state.market.orders.filter((o) => o.nation === bot).map((o) => o.resource));
@@ -98,6 +104,21 @@ export function economyOrders(state: GameState, world: { map: MapData; nav: NavD
     }
   }
   return orders;
+}
+
+/** La linea da ricercare (o null): tra quelle delle unità che il bot ha in campo, la più numerosa che può pagare. */
+export function researchChoice(state: GameState, bot: NationId): ProducibleId | null {
+  const count = new Map<ProducibleId, number>();
+  const add = (id: ProducibleId) => count.set(id, (count.get(id) ?? 0) + 1);
+  for (const a of Object.values(state.armies)) if (a.owner === bot) for (const u of a.units) add(u.type);
+  for (const f of Object.values(state.fleets)) if (f.owner === bot) for (const x of f.ships) add(x.type);
+  for (const sq of Object.values(state.squadrons)) if (sq.owner === bot) for (const x of sq.aircraft) add(x.type);
+  const lines = [...count.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([id]) => id);
+  for (const line of lines) {
+    if (researchMissing(state, bot, line)) continue;
+    if (affordsWithReserve(state, bot, nextResearch(state, bot, line)!.cost)) return line;
+  }
+  return null;
 }
 
 /** La costruzione che serve di più adesso (o null). */

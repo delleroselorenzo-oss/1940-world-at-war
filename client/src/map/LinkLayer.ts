@@ -20,16 +20,74 @@ const LANDING_DOT = "#eef0ea";
 /** Trattino e spazio in pixel, e spessore della linea. */
 const DASH = [10, 6] as const;
 const LINE_PX = 1.8;
-/** Scala (pixel per km) da cui le strade cominciano a comparire, e da cui si vedono del tutto: solo da vicino. */
-const FADE_FROM = 0.6;
-const FADE_TO = 0.8;
+/**
+ * Scala (pixel per km, per `detail`) da cui le strade cominciano a comparire, e da cui si vedono del tutto: insieme alle
+ * figure delle pedine (`COMPACT_ZOOM` × 0,2 = 0,5), lo zoom da cui si gioca davvero (14/12/2026; prima da 0,6 a 0,8).
+ */
+const FADE_FROM = 0.42;
+const FADE_TO = 0.5;
 /** Margine intorno alla vista disegnata, in frazioni della vista: spostandosi un po' non serve ridisegnare. */
 const MARGIN = 0.6;
 
+type XY = [number, number];
+
 interface Projected {
   link: ProvinceLink;
-  pts: [number, number][];
+  pts: XY[];
+  /** I pezzi da disegnare (`ownPieces`), con la distanza dall'inizio della linea per continuare il tratteggio. */
+  pieces: Piece[];
   box: [number, number, number, number];
+}
+
+export interface Piece {
+  a: XY;
+  b: XY;
+  /** Distanza (km) dall'inizio della linea al capo `a`. */
+  s: number;
+}
+
+/** Due tratti sono sulla stessa linea se i capi dell'uno distano meno di tanto (km) dall'altro. */
+const SAME_LINE_KM = 0.05;
+
+/**
+ * I pezzi di ogni linea ancora da disegnare: le strade che confluiscono (worldRoads.ts) corrono una sopra l'altra fino al
+ * bivio, e due tratteggi sfasati sulla stessa linea sembrerebbero una linea piena. Il tratto in comune lo disegna solo la
+ * prima. Si confrontano solo le linee con un centro in comune, le sole che si sovrappongono.
+ */
+export function ownPieces(lines: { link: ProvinceLink; pts: XY[] }[]): Piece[][] {
+  const seen = new Map<string, XY[][]>();
+  return lines.map(({ link, pts }) => {
+    const ends = link.b ? [link.a, link.b] : [link.a];
+    const others = ends.flatMap((id) => seen.get(id) ?? []);
+    const out: Piece[] = [];
+    let s = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const [p, q] = [pts[i - 1]!, pts[i]!];
+      const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      // Parti del tratto (da 0 a 1) già coperte da un tratto di un'altra linea sulla stessa retta.
+      const covered: [number, number][] = [];
+      if (len > 0)
+        for (const o of others)
+          for (let k = 1; k < o.length; k++) {
+            const [r, u] = [o[k - 1]!, o[k]!];
+            const off = (x: XY) => Math.abs((q[0] - p[0]) * (x[1] - p[1]) - (q[1] - p[1]) * (x[0] - p[0])) / len;
+            if (off(r) > SAME_LINE_KM || off(u) > SAME_LINE_KM) continue;
+            const t = (x: XY) => ((x[0] - p[0]) * (q[0] - p[0]) + (x[1] - p[1]) * (q[1] - p[1])) / (len * len);
+            const [t0, t1] = [Math.max(0, Math.min(t(r), t(u))), Math.min(1, Math.max(t(r), t(u)))];
+            if (t1 > t0) covered.push([t0, t1]);
+          }
+      covered.sort((x, y) => x[0] - y[0]);
+      let from = 0;
+      const at = (t: number): XY => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+      for (const [t0, t1] of [...covered, [1, 1] as [number, number]]) {
+        if (t0 > from + 1e-6) out.push({ a: at(from), b: at(t0), s: s + from * len });
+        from = Math.max(from, t1);
+      }
+      s += len;
+    }
+    for (const id of ends) seen.set(id, [...(seen.get(id) ?? []), pts]);
+    return out;
+  });
 }
 
 export class LinkLayer {
@@ -46,11 +104,12 @@ export class LinkLayer {
     /** Fattore delle soglie di comparsa (`mapDetailFactor`): sotto 1 le strade compaiono prima (province grandi). */
     private readonly detail = 1,
   ) {
-    this.projected = links.map((link) => {
-      const pts = projectPath(link.points);
+    const lines = links.map((link) => ({ link, pts: projectPath(link.points) as XY[] }));
+    const pieces = ownPieces(lines);
+    this.projected = lines.map(({ link, pts }, i) => {
       const xs = pts.map((p) => p[0]);
       const ys = pts.map((p) => p[1]);
-      return { link, pts, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
+      return { link, pts, pieces: pieces[i]!, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
     });
   }
 
@@ -90,10 +149,11 @@ export class LinkLayer {
 
     // Prima un alone scuro sotto i trattini, poi i trattini: si leggono sia sui colori chiari sia su quelli scuri.
     for (const pass of ["halo", "dash"] as const) {
-      for (const { pts } of visible) {
-        // Il tratteggio continua da un tratto all'altro della linea (i tratti sono spesso più corti di un trattino).
-        let phase = 0;
-        for (let i = 1; i < pts.length; i++) phase = dashed(g, pts[i - 1]!, pts[i]!, DASH[0] * px, DASH[1] * px, phase);
+      for (const { pieces } of visible) {
+        // Il tratteggio continua da un tratto all'altro della linea (i tratti sono spesso più corti di un trattino), anche
+        // dopo un pezzo in comune con un'altra strada, che non si ridisegna.
+        const cycle = (DASH[0] + DASH[1]) * px;
+        for (const { a, b, s } of pieces) dashed(g, a, b, DASH[0] * px, DASH[1] * px, s % cycle);
         // Un bordo scuro appena sotto: la linea chiara resta leggibile anche sulle montagne innevate.
         if (pass === "halo") g.stroke({ width: (LINE_PX + 1.6) * px, color: HALO_COLOR, alpha: 0.55, cap: "butt" });
         else g.stroke({ width: LINE_PX * px, color: ROAD_COLOR, alpha: 0.95, cap: "butt" });

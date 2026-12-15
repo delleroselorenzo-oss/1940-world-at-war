@@ -1,3 +1,4 @@
+import { maxHpOf } from "../data/research.js";
 import { lerpLngLat } from "../geo.js";
 import { landShare, MOVEMENT, travelKmh } from "../data/movement.js";
 import { NAVAL } from "../data/naval.js";
@@ -21,7 +22,7 @@ export function healthSpeedFactor(army: Army): number {
   let max = 0;
   for (const u of army.units) {
     hp += u.hp;
-    max += UNIT_TYPES[u.type].hp;
+    max += maxHpOf(u);
   }
   const health = max > 0 ? hp / max : 1;
   const { lowHealthBelow: below, lowHealthMinSpeed: min } = MOVEMENT;
