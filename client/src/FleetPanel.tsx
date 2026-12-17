@@ -366,8 +366,8 @@ function WarFleetPanel({ map, fleet, game, now, error, mode, onMode, onSail, onS
                           </span>
                         </td>
                         <td className={groups.length > 1 && t.speedKmh === speed ? "slowest" : undefined}>{t.speedKmh}</td>
-                        <td>{t.realSightKm ?? t.sightKm}</td>
-                        <td>{t.realRangeKm || "—"}</td>
+                        <td>{Math.round(t.sightKm)}</td>
+                        <td>{t.rangeKm ? Math.round(t.rangeKm) : "—"}</td>
                       </tr>
                     );
                   })}

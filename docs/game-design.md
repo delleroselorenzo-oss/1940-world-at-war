@@ -156,6 +156,8 @@ Valori in `shared/src/data/diplomacy.ts` (`MARKET`), regole in `shared/src/game/
   - **genio e sanità** (14/12/2026, richiesta di Lorenzo) hanno solo **3 livelli** e non diventano più forti in combattimento: ogni livello fa lavorare il genio (ponti, fortificazioni, aeroporti, porti, ponti di barche) e curare la sanità il **25% più in fretta** (`supportSpeed`, `roleSpeed`). Il genio fa anche da **guastatore**: in attacco ogni livello dà +50% di danno agli edifici e +25% contro i corazzati leggeri e pesanti (`buildingStrength`, `damageStrength`). Da fare: i guastatori contro gli aerei fermi a terra negli aeroporti (oggi le armate non colpiscono gli aeroporti);
   - **contraerea semovente** (14/12/2026, idea di Lorenzo): contraerea su camion, semicingolato o scafo di carro per seguire le colonne veloci (32 km/h, armatura leggera, contraerea 3 contro 4 della trainata, a terra un po' più debole); i livelli alti (Wirbelwind, Ostwind) diventano mezzi versatili grazie al +25% per livello. Un vantaggio proprio della versione nazista, se servirà, con i vantaggi delle dottrine. Pedina: per ora quella della contraerea trainata;
   - **modelli storici** (14/12/2026): ogni livello di ogni linea ha il nome di un mezzo vero della propria dottrina (`UNIT_MODELS` in `data/unitModels.ts`; dove la dottrina non ne ha, un prototipo, un prestito o un mezzo di una nazione della stessa dottrina), con la sua foto nella scheda (`client/src/assets/units/<dottrina>/models/`, fonti in `fonti.md`).
+  - **cacciacarri** (15/12/2026, idea di Lorenzo): cannone anticarro su scafo cingolato, nella fabbrica di mezzi corazzati (produzione e ricerca); 26 km/h, corazza leggera, vita 22; attacco 0,5 / 2,5 / 3,5 e difesa 0,75 / 3,5 / 5 (non corazzati / leggeri / pesanti), in proporzione alla scheda del gioco di riferimento (più forte in difesa, in agguato). L'Hetzer e l'Ho-Ni III sono passati qui dai carri leggeri e dagli anticarro; al loro posto Panzer II Luchs e Type 95 75 mm (foto da trovare). Pedina provvisoria: quella dell'anticarro.
+  - **tabellone della ricerca** (15/12/2026, richiesta di Lorenzo, come nel gioco di riferimento): per scegliere cosa potenziare prima bisogna vedere cosa si guadagna. Schede per categoria, righe per linea e colonne per giorno di disponibilità, ogni livello con foto e pallino di stato; a destra dettagli, ricerca richiesta, costo, tempo e Inizia; la scheda tecnica di ogni livello mostra in verde il guadagno sul livello prima e si scorre con ‹ ›.
 - Un'unità al livello massimo vale circa **4–6x** in combattimento e **2–3x** in costo rispetto al livello 1.
 - **Tempi di arruolamento** (deciso il 6/12/2026): i tempi di prima (fanteria 6 h, carro pesante 20 h, corazzata 120 h) erano troppo lunghi per un'unità di livello 1, specie senza code. Ora sono quelli del **livello massimo (5)** con l'edificio al livello 1; il **livello 1 ci mette un terzo** (fanteria 2 h, anticarro 2 h 40, carro pesante 6 h 40, caccia 4 h: l'anticarro del gioco di riferimento esce in circa 2 ore). Le **navi** ancora più rapide (deciso il 6/12/2026): sottomarino e cacciatorpediniere 4 h, incrociatore 6 h, corazzata 8 h, portaerei 10 h) e ogni livello dell'unità aggiunge il 50% del tempo del livello 1 (`UNIT_LEVELS` e `productionHoursAt` in `data/units.ts`, `recruitMinutes` con il livello dell'unità). I livelli dell'edificio accorciano ancora del 15% ciascuno. I costi in risorse non cambiano: a frenare l'arruolamento sono le scorte.
 
@@ -396,31 +398,39 @@ Al massimo 5 tipi. I valori staranno in un file di bilanciamento (`shared/src/da
 - **Terreno**: ogni armata combatte con l'effetto del terreno dove si trova (vedi "Terreno" qui sotto).
 - Non ancora: generali, morale dell'armata.
 
-Valori decisi il 25/10/2026: attacco / difesa ogni 30 minuti di combattimento, contro non corazzati, armatura leggera e armatura pesante.
+Valori del 15/12/2026, scelta di Lorenzo: **uguali alle schede del gioco di riferimento al livello 1** (attacco / difesa
+ogni 30 minuti, come lì; salute uguale). Il carro pesante prende i valori del carro medio del riferimento; genio e
+sanità, che lì non ci sono, sono i nostri di prima ×1,5. Velocità, vista, costi e tempi restano i nostri.
 
-| Unità | Classe | Salute | Non corazzati | Armatura leggera | Armatura pesante | Contraerea | Altro |
+| Unità | Classe | Salute | Non corazzati | Armatura leggera | Armatura pesante | Contraerea | Altro (navi, sottomarini, edifici) |
 |---|---|---|---|---|---|---|---|
-| Fanteria | non corazzata | 15 | 2 / 3 | 1 / 1,5 | 0,5 / 0,75 | 0,5 | edifici 0,25 |
-| Fanteria motorizzata | non corazzata | 15 | 2,5 / 3,5 | 1,25 / 1,75 | 0,75 / 1 | 0,5 | edifici 0,25 |
-| Autoblindo | armatura leggera | 12 | 4 / 2,5 | 1,75 / 1,25 | 0,75 / 0,75 | 1 | edifici 0,25 |
-| Carro leggero | armatura leggera | 20 | 3,5 / 2 | 2,5 / 2 | 1 / 0,75 | 0,5 | edifici 0,5 |
-| Carro pesante | armatura pesante | 30 | 3 / 3 | 3 / 3 | 3 / 3 | 0,5 | edifici 1; 22 km/h, 20 ore, costa il doppio del leggero |
-| Artiglieria | non corazzata | 10 | 3 / 4 | 1,5 / 3 | 1 / 2 | 0,5 | gittata 12 km, navi 1 / 1, edifici 2, morale 0,1 |
-| Anticarro | non corazzata | 10 | 1,5 / 3 | 2 / 4 | 1,5 / 4,5 | 0,5 | — |
-| Antiaerea | non corazzata | 10 | 1 / 2,5 | 0,5 / 2 | 0,5 / 2 | 4 | — |
-| Contraerea semovente | armatura leggera | 14 | 1,25 / 2 | 0,5 / 1,25 | 0,25 / 1 | 3 | 32 km/h, fabbrica di artiglieria (come la trainata, anche per la ricerca), consuma petrolio (14/12/2026) |
-| Genio | non corazzata | 12 | 1 / 1,5 | 0,5 / 0,75 | 0,25 / 0,5 | 0,25 | edifici 1 |
-| Sanità | non corazzata | 10 | 0,5 / 1 | 0,25 / 0,5 | 0 / 0,25 | 0 | — |
+| Fanteria | non corazzata | 15 | 3 / 4,5 | 1,5 / 2,3 | 1 / 1,5 | 1,5 | 0,5 / 0,8; 0,5 / 0,8; 0,2 |
+| Fanteria motorizzata | non corazzata | 18 | 6 / 4 | 3 / 2 | 2,3 / 1,5 | 1,5 | 1,5 / 1; 1,5 / 1; 0,4 |
+| Autoblindo | armatura leggera | 18 | 3,6 / 5,4 | 1 / 1,5 | 0,7 / 1 | 1,5 | 0,5 / 0,8; 0,5 / 0,8; 0,2 |
+| Carro leggero | armatura leggera | 18 | 3,1 / 2,1 | 4,6 / 3,1 | 1,5 / 1 | 0,5 | 0,8 / 0,5; 0,8 / 0,5; 0,4 |
+| Carro pesante | armatura pesante | 36 | 4,5 / 3 | 6,5 / 4,3 | 3,5 / 2,3 | 0,5 | 1 / 0,7; 1 / 0,7; 0,6 |
+| Cacciacarri | armatura pesante | 36 | 0,7 / 1,1 | 4 / 6 | 6 / 9 | 0,8 | 1 / 1,5; 1 / 1,5; 0,4 |
+| Artiglieria | non corazzata | 9 | 1,7 / 0,4 | 2,7 / 0,7 | 2 / 0,5 | 0,2 | 2 / 0,5; 1 / 0,2; 2,5; morale 0,7; gittata 12 km |
+| Anticarro | non corazzata | 14 | 0,5 / 1 | 2,3 / 4,6 | 3 / 6 | 1 | 0,5 / 1; 0,5 / 1; 0,4 |
+| Antiaerea | non corazzata | 11 | 0,5 / 1 | 0,8 / 1,6 | 1,3 / 2,6 | 5,6 | 0,5 / 1; 0,5 / 1; 0,2 |
+| Contraerea semovente | armatura leggera | 20 | 1 / 2 | 2,3 / 4,6 | 1,3 / 2,6 | 9,6 | 1 / 2; 1 / 2; 0,4; 32 km/h, fabbrica di artiglieria |
+| Genio | non corazzata | 15 | 1,5 / 2,3 | 0,8 / 1,1 | 0,4 / 0,8 | 0,4 | 0,3 / 0,5; 0,3 / 0,5; 1,5 |
+| Sanità | non corazzata | 12 | 0,8 / 1,5 | 0,4 / 0,8 | 0 / 0,4 | 0 | — |
 
-Aerei (danni per attacco; contro gli aerei attacco / difesa):
+Aerei (riferimento al livello 1; danni per attacco; contro gli aerei attacco / difesa):
 
-| Aereo | Non corazzati | Armatura leggera | Armatura pesante | Aerei | Navi | Sottomarini | Edifici | Morale |
-|---|---|---|---|---|---|---|---|---|
-| Caccia | 1,5 | 0,5 | 0,25 | 3,5 / 3 | 0,5 | — | 0,5 | 0,1 |
-| Bombardiere tattico | 6 | 5 | 3 | 0 / 1 | 2 | 0,5 | 3 | 0,3 |
-| Aerosilurante | 2 | 1,5 | 1 | 0 / 1 | 8 | 2 | 1 | 0,2 |
-| Bombardiere strategico | 4 | 3 | 2 | 0 / 2 | 1 | — | 8 | 1 |
-| Ricognitore | 0,5 | 0,25 | 0 | 0 / 0,5 | 0,5 | 1 | 0,25 | — |
+| Aereo | Salute | Non corazzati | Armatura leggera | Armatura pesante | Aerei | Navi | Sottomarini | Edifici | Morale |
+|---|---|---|---|---|---|---|---|---|---|
+| Caccia | 14 | 0,8 | 0,5 | 0,5 | 6,9 / 4,6 | 0,5 | 0,5 | 0,2 | 0,1 |
+| Bombardiere tattico | 23 | 4,5 | 3 | 1,5 | 0 / 0,5 | 1,5 | 1 | 1,5 | 1 |
+| Aerosilurante (bombardiere navale) | 18 | 1 | 1 | 1 | 0 / 0,5 | 8,1 | 5,8 | 0,2 | 0,1 |
+| Bombardiere strategico | 27 | 1,3 | 1,3 | 1,3 | 0 / 1 | 1 | 0,8 | 12 | 2,5 |
+| Ricognitore (non c'è nel riferimento) | 11 | 0,8 | 0,4 | 0 | 0 / 0,8 | 0,8 | 1,5 | 0,4 | — |
+
+Navi (riferimento al livello 1; attacco = difesa): sottomarino salute 18, navi 6,5, sottomarini 3, aerei 1, costa 1;
+cacciatorpediniere 27, navi 2,5, sottomarini 7,5, aerei 2, costa 0,5; incrociatore 32, navi 4, sottomarini 2,3, aerei
+6, costa ed edifici 1,5; corazzata 50, navi 8,3, sottomarini 1,7, aerei 1,7, costa ed edifici 3,3; portaerei 45, navi
+2, sottomarini 1,5, aerei 2, costa 1.
 
 Navi, sottomarini, edifici e combattimento tra aerei sono già nei dati ma conteranno con la marina, i bombardamenti degli edifici (20 punti di integrità per livello: a zero l'edificio perde un livello, il genio lo ripara pagando) e l'intercettazione.
 

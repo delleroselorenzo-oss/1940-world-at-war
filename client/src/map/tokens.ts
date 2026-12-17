@@ -24,8 +24,8 @@ export function tokenUrl(nation: string, id: string): string | undefined {
   return url ?? (alias ? tokenUrl(nation, alias) : undefined);
 }
 
-/** Unità senza una figura sua: usano quella di un'unità simile (la contraerea semovente quella trainata, finché non ha la sua). */
-const TOKEN_ALIAS: Record<string, string> = { mobileAntiAir: "antiAircraft" };
+/** Unità senza una figura sua: usano quella di un'unità simile (la contraerea semovente quella trainata e il cacciacarri l'anticarro, finché non hanno la loro). */
+const TOKEN_ALIAS: Record<string, string> = { mobileAntiAir: "antiAircraft", tankDestroyer: "antiTank" };
 
 const textures = new Map<string, Texture | null>();
 /** Margine dell'ombra sfumata, in pixel della figura (128 px sul lato lungo). */
@@ -162,6 +162,7 @@ const TOKEN_SIZE: Record<string, number> = {
   artillery: 52,
   lightTank: 52,
   heavyTank: 62,
+  tankDestroyer: 56,
   fighter: 46,
   recon: 48,
   tacticalBomber: 52,

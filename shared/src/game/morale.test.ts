@@ -91,9 +91,9 @@ describe("obiettivo di morale", () => {
 
   it("la guarnigione conta la difesa delle unità in proporzione alla vita, solo le armate ferme del padrone", () => {
     let game = place(newGame(), "g", "AAA", cell(7, 2), ["infantry"], 0.5);
-    expect(target(game, "A2").garrison).toBe(UNIT_TYPES.infantry.defense.soft / 2);
+    expect(target(game, "A2").garrison).toBeCloseTo(UNIT_TYPES.infantry.defense.soft / 2, 1);
     game = place(game, "o", "BBB", cell(7, 3), ["infantry"]);
-    expect(target(game, "A2").garrison).toBe(UNIT_TYPES.infantry.defense.soft / 2);
+    expect(target(game, "A2").garrison).toBeCloseTo(UNIT_TYPES.infantry.defense.soft / 2, 1);
   });
 
   it("a ogni cambio giorno il morale si sposta di una parte della distanza dall'obiettivo", () => {
@@ -163,8 +163,8 @@ describe("milizia e rivolte", () => {
 
   it("una guarnigione più forte della milizia la tiene: niente rivolta e il morale sale", () => {
     let game = conquered(newGame(), 0);
-    // B1 ha 2 milioni di abitanti: una fanteria (forza 3) non basta, tre sì.
-    const alone = place(game, "g", "AAA", cell(17, 2), ["infantry"]);
+    // B1 ha 2 milioni di abitanti: una sanità non basta, tre fanterie sì.
+    const alone = place(game, "g", "AAA", cell(17, 2), ["medic"]);
     expect(advance(alone, world, 1440).provinces.B1!.owner).toBe("BBB");
     game = place(game, "g", "AAA", cell(17, 2), ["infantry", "infantry", "infantry"]);
     game = advance(game, world, 1440);

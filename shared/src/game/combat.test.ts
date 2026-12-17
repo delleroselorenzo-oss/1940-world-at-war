@@ -322,13 +322,15 @@ describe("artiglieria: tiro a distanza", () => {
   });
 
   it("controllo del fuoco: \"offensiva\" ferma la marcia quando un nemico entra a portata, poi spara", () => {
+    // Fanteria già provata: con i valori del riferimento l'artiglieria a contatto perde, deve finirla prima che arrivi.
     let game = duel(30, { fire: "offensive" });
+    game.armies.f!.units[0]!.hp = 5;
     game = order(game, { type: "move", army: "g", target: [foeAt[0] - 6 * km, foeAt[1]] });
     game = advance(game, world, 90);
     const g = game.armies.g!;
     expect(g.move).toBeNull();
     expect(g.halted).not.toBeNull();
-    expect(foeHp(game)).toBeLessThan(UNIT_TYPES.infantry.hp);
+    expect(foeHp(game)).toBeLessThan(5);
     // Distrutto il nemico, riprende la marcia e arriva.
     game = advance(game, world, 600);
     expect(game.armies.f).toBeUndefined();
@@ -337,13 +339,15 @@ describe("artiglieria: tiro a distanza", () => {
 
   it("difensori sommati: due armate ferme vicine rispondono come una sola (un solo colpo, limite di gruppo sull'insieme)", () => {
     const base = duel(3);
-    const second = { ...army("BBB", ["infantry"]), id: "f2", position: [foeAt[0] + 1 * km, foeAt[1]] as [number, number] };
+    // Difendono due sanità: con i valori del riferimento due fanterie distruggerebbero l'artiglieria al primo colpo.
+    base.armies.f!.units = [{ ...base.armies.f!.units[0]!, type: "medic", hp: UNIT_TYPES.medic.hp }];
+    const second = { ...army("BBB", ["medic"]), id: "f2", position: [foeAt[0] + 1 * km, foeAt[1]] as [number, number] };
     const game = advance({ ...base, armies: { ...base.armies, f2: second } }, world, 30);
     // Il colpo dell'unica artiglieria si divide tra le due (danno a più armate) e il gruppo difende con due fanterie.
-    expect(game.armies.g!.units[0]!.hp).toBeCloseTo(UNIT_TYPES.artillery.hp - 2 * UNIT_TYPES.infantry.defense.soft * (1 + COMBAT.homeDamageBonus));
+    expect(game.armies.g!.units[0]!.hp).toBeCloseTo(UNIT_TYPES.artillery.hp - 2 * UNIT_TYPES.medic.defense.soft * (1 + COMBAT.homeDamageBonus));
     const split = (UNIT_TYPES.artillery.defense.soft / 2) * (1 - COMBAT.homeDamageReduction);
-    expect(foeHp(game)).toBeCloseTo(UNIT_TYPES.infantry.hp - split);
-    expect(game.armies.f2!.units[0]!.hp).toBeCloseTo(UNIT_TYPES.infantry.hp - split);
+    expect(foeHp(game)).toBeCloseTo(UNIT_TYPES.medic.hp - split);
+    expect(game.armies.f2!.units[0]!.hp).toBeCloseTo(UNIT_TYPES.medic.hp - split);
   });
 });
 

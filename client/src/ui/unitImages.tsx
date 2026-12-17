@@ -11,7 +11,16 @@ const IMAGES: Record<string, string> = Object.fromEntries(
 );
 
 export function unitImageUrl(doctrine: DoctrineId, unit: string, level?: number): string | undefined {
-  return (level ? IMAGES[`${doctrine}/models/${unit}-${level}`] : undefined) ?? IMAGES[`${doctrine}/${unit}`] ?? IMAGES[`${doctrine}/models/${unit}-1`];
+  const model = (l: number) => IMAGES[`${doctrine}/models/${unit}-${l}`];
+  if (level && model(level)) return model(level);
+  if (IMAGES[`${doctrine}/${unit}`]) return IMAGES[`${doctrine}/${unit}`];
+  // Manca la foto di quel livello: quella del livello più vicino (prima sotto, poi sopra).
+  const from = level ?? 1;
+  for (let d = 0; d < 5; d++) {
+    const url = model(from - d) ?? model(from + d);
+    if (url) return url;
+  }
+  return undefined;
 }
 
 /** Livello più alto tra gli elementi del tipo dato (unità, aerei o navi di una formazione). */
